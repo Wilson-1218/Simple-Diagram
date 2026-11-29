@@ -572,6 +572,12 @@
       paste_json_note: "接受 ops 陣列或完整圖檔。AI 說明：ai.html（本站）",
       paste_json_merge: "追加至現有圖形",
       paste_json_apply: "套用",
+      paste_json_apply_png: "套用並複製 PNG",
+      btn_paste_png: "⚡ 貼上→PNG",
+      tip_paste_png: "從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)",
+      btn_paste_json_png: "⚡ 貼上 JSON 並複製白底 PNG",
+      paste_png_ok: "✓ 已貼上 JSON 並複製 PNG！",
+      paste_png_retry: "✓ 已貼上（再點一下複製 PNG）",
       btn_copy_json: "複製目前 JSON",
       tip_copy_json: "複製目前圖形 JSON（給 AI 來回修改）",
       copy_json_ok: "已複製目前 JSON",
@@ -697,7 +703,7 @@
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.75",
+      title_doc: "Simple Diagram · v13.5.76",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -930,6 +936,12 @@
       paste_json_note: "Ops array or full document. AI guide: ai.html on this site",
       paste_json_merge: "Append to current canvas",
       paste_json_apply: "Apply",
+      paste_json_apply_png: "Apply & Copy PNG",
+      btn_paste_png: "⚡ Paste→PNG",
+      tip_paste_png: "Paste JSON/ops from clipboard and copy white-bg PNG (Ctrl+Shift+V)",
+      btn_paste_json_png: "⚡ Paste JSON & Copy PNG",
+      paste_png_ok: "✓ Pasted JSON & Copied PNG!",
+      paste_png_retry: "✓ Pasted (click again to copy PNG)",
       btn_copy_json: "Copy JSON",
       tip_copy_json: "Copy current diagram JSON (for AI round-trips)",
       copy_json_ok: "Copied current JSON",
@@ -1055,7 +1067,7 @@
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.75",
+      title_doc: "Simple Diagram · v13.5.76",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -1159,6 +1171,8 @@
     renderRecentMenu();
     refreshBuiltinTemplateMenu();
     refreshCustomTemplateMenu();
+    syncPastePngButton();
+    syncPasteJsonApplyButton();
     updateStatus();
   }
 
@@ -13886,8 +13900,12 @@
    * clipboard.write must run in the click turn. The PNG blob is a Promise
    * inside ClipboardItem so a slow SVG does not drop the user gesture.
    * If write rejects, download the PNG. Never fail silently.
+   * copyPngNotify lets the paste→PNG retry skip the download.
    */
+  let copyPngNotify = null;
   function copyWhiteBgPngToClipboard() {
+    const notify = copyPngNotify;
+    copyPngNotify = null;
     const pngPromise = svgDocumentToPngBlob();
     const fallback = (err) => {
       console.error(err);
@@ -13901,19 +13919,28 @@
           statusHint.textContent = t("copy_png_fail");
         });
     };
+    const fail = (err) => {
+      if (notify && notify.downloadOnFail === false) {
+        console.error(err);
+        if (notify.onFail) notify.onFail(err);
+        return;
+      }
+      fallback(err);
+    };
     try {
       if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
-        fallback(new Error("clipboard unsupported"));
+        fail(new Error("clipboard unsupported"));
         return;
       }
       navigator.clipboard
         .write([new ClipboardItem({ "image/png": pngPromise })])
         .then(() => {
-          statusHint.textContent = t("copy_png_ok");
+          if (notify && notify.onOk) notify.onOk();
+          else statusHint.textContent = t("copy_png_ok");
         })
-        .catch(fallback);
+        .catch(fail);
     } catch (err) {
-      fallback(err);
+      fail(err);
     }
   }
 
@@ -14370,7 +14397,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.75",
+      version: "13.5.76",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],
@@ -14792,16 +14819,22 @@ ${body}</svg>`;
     el.textContent = msg;
   }
 
-  function openPasteJsonDialog() {
+  function openPasteJsonDialog(opts) {
+    opts = opts || {};
+    pasteJsonCopyPng = !!opts.copyPng;
     const dlg = document.getElementById("pasteJsonDialog");
     const input = document.getElementById("pasteJsonInput");
     showPasteJsonError("");
-    if (input && !input.value) input.value = "";
+    if (input) {
+      if (opts.text) input.value = opts.text;
+      else if (!input.value) input.value = "";
+    }
+    syncPasteJsonApplyButton();
     if (dlg && typeof dlg.showModal === "function") {
-      dlg.showModal();
+      if (!dlg.open) dlg.showModal();
       if (input) {
         input.focus();
-        input.select();
+        if (!opts.text) input.select();
       }
     }
   }
@@ -14988,6 +15021,142 @@ ${body}</svg>`;
       return { ok: true, message: t("paste_json_ok_doc") };
     } catch (err) {
       return { ok: false, message: err && err.message ? err.message : String(err) };
+    }
+  }
+
+  let pasteJsonCopyPng = false;
+  let pastePngRetry = false;
+  let pastePngShowingOk = false;
+  let pastePngFlashTimer = 0;
+
+  /** True when the payload names a camera. Ops need setView; a saved document may carry view. */
+  function pastedPayloadHasSetView(data) {
+    if (Array.isArray(data)) return data.some((op) => op && op.op === "setView");
+    if (
+      data &&
+      typeof data === "object" &&
+      Array.isArray(data.ops) &&
+      !Array.isArray(data.points)
+    ) {
+      return data.ops.some((op) => op && op.op === "setView");
+    }
+    return !!(data && data.view && typeof data.view === "object");
+  }
+
+  function syncPasteJsonApplyButton() {
+    const btn = document.getElementById("pasteJsonApply");
+    if (!btn) return;
+    btn.textContent = t(pasteJsonCopyPng ? "paste_json_apply_png" : "paste_json_apply");
+    btn.classList.toggle("paste-json-apply-png", pasteJsonCopyPng);
+  }
+
+  function syncPastePngButton() {
+    const btn = document.getElementById("btnPasteAndCopyPng");
+    if (!btn) return;
+    const key = pastePngRetry ? "paste_png_retry" : pastePngShowingOk ? "paste_png_ok" : "btn_paste_png";
+    btn.textContent = t(key);
+    btn.classList.toggle("paste-png-retry", pastePngRetry);
+  }
+
+  function flashPastePngOk() {
+    pastePngRetry = false;
+    pastePngShowingOk = true;
+    statusHint.textContent = t("paste_png_ok");
+    syncPastePngButton();
+    clearTimeout(pastePngFlashTimer);
+    pastePngFlashTimer = setTimeout(() => {
+      pastePngShowingOk = false;
+      syncPastePngButton();
+    }, 1800);
+  }
+
+  function showPastePngRetry() {
+    pastePngRetry = true;
+    pastePngShowingOk = false;
+    clearTimeout(pastePngFlashTimer);
+    statusHint.textContent = t("paste_png_retry");
+    syncPastePngButton();
+  }
+
+  /**
+   * Read JSON/ops, replace the canvas, then write a white-bg PNG.
+   * clipboard.write runs in this turn; the PNG blob is a Promise so a slow
+   * readText does not drop the user gesture. Invalid clipboard opens the
+   * paste dialog with Apply & Copy PNG. A rejected write leaves the button
+   * ready for one more click.
+   */
+  function pasteJsonAndCopyPng() {
+    if (pastePngRetry) {
+      pastePngRetry = false;
+      syncPastePngButton();
+      copyPngNotify = {
+        downloadOnFail: false,
+        onOk: () => flashPastePngOk(),
+        onFail: () => showPastePngRetry(),
+      };
+      copyWhiteBgPngToClipboard();
+      return;
+    }
+    const clipboard = navigator.clipboard;
+    const canRead = !!(clipboard && typeof clipboard.readText === "function");
+    const canWrite = !!(
+      clipboard &&
+      typeof clipboard.write === "function" &&
+      typeof ClipboardItem !== "undefined"
+    );
+    if (!canRead) {
+      openPasteJsonDialog({ copyPng: true });
+      return;
+    }
+    let outcome = "pending";
+    let rawText = "";
+    const textPromise = clipboard.readText().then((raw) => {
+      rawText = String(raw || "");
+      return rawText;
+    }).catch((err) => {
+      outcome = "invalid";
+      throw err;
+    });
+    const pngPromise = textPromise.then(async (raw) => {
+      const text = stripJsonFences(raw);
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (err) {
+        outcome = "invalid";
+        throw err;
+      }
+      const result = await applyPastedJsonText(text, false);
+      if (!result.ok) {
+        outcome = "invalid";
+        throw new Error(result.message || "paste failed");
+      }
+      if (!pastedPayloadHasSetView(data)) fitViewToContent();
+      outcome = "applied";
+      return svgDocumentToPngBlob();
+    });
+    pngPromise.catch(() => {});
+    const openFallback = () => {
+      if (outcome === "applied") {
+        showPastePngRetry();
+        return;
+      }
+      openPasteJsonDialog({ copyPng: true, text: rawText });
+    };
+    if (!canWrite) {
+      pngPromise.then(() => showPastePngRetry()).catch(() => openFallback());
+      return;
+    }
+    try {
+      clipboard
+        .write([new ClipboardItem({ "image/png": pngPromise })])
+        .then(() => flashPastePngOk())
+        .catch(() => {
+          pngPromise.then(() => showPastePngRetry()).catch(() => openFallback());
+        });
+    } catch (err) {
+      console.error(err);
+      pngPromise.then(() => showPastePngRetry()).catch(() => openFallback());
     }
   }
 
@@ -18356,6 +18525,13 @@ ${body}</svg>`;
       copyWhiteBgPngToClipboard();
       return;
     }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "v" && !e.repeat) {
+      const tag = e.target && e.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      e.preventDefault();
+      pasteJsonAndCopyPng();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key === "/") {
       e.preventDefault();
       openShortcuts();
@@ -18510,6 +18686,21 @@ ${body}</svg>`;
       openPasteJsonDialog();
     });
   }
+  const btnPasteJsonCopyPng = document.getElementById("btnPasteJsonCopyPng");
+  if (btnPasteJsonCopyPng) {
+    btnPasteJsonCopyPng.addEventListener("click", () => {
+      closeJsonMenu();
+      pasteJsonAndCopyPng();
+    });
+  }
+  const btnPasteAndCopyPng = document.getElementById("btnPasteAndCopyPng");
+  if (btnPasteAndCopyPng) {
+    btnPasteAndCopyPng.addEventListener("click", () => {
+      closeJsonMenu();
+      if (typeof closeExportMenu === "function") closeExportMenu();
+      pasteJsonAndCopyPng();
+    });
+  }
   const btnCopyJson = document.getElementById("btnCopyJson");
   if (btnCopyJson) {
     btnCopyJson.addEventListener("click", () => {
@@ -18522,20 +18713,78 @@ ${body}</svg>`;
       if (pasteJsonDialog) pasteJsonDialog.close();
     });
   }
+  if (pasteJsonInput) {
+    pasteJsonInput.addEventListener("keydown", (e) => {
+      if (!pasteJsonCopyPng) return;
+      if (e.key !== "Enter" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      if (pasteJsonForm && pasteJsonForm.requestSubmit) pasteJsonForm.requestSubmit();
+    });
+  }
+  if (pasteJsonDialog) {
+    pasteJsonDialog.addEventListener("close", () => {
+      pasteJsonCopyPng = false;
+      syncPasteJsonApplyButton();
+    });
+  }
   if (pasteJsonForm) {
-    pasteJsonForm.addEventListener("submit", async (e) => {
+    pasteJsonForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const raw = pasteJsonInput ? pasteJsonInput.value : "";
       const merge = !!(pasteJsonMerge && pasteJsonMerge.checked);
+      const copyPng = pasteJsonCopyPng;
       showPasteJsonError("");
-      const result = await applyPastedJsonText(raw, merge);
-      if (!result.ok) {
-        showPasteJsonError(result.message || t("paste_json_err_shape"));
+      if (!copyPng) {
+        void (async () => {
+          const result = await applyPastedJsonText(raw, merge);
+          if (!result.ok) {
+            showPasteJsonError(result.message || t("paste_json_err_shape"));
+            return;
+          }
+          if (pasteJsonDialog) pasteJsonDialog.close();
+          if (pasteJsonInput) pasteJsonInput.value = "";
+          statusHint.textContent = result.message || "";
+        })();
         return;
       }
-      if (pasteJsonDialog) pasteJsonDialog.close();
-      if (pasteJsonInput) pasteJsonInput.value = "";
-      statusHint.textContent = result.message || "";
+      const pngPromise = (async () => {
+        const result = await applyPastedJsonText(raw, merge);
+        if (!result.ok) {
+          showPasteJsonError(result.message || t("paste_json_err_shape"));
+          throw new Error(result.message || "paste failed");
+        }
+        let data = null;
+        try {
+          data = JSON.parse(stripJsonFences(raw));
+        } catch (_) {
+          data = null;
+        }
+        if (!data || !pastedPayloadHasSetView(data)) fitViewToContent();
+        if (pasteJsonDialog) pasteJsonDialog.close();
+        if (pasteJsonInput) pasteJsonInput.value = "";
+        return svgDocumentToPngBlob();
+      })();
+      pngPromise.catch(() => {});
+      const canWrite = !!(
+        navigator.clipboard &&
+        typeof navigator.clipboard.write === "function" &&
+        typeof ClipboardItem !== "undefined"
+      );
+      if (!canWrite) {
+        pngPromise.then(() => showPastePngRetry()).catch(() => {});
+        return;
+      }
+      try {
+        navigator.clipboard
+          .write([new ClipboardItem({ "image/png": pngPromise })])
+          .then(() => flashPastePngOk())
+          .catch(() => {
+            pngPromise.then(() => showPastePngRetry()).catch(() => {});
+          });
+      } catch (err) {
+        console.error(err);
+        pngPromise.then(() => showPastePngRetry()).catch(() => {});
+      }
     });
   }
   // Deep-link from ai.html → open paste dialog

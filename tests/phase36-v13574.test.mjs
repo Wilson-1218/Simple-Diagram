@@ -31,8 +31,8 @@ function lineEls(svg) {
   return [...svg.matchAll(/<line\b([^/]*)\/>/g)].map((m) => m[0]);
 }
 
-test("APP_VERSION is 13.5.75", () => {
-  assert.equal(APP_VERSION, "13.5.75");
+test("APP_VERSION is 13.5.76", () => {
+  assert.equal(APP_VERSION, "13.5.76");
 });
 
 test("2018-P2-Q23 stroke widths are the measured small-span values", () => {
@@ -266,5 +266,6 @@ test("copy and download PNG keep the SVG raster path and set pixel size", () => 
   const help = html.slice(html.indexOf('id="shortcutsDialog"'), html.indexOf("</dialog>", html.indexOf('id="shortcutsDialog"')));
   assert.equal(help.includes("v13.5.74"), false);
   assert.equal(help.includes("v13.5.75"), false);
+  assert.equal(help.includes("v13.5.76"), false);
   assert.equal(help.includes("更新說明"), false);
 });

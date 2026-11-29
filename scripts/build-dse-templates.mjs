@@ -22,7 +22,8 @@ import { applyOps } from "../src/diagram/ops.mjs";
 import { documentToSvg } from "../src/diagram/export-svg.mjs";
 import { validateDiagram } from "../src/diagram/validate.mjs";
 
-const YEAR_RE = /\b(201[2-8])\b/;
+const YEAR_RE = /\b(201[2-9]|2020)\b/;
+const DSE_ID_RE = "(?:201[2-9]|2020)-P[12]-Q\\d+[a-zA-Z]?";
 
 function decodeXml(s) {
   return String(s)
@@ -181,15 +182,32 @@ function pushTemplate(out, seen, row, problems) {
   out.push(row);
 }
 
+/** Skip an optional `(Section …)` note, including nested parentheses. */
+function skipSectionNote(chunk) {
+  let i = 0;
+  while (chunk[i] === " " || chunk[i] === "\t") i += 1;
+  if (chunk[i] !== "(") return chunk;
+  let depth = 0;
+  for (; i < chunk.length; i += 1) {
+    if (chunk[i] === "(") depth += 1;
+    else if (chunk[i] === ")") {
+      depth -= 1;
+      if (depth === 0) return chunk.slice(i + 1);
+    }
+  }
+  return chunk;
+}
+
 function parseCommentBlocks(text, out, seen, problems) {
-  const re = /\/\/\s*(201[2-8]-P[12]-Q\d+[a-zA-Z]?)\s*:\s*/g;
+  const re = new RegExp(`\\/\\/\\s*(${DSE_ID_RE})\\b`, "g");
   const marks = [];
   let m;
   while ((m = re.exec(text))) marks.push({ index: m.index, id: m[1], end: m.index + m[0].length });
   for (let i = 0; i < marks.length; i++) {
     const mark = marks[i];
     const stop = i + 1 < marks.length ? marks[i + 1].index : text.length;
-    const chunk = text.slice(mark.end, stop);
+    let chunk = skipSectionNote(text.slice(mark.end, stop));
+    chunk = chunk.replace(/^\s*:\s*/, "");
     const bracket = chunk.indexOf("[");
     if (bracket < 0) {
       problems.push({ id: mark.id, error: "no JSON array" });
@@ -201,7 +219,7 @@ function parseCommentBlocks(text, out, seen, problems) {
       problems.push({ id: mark.id, error: "JSON.parse failed" });
       continue;
     }
-    const parts = mark.id.match(/^(201[2-8])-(P[12])-Q(\d+)([a-zA-Z])?$/i);
+    const parts = mark.id.match(/^(201[2-9]|2020)-(P[12])-Q(\d+)([a-zA-Z])?$/i);
     if (!parts) continue;
     const q = `Q${parts[3]}${parts[4] ? parts[4].toLowerCase() : ""}`;
     const id = `${parts[1]}-${parts[2].toUpperCase()}-${q}`;

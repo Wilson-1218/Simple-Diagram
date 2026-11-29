@@ -955,6 +955,31 @@ body.is-rail-resizing * {
   color: var(--muted);
 }
 
+#btnPasteAndCopyPng {
+  font-weight: 700;
+  background: #e7f6ec;
+  border-color: #1f8a4c;
+  color: #0f5c30;
+}
+
+#btnPasteAndCopyPng:hover {
+  background: #d7f0e0;
+  border-color: #157a3e;
+}
+
+#btnPasteAndCopyPng.paste-png-retry {
+  background: #fff6d6;
+  border-color: #c4920a;
+  color: #6a4b00;
+}
+
+#pasteJsonApply.paste-json-apply-png {
+  background: #1f8a4c;
+  color: #fff;
+  border-color: #157a3e;
+  font-weight: 700;
+}
+
 .mark-opts {
   display: inline-flex;
   align-items: center;
