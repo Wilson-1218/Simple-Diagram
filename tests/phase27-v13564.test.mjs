@@ -15,8 +15,8 @@ import {
   sampleMinorArc,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.71", () => {
-  assert.equal(APP_VERSION, "13.5.71");
+test("APP_VERSION is 13.5.72", () => {
+  assert.equal(APP_VERSION, "13.5.72");
 });
 
 function polar(id, r, deg) {

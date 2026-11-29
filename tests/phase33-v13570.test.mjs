@@ -15,8 +15,8 @@ import {
 } from "../src/diagram/index.mjs";
 import { parseDseSource } from "../scripts/build-dse-templates.mjs";
 
-test("APP_VERSION is 13.5.71", () => {
-  assert.equal(APP_VERSION, "13.5.71");
+test("APP_VERSION is 13.5.72", () => {
+  assert.equal(APP_VERSION, "13.5.72");
 });
 
 test("DSE library counts and packet ids", () => {
