@@ -76,13 +76,14 @@ Toggle **中｜EN** and **day／night** canvas under the left-rail brand (export
 
 ---
 
-## 目前版本 / Current version（v13.5.73 · 穩定）
+## 目前版本 / Current version（v13.5.74 · 穩定）
 
 靜態編輯器；左欄 **繪畫／構建／記號**（EN Draw／Construct／Marks）＋頂部選單／情境浮層。預設：網格開、三角格、縮放 **2×**。桌面瀏覽器（建議 Chrome／Edge）；**不支援手機**。
 
 **Stable snapshot** — left rail Draw／Construct／Marks; layers／length／pointer UX as below. Prefer desktop Chrome／Edge.
 
 ### 更新說明（精簡）
+- **v13.5.74** — 幾何跨度小於 320 時，匯出線寬按跨度／320 縮細（2018 P2 Q23、scale 2 的線寬由 3.60 變為 1.75）。`autoScaleText:false` 的文字與筆畫縮放仍是 1。共線重疊的同色線段只畫一筆（2018 P2 Q39 去掉與切線重疊的 EA）。複製／下載 PNG 的 SVG 寬高對齊離屏畫布。省略欄位的頂點、座標、線段與文字位置與 v13.5.73 相同
 - **v13.5.73** — ai.html 改為只描述目前 ops 的精簡指南：刪除頂部更新日誌、歷史對照與引擎內部細節，統計圖集中在 §7.1。省略欄位與座標與 v13.5.72 相同
 - **v13.5.72** — 右下角 MIT 聲明旁的「AI」改為開新分頁（`target="_blank"`、`rel="noopener"`）。文字仍是 AI，網址仍是 ai.html，位置仍在 MIT 旁。省略欄位與座標與 v13.5.71 相同
 - **v13.5.71** — DSE 題庫列只顯示年份、卷別與題號（例 2018 P2 Q41）。模板選單移除「如何接入 AI」。右下角 MIT 聲明旁加連到 ai.html 的「AI」。搜尋仍可比對題幹。省略欄位與座標與 v13.5.70 相同

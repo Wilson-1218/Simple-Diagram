@@ -580,6 +580,164 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111") {
   return attrs ? `<g${attrs}>\n${out}</g>\n` : out;
 }
 
+/** Reference geometry span. Smaller figures thin export ink by span/320. */
+export const REF_STROKE_SPAN = 320;
+/** Floor so a tiny figure does not disappear. Packet code sample, not the 0.45 table cell. */
+export const STROKE_SCALE_FLOOR = 0.48;
+/** World-unit collinear distance and minimum overlap. Touching endpoints do not merge. */
+export const COLLINEAR_EPS = 0.5;
+
+/**
+ * Scale applied to export stroke widths when the tight geometry span is under 320.
+ * Span >= 320 (or an empty figure) stays 1. Does not touch text scale.
+ * @param {number} geomSpan
+ */
+export function smallSpanStrokeScale(geomSpan) {
+  const span = Number(geomSpan);
+  if (!Number.isFinite(span) || span >= REF_STROKE_SPAN) return 1;
+  return Math.max(STROKE_SCALE_FLOOR, Math.max(span, 1) / REF_STROKE_SPAN);
+}
+
+function geometrySpan(doc) {
+  const tight = boundsOf(doc, 0);
+  const w = tight.maxX - tight.minX;
+  const h = tight.maxY - tight.minY;
+  if (!Number.isFinite(w) || !Number.isFinite(h)) return REF_STROKE_SPAN;
+  return Math.max(w, h, 1);
+}
+
+function sameSegmentInk(a, b) {
+  return (a.style || "solid") === (b.style || "solid") && (a.role || "") === (b.role || "") && (a.color || "") === (b.color || "");
+}
+
+function segmentLength(s) {
+  return Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+}
+
+/**
+ * Parallel (unit-direction sin) and both endpoints within eps of the line,
+ * with a strict overlap longer than eps. A shared endpoint alone is not overlap.
+ */
+function segmentsCollinearOverlap(a, b, eps) {
+  const adx = a.x2 - a.x1;
+  const ady = a.y2 - a.y1;
+  const alen = Math.hypot(adx, ady);
+  const bdx = b.x2 - b.x1;
+  const bdy = b.y2 - b.y1;
+  const blen = Math.hypot(bdx, bdy);
+  if (alen < 1e-9 || blen < 1e-9) return false;
+  const aux = adx / alen;
+  const auy = ady / alen;
+  const sin = Math.abs(aux * (bdy / blen) - auy * (bdx / blen));
+  if (sin > 0.02) return false;
+  const dist = (px, py) => Math.abs((px - a.x1) * -auy + (py - a.y1) * aux);
+  if (dist(b.x1, b.y1) > eps || dist(b.x2, b.y2) > eps) return false;
+  const proj = (px, py) => (px - a.x1) * aux + (py - a.y1) * auy;
+  const b0 = Math.min(proj(b.x1, b.y1), proj(b.x2, b.y2));
+  const b1 = Math.max(proj(b.x1, b.y1), proj(b.x2, b.y2));
+  const lo = Math.max(0, b0);
+  const hi = Math.min(alen, b1);
+  return hi - lo > eps;
+}
+
+function segmentEnvelope(items) {
+  let axis = items[0];
+  for (const s of items) if (segmentLength(s) > segmentLength(axis)) axis = s;
+  const dx = axis.x2 - axis.x1;
+  const dy = axis.y2 - axis.y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  let minT = Infinity;
+  let maxT = -Infinity;
+  let minP = null;
+  let maxP = null;
+  for (const s of items) {
+    for (const p of [
+      { x: s.x1, y: s.y1 },
+      { x: s.x2, y: s.y2 },
+    ]) {
+      const t = (p.x - axis.x1) * ux + (p.y - axis.y1) * uy;
+      if (t < minT) {
+        minT = t;
+        minP = p;
+      }
+      if (t > maxT) {
+        maxT = t;
+        maxP = p;
+      }
+    }
+  }
+  return { x1: minP.x, y1: minP.y, x2: maxP.x, y2: maxP.y };
+}
+
+/**
+ * Draw-only union of collinear overlapping strokes. Does not mutate inputs.
+ * Same style, role, and color only. Chains (AB covering AM and MB) become one envelope.
+ * @param {Array<{id?: string, x1: number, y1: number, x2: number, y2: number, style?: string, role?: string, color?: string}>} strokes
+ * @param {number} [eps]
+ * @returns {{ strokes: object[], removed: Array<{id?: string, keptId?: string}> }}
+ */
+export function mergeCollinearSegments(strokes, eps = COLLINEAR_EPS) {
+  const list = strokes || [];
+  const n = list.length;
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (i) => {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  };
+  const unite = (i, j) => {
+    const a = find(i);
+    const b = find(j);
+    if (a !== b) parent[b] = a;
+  };
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (!sameSegmentInk(list[i], list[j])) continue;
+      if (segmentsCollinearOverlap(list[i], list[j], eps)) unite(i, j);
+    }
+  }
+  const clusters = new Map();
+  for (let i = 0; i < n; i++) {
+    const root = find(i);
+    if (!clusters.has(root)) clusters.set(root, []);
+    clusters.get(root).push(i);
+  }
+  const emitted = new Set();
+  const out = [];
+  const removed = [];
+  for (let i = 0; i < n; i++) {
+    const root = find(i);
+    if (emitted.has(root)) continue;
+    emitted.add(root);
+    const items = clusters.get(root).map((k) => list[k]);
+    if (items.length === 1) {
+      out.push({ ...items[0], sourceIds: [items[0].id].filter((id) => id != null) });
+      continue;
+    }
+    const env = segmentEnvelope(items);
+    let keeper = items[0];
+    for (const s of items) if (segmentLength(s) > segmentLength(keeper) + 1e-9) keeper = s;
+    for (const s of items) {
+      if (s === keeper) continue;
+      removed.push({ id: s.id, keptId: keeper.id });
+    }
+    out.push({
+      ...keeper,
+      x1: env.x1,
+      y1: env.y1,
+      x2: env.x2,
+      y2: env.y2,
+      sourceIds: items.map((s) => s.id).filter((id) => id != null),
+      removedIds: items.filter((s) => s !== keeper).map((s) => s.id),
+    });
+  }
+  return { strokes: out, removed };
+}
+
 /**
  * @param {object} doc
  * @param {{
@@ -591,6 +749,9 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111") {
  *   minStrokeMm?: number,
  *   labelPt?: number,
  *   autoScaleText?: boolean,
+ *   normalizeStroke?: boolean,
+ *   pixelWidth?: number,
+ *   pixelHeight?: number,
  * }} [opts]
  * @returns {string} SVG markup
  */
@@ -614,7 +775,22 @@ export function documentToSvg(doc, opts = {}) {
     x: (x - b.minX) * scale,
     y: (y - b.minY) * scale,
   });
-  const ink = autoScale ? resolveInkBudget(w, h, opts) : canvasMatchInk(scale * strokeScale);
+  // autoScaleText false keeps canvas 1:1 (strokeScale 1). Small-span thinning
+  // applies only on the physical-frame path, and never to fonts.
+  let ink = autoScale ? resolveInkBudget(w, h, opts) : canvasMatchInk(scale * strokeScale);
+  const spanStroke =
+    autoScale && opts.normalizeStroke !== false ? smallSpanStrokeScale(geometrySpan(doc)) : 1;
+  if (spanStroke !== 1) {
+    const dashOf = ink.dash.bind(ink);
+    ink = {
+      ...ink,
+      stroke: ink.stroke * spanStroke,
+      markStroke: ink.markStroke * spanStroke,
+      dash(style) {
+        return dashOf(style).map((d) => d * spanStroke);
+      },
+    };
+  }
   const pts = pointMap(doc);
   const layers = doc.layers || {};
   const helpersShow = layers.helpersShow !== false;
@@ -912,18 +1088,34 @@ export function documentToSvg(doc, opts = {}) {
     }
   }
 
+  const drawableSegs = [];
   for (const seg of doc.segments || []) {
     if (!shown(seg)) continue;
     const a = pts.get(seg.a);
     const bpt = pts.get(seg.b);
     if (!a || !bpt) continue;
-    const sa = toS(a.x, a.y);
-    const sb = toS(bpt.x, bpt.y);
-    const dash = ink.dash(seg.style);
+    drawableSegs.push({
+      id: seg.id,
+      x1: a.x,
+      y1: a.y,
+      x2: bpt.x,
+      y2: bpt.y,
+      style: seg.style || "solid",
+      role: seg.role || "",
+      color: seg.color || "",
+      seg,
+    });
+  }
+  // Draw-only. doc.segments stays intact so equal marks and hit-testing keep their ids.
+  const mergedSegs = mergeCollinearSegments(drawableSegs);
+  for (const s of mergedSegs.strokes) {
+    const sa = toS(s.x1, s.y1);
+    const sb = toS(s.x2, s.y2);
+    const dash = ink.dash(s.style);
     const da = dash.length
       ? ` stroke-dasharray="${dash.map((d) => d.toFixed(2)).join(" ")}"`
       : "";
-    body += `<line x1="${sa.x.toFixed(2)}" y1="${sa.y.toFixed(2)}" x2="${sb.x.toFixed(2)}" y2="${sb.y.toFixed(2)}" stroke="${strokeOf(seg)}" stroke-width="${sw}" stroke-linecap="round"${da}${svgDataAttrs(seg)} />\n`;
+    body += `<line x1="${sa.x.toFixed(2)}" y1="${sa.y.toFixed(2)}" x2="${sb.x.toFixed(2)}" y2="${sb.y.toFixed(2)}" stroke="${strokeOf(s.seg)}" stroke-width="${sw}" stroke-linecap="round"${da}${svgDataAttrs(s.seg)} />\n`;
   }
 
   for (const raw of doc.boxWhiskers || []) {
@@ -1293,7 +1485,7 @@ export function documentToSvg(doc, opts = {}) {
     const s = toS(p.x, p.y);
     if (cross) {
       const r = 5 * scale * 0.7;
-      const swx = (1.2 * scale * 0.7).toFixed(2);
+      const swx = (1.2 * scale * 0.7 * spanStroke).toFixed(2);
       body += `<path d="M${(s.x - r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x + r).toFixed(2)},${(s.y + r).toFixed(2)} M${(s.x + r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x - r).toFixed(2)},${(s.y + r).toFixed(2)}" fill="none" stroke="${strokeOf(p)}" stroke-width="${swx}"${svgDataAttrs(p)} />\n`;
     } else {
       const pr = (ink.oneToOne ? ink.pointRadius : ink.mm(0.55)).toFixed(2);
@@ -1354,9 +1546,17 @@ export function documentToSvg(doc, opts = {}) {
     }
   }
 
+  const pixelW = finitePixel(opts.pixelWidth, w);
+  const pixelH = finitePixel(opts.pixelHeight, h);
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(w)}" height="${Math.ceil(h)}" viewBox="0 0 ${w.toFixed(2)} ${h.toFixed(2)}">
+<svg xmlns="http://www.w3.org/2000/svg" width="${pixelW}" height="${pixelH}" viewBox="0 0 ${w.toFixed(2)} ${h.toFixed(2)}">
 <rect width="100%" height="100%" fill="#ffffff"/>
 ${defs ? `<defs>\n${defs}</defs>\n` : ""}${body}</svg>
 `;
+}
+
+function finitePixel(value, fallback) {
+  const n = Number(value);
+  if (Number.isFinite(n) && n > 0) return Math.ceil(n);
+  return Math.ceil(fallback);
 }
