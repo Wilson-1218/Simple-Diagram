@@ -7,7 +7,10 @@
  *
  *  _5 / _{16} → subscript;  ^2 / ^{n} → superscript.
  *  \sqrt{...} / √{...} strip the braces. √(...) keeps the parentheses.
- *  The vinculum is the laid-out radicand span, not the raw source width.
+ *  A radical that has a radicand is one 5-point vector path (hook + bar).
+ *  The sign run is an empty slot of width fontPx·scale·0.56 — not U+221A.
+ *  Node measures runs with estimateCharWidth. A canvas or a browser uses
+ *  ctx.measureText so the bar length matches the glyphs.
  */
 
 const LATEX_SYMBOLS = [
@@ -68,6 +71,32 @@ export function estimateRunWidth(text, fontSize, bold = false) {
   return w;
 }
 
+const SERIF_FONT = '"STIX Two Text", "Times New Roman", serif';
+
+let measureCanvas = null;
+
+function browserMeasureCtx() {
+  if (typeof document === "undefined") return null;
+  if (!measureCanvas) measureCanvas = document.createElement("canvas");
+  return measureCanvas.getContext("2d");
+}
+
+/**
+ * Real glyph advance when a canvas exists. Node (no document) keeps the
+ * v13.5.68 estimate so run x positions stay put.
+ */
+export function measureRunWidth(text, fontSize, bold = false, italic = false, ctx = null) {
+  const fs = Number(fontSize) || 0;
+  const source = ctx && typeof ctx.measureText === "function" ? ctx : browserMeasureCtx();
+  if (source) {
+    const weight = bold ? "bold " : "";
+    const ital = italic ? "italic " : "";
+    source.font = `${weight}${ital}${fs}px ${SERIF_FONT}`;
+    return source.measureText(String(text || "")).width;
+  }
+  return estimateRunWidth(text, fs, !!bold);
+}
+
 function shiftOf(dyEm) {
   if (dyEm < -1e-9) return "sup";
   if (dyEm > 1e-9) return "sub";
@@ -96,7 +125,7 @@ function canMerge(a, b) {
 }
 
 function pushRun(runs, run) {
-  if (!run || !run.text) return;
+  if (!run || (!run.text && !run.isRadicalSign)) return;
   const prev = runs[runs.length - 1];
   if (canMerge(prev, run)) {
     prev.text += run.text;
@@ -214,7 +243,7 @@ function tokenizeInto(runs, s, scale, dyEm, nextId) {
     if (ch === "√") {
       const id = nextId++;
       pushRun(runs, {
-        ...makeRun("√", scale, dyEm, false),
+        ...makeRun("", scale, dyEm, false),
         isRadicalSign: true,
         radicalId: id,
       });
@@ -354,6 +383,7 @@ export function parseMathRuns(text) {
 function svgMathRuns(runs) {
   let out = "";
   for (const r of runs) {
+    if (!r.text || r.isRadicalSign) continue;
     const bits = [];
     if (r.shift === "sub") bits.push('baseline-shift="sub"', 'font-size="72%"');
     else if (r.shift === "sup") bits.push('baseline-shift="super"', 'font-size="72%"');
@@ -367,6 +397,7 @@ function svgLockedRuns(runs, anchorY, fontPx) {
   let out = "";
   const fs = Number(fontPx) || 0;
   for (const r of runs) {
+    if (!r.text || r.isRadicalSign) continue;
     const bits = [`x="${fmt(r.x)}"`, `y="${fmt(anchorY + (r.dy || 0))}"`];
     const scale = Number(r.scale) > 0 ? Number(r.scale) : 1;
     if (Math.abs(scale - 1) > 0.001) bits.push(`font-size="${fmt(fs * scale)}"`);
@@ -399,18 +430,68 @@ function isRadicand(run, id) {
 }
 
 /**
- * Place runs and build vincula from those positions.
- * middle baseline: y = anchorY − fontPx·0.44.
- * Otherwise (alphabetic / auto): y = anchorY − fontPx·0.78.
- * x0 joins the top-right of √ (0.85·width). x1 is the last radicand run plus 0.04·fontPx.
+ * Glyph middle in the same frame canvas uses for textBaseline.
+ * middle → anchorY. bottom / alphabetic / auto → anchorY − 0.35·fontPx
+ * (canvas axis names pass "bottom"; SVG axis names pass "auto").
  */
-export function layoutMathRuns(runs, anchorX, anchorY, fontPx, anchor, baseline, bold) {
+export function textMiddleY(anchorY, fontPx, baseline) {
+  const ay = Number(anchorY) || 0;
+  const fs = Number(fontPx) || 0;
+  if (baseline === "top") return ay + fs * 0.5;
+  if (baseline === "hanging") return ay + fs * 0.4;
+  if (baseline === "bottom" || baseline === "auto" || baseline === "alphabetic") {
+    return ay - fs * 0.35;
+  }
+  return ay;
+}
+
+/**
+ * One continuous radical: P0 hook → P1 → P2 valley → P3 apex → P4 bar end.
+ * yTop lifts to baseCy − fs·0.78 when the radicand has a superscript.
+ */
+export function radicalVectorPath(sign, body, fontPx, middleY) {
+  const scale = Number(sign.scale) > 0 ? Number(sign.scale) : 1;
+  const fs = (Number(fontPx) || 0) * scale;
+  const baseCy = middleY + (Number(sign.dy) || 0);
+  const hasSuperscript = body.some((r) => (Number(r.dy) || 0) < -0.05 * fontPx);
+  const hasSubscript = body.some((r) => (Number(r.dy) || 0) > 0.05 * fontPx);
+  const yTop = baseCy - (hasSuperscript ? fs * 0.78 : fs * 0.54);
+  const yBot = baseCy + (hasSubscript ? fs * 0.50 : fs * 0.40);
+  const sx = sign.x;
+  const wRad = sign.width;
+  const last = body[body.length - 1];
+  const xEnd = last.x + last.width + fs * 0.06;
+  return {
+    pts: [
+      { x: sx + wRad * 0.06, y: baseCy + fs * 0.08 },
+      { x: sx + wRad * 0.22, y: baseCy - fs * 0.04 },
+      { x: sx + wRad * 0.48, y: yBot },
+      { x: sx + wRad * 0.96, y: yTop },
+      { x: xEnd, y: yTop },
+    ],
+    strokeWidth: Math.max(1.2, fs * 0.08),
+    radicalId: sign.radicalId,
+    yTop,
+    yBot,
+    baseCy,
+    hasSuperscript,
+    hasSubscript,
+  };
+}
+
+/**
+ * Place runs and build one 5-point path per radical that has a radicand.
+ * The sign slot is fontPx·scale·0.56 (no bold 1.06, no U+221A advance).
+ * Other runs use measureText when ctx or document is present.
+ */
+export function layoutMathRuns(runs, anchorX, anchorY, fontPx, anchor, baseline, bold, ctx) {
   const fs = Number(fontPx) || 0;
   const ax = Number(anchorX) || 0;
   const ay = Number(anchorY) || 0;
   for (const run of runs) {
     const scale = Number(run.scale) > 0 ? Number(run.scale) : 1;
-    run.width = estimateRunWidth(run.text, fs * scale, !!bold);
+    if (run.isRadicalSign) run.width = fs * scale * 0.56;
+    else run.width = measureRunWidth(run.text, fs * scale, !!bold, !!run.italic, ctx);
     run.dy = (Number(run.dyEm) || 0) * fs;
   }
   const total = runs.reduce((sum, run) => sum + run.width, 0);
@@ -427,9 +508,8 @@ export function layoutMathRuns(runs, anchorX, anchorY, fontPx, anchor, baseline,
     run.x = cursor;
     cursor += run.width;
   }
-  const y = baseline === "middle" ? ay - fs * 0.44 : ay - fs * 0.78;
-  const sw = Math.max(1, fs * 0.075);
-  const bars = [];
+  const middleY = textMiddleY(ay, fs, baseline);
+  const paths = [];
   const ids = [];
   for (const run of runs) {
     if (run.isRadicalSign && !ids.includes(run.radicalId)) ids.push(run.radicalId);
@@ -438,36 +518,41 @@ export function layoutMathRuns(runs, anchorX, anchorY, fontPx, anchor, baseline,
     const sign = runs.find((r) => r.isRadicalSign && r.radicalId === id);
     const body = runs.filter((r) => isRadicand(r, id));
     if (!sign || !body.length) continue;
-    const last = body[body.length - 1];
-    bars.push({
-      x0: sign.x + sign.width * 0.85,
-      x1: last.x + last.width + fs * 0.04,
-      y,
-      sw,
-      radicalId: id,
-    });
+    paths.push(radicalVectorPath(sign, body, fs, middleY));
   }
-  return { total, bars };
+  return { total, paths };
 }
 
 /**
- * @returns {{x0:number,x1:number,y:number,sw:number,radicalId:number}[]}
+ * @returns {Array<{pts:Array<{x:number,y:number}>,strokeWidth:number,radicalId:number,yTop:number}>}
  */
 export function vinculumSegments(text, anchorX, anchorY, fontPx, anchor, baseline, bold) {
   const runs = parseMathRuns(text);
   if (!runs || !(Number(fontPx) > 0)) return [];
   const copy = runs.map((r) => ({ ...r }));
-  return layoutMathRuns(copy, anchorX, anchorY, fontPx, anchor, baseline, !!bold).bars;
+  return layoutMathRuns(copy, anchorX, anchorY, fontPx, anchor, baseline, !!bold).paths;
 }
 
 function fmt(n) {
   return (Math.round(Number(n) * 100) / 100).toFixed(2);
 }
 
+function svgRadicalPaths(paths, stroke, widthOf, join, cap) {
+  const extra = join === "miter" ? ' stroke-miterlimit="4"' : "";
+  return paths
+    .map((p) => {
+      const d = p.pts
+        .map((pt, i) => `${i === 0 ? "M" : "L"}${fmt(pt.x)} ${fmt(pt.y)}`)
+        .join(" ");
+      return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${fmt(widthOf(p))}" stroke-linejoin="${join}" stroke-linecap="${cap}"${extra} />\n`;
+    })
+    .join("");
+}
+
 /**
- * Multi-run math: every run's white halo, then the vinculum halo, then every
- * run's fill, then the black vinculum. A later run's stroke cannot cover √.
- * A radical string locks each tspan to the same x the bar was measured from.
+ * Multi-run math: every run's white halo, then the radical halo, then every
+ * run's fill, then the black radical. The sign is not a font glyph.
+ * A radical string locks each tspan to the same x the path was measured from.
  * A single plain run keeps paint-order on one <text>.
  */
 export function svgPaintedText(opts) {
@@ -481,14 +566,14 @@ export function svgPaintedText(opts) {
   const baseline = opts.baseline || "middle";
   const weight = opts.bold ? ' font-weight="bold"' : "";
   const extra = opts.extra ? " " + String(opts.extra).trim() : "";
-  const bars = [];
+  const paths = [];
   let inner = rich.inner;
   let space = "";
   if (rich.math) {
     const placed = rich.runs.map((r) => ({ ...r }));
     const laid = layoutMathRuns(placed, opts.x, opts.y, fs, anchor, baseline, !!opts.bold);
-    bars.push(...laid.bars);
-    if (bars.length) {
+    paths.push(...laid.paths);
+    if (paths.length) {
       inner = svgLockedRuns(placed, Number(opts.y) || 0, fs);
       anchor = "start";
       space = ' xml:space="preserve"';
@@ -500,16 +585,9 @@ export function svgPaintedText(opts) {
   if (!rich.math) {
     return `<text ${head} fill="${fill}" stroke="#ffffff" stroke-width="${fmt(haloW)}" stroke-linejoin="round" paint-order="stroke fill"${tail}>${inner}</text>\n`;
   }
-  const bar = (stroke, width) =>
-    bars
-      .map(
-        (b) =>
-          `<line x1="${fmt(b.x0)}" y1="${fmt(b.y)}" x2="${fmt(b.x1)}" y2="${fmt(b.y)}" stroke="${stroke}" stroke-width="${fmt(width)}" stroke-linecap="butt" />\n`
-      )
-      .join("");
   let out = `<text ${head} fill="none" stroke="#ffffff" stroke-width="${fmt(haloW)}" stroke-linejoin="round"${tail}>${inner}</text>\n`;
-  out += bar("#ffffff", haloW);
+  out += svgRadicalPaths(paths, "#ffffff", () => haloW, "round", "round");
   out += `<text ${head} fill="${fill}" stroke="none"${tail}>${inner}</text>\n`;
-  out += bar(fill, bars.length ? bars[0].sw : 1);
+  out += svgRadicalPaths(paths, fill, (p) => p.strokeWidth, "miter", "butt");
   return out;
 }

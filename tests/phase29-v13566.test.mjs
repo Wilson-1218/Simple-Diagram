@@ -15,8 +15,8 @@ import {
   documentToSvg,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.68", () => {
-  assert.equal(APP_VERSION, "13.5.68");
+test("APP_VERSION is 13.5.69", () => {
+  assert.equal(APP_VERSION, "13.5.69");
 });
 
 /** 2017 P2 batch 2, the figure that used to export as a blank sheet. */
@@ -309,7 +309,8 @@ test("multi-character axisLabelY clears the y arrow; a single y does not move", 
 
   const doc = applyOps(null, BATCH);
   const svg = documentToSvg(doc);
-  const node = textNodes(svg).find((n) => n.text === "√y");
+  assert.equal(svg.includes("√"), false);
+  const node = textNodes(svg).find((n) => n.text === "y" && n.attrs.includes('xml:space="preserve"'));
   assert.ok(node);
   assert.match(node.attrs, /text-anchor="start"/);
   assert.equal(attrNum(node.attrs, "x"), 1271);

@@ -9,26 +9,22 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_VERSION, applyOps, documentToSvg, parseMathRuns } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.68", () => {
-  assert.equal(APP_VERSION, "13.5.68");
+test("APP_VERSION is 13.5.69", () => {
+  assert.equal(APP_VERSION, "13.5.69");
 });
 
 test("√ is its own upright run and y stays italic", () => {
   assert.equal(parseMathRuns("y"), null);
   assert.equal(parseMathRuns("P"), null);
   assert.deepEqual(parseMathRuns("√y"), [
-    { text: "√", italic: false, shift: null, scale: 1, dyEm: 0, isRadicalSign: true, radicalId: 1 },
+    { text: "", italic: false, shift: null, scale: 1, dyEm: 0, isRadicalSign: true, radicalId: 1 },
     { text: "y", italic: true, shift: null, scale: 1, dyEm: 0, radicandOf: 1 },
   ]);
   assert.deepEqual(parseMathRuns("√65"), [
-    { text: "√", italic: false, shift: null, scale: 1, dyEm: 0, isRadicalSign: true, radicalId: 1 },
+    { text: "", italic: false, shift: null, scale: 1, dyEm: 0, isRadicalSign: true, radicalId: 1 },
     { text: "65", italic: false, shift: null, scale: 1, dyEm: 0, radicandOf: 1 },
   ]);
 });
-
-function lineAttrs(svg) {
-  return [...svg.matchAll(/<line\b([^>]*)\/>/g)].map((m) => m[1]);
-}
 
 function num(attrs, name) {
   return Number((attrs.match(new RegExp(`\\b${name}="([^"]+)"`)) || [])[1]);
@@ -41,7 +37,7 @@ test("addText √y and √65 use a halo pass before the fill and a measured vinc
     { op: "addText", x: 80, y: 140, text: "√65", size: 20, align: "left" },
   ]);
   const svg = documentToSvg(doc, { scale: 1, pad: 24 });
-  const yGlyphs = '<tspan x="40.50" y="38.00" font-style="normal">√</tspan><tspan x="51.70" y="38.00" font-style="italic">y</tspan>';
+  const yGlyphs = '<tspan x="51.70" y="38.00" font-style="italic">y</tspan>';
   const yHalo = svg.indexOf(yGlyphs);
   assert.ok(yHalo > 0);
   const yFill = svg.indexOf(yGlyphs, yHalo + 10);
@@ -54,24 +50,17 @@ test("addText √y and √65 use a halo pass before the fill and a measured vinc
   assert.match(fillText, /stroke="none"/);
   assert.equal(/stroke="#ffffff"/.test(fillText), false);
 
-  const whiteY = svg.indexOf('x1="50.02" y1="29.20" x2="61.70" y2="29.20" stroke="#ffffff"');
-  const blackY = svg.indexOf('x1="50.02" y1="29.20" x2="61.70" y2="29.20" stroke="#111"');
-  assert.ok(whiteY > yHalo && whiteY < yFill, "vinculum halo sits under the black glyphs");
-  assert.ok(blackY > yFill, "black vinculum is painted after the fill");
-  const yLine = lineAttrs(svg).find((a) => a.includes('stroke="#111"') && a.includes('y1="29.20"'));
-  assert.equal(num(yLine, "x1"), 50.02);
-  assert.equal(num(yLine, "y1"), 29.2);
-  assert.equal(num(yLine, "x2"), 61.7);
-  assert.equal(num(yLine, "stroke-width"), 1.5);
-  // middle baseline: line is fontPx·0.44 above the text anchor.
-  const textY = 29.2 + 20 * 0.44;
-  assert.ok(Math.abs(textY - 38) < 0.001);
-
-  const sixty = lineAttrs(svg).find((a) => a.includes('stroke="#111"') && a.includes('y1="109.20"'));
-  assert.equal(num(sixty, "x1"), 50.02);
-  assert.equal(num(sixty, "x2"), 72.5);
-  assert.equal(num(sixty, "y1"), 109.2);
-  assert.equal(num(sixty, "stroke-width"), 1.5);
+  assert.equal(svg.includes("√"), false);
+  const yPath = "M41.17 39.60 L42.96 37.20 L45.88 46.00 L51.25 27.20 L62.10 27.20";
+  const whiteY = svg.indexOf(`d="${yPath}" fill="none" stroke="#ffffff"`);
+  const blackY = svg.indexOf(`d="${yPath}" fill="none" stroke="#111" stroke-width="1.60" stroke-linejoin="miter"`);
+  assert.ok(whiteY > yHalo && whiteY < yFill, "radical halo sits under the black glyphs");
+  assert.ok(blackY > yFill, "black radical is painted after the fill");
+  assert.match(svg, /d="M41\.17 39\.60 L42\.96 37\.20 L45\.88 46\.00 L51\.25 27\.20 L62\.10 27\.20" fill="none" stroke="#111" stroke-width="1\.60" stroke-linejoin="miter" stroke-linecap="butt" stroke-miterlimit="4"/);
+  const sixty = "M41.17 119.60 L42.96 117.20 L45.88 126.00 L51.25 107.20 L72.90 107.20";
+  assert.ok(svg.includes(`d="${sixty}" fill="none" stroke="#111" stroke-width="1.60"`));
+  // y tspan stays on the text anchor; the bar is 0.54·font above that middle.
+  assert.equal(27.2, 38 - 20 * 0.54);
 });
 
 test("axisLabelY √y vinculum uses the alphabetic offset and stays left of the arrow", () => {
@@ -105,27 +94,27 @@ test("axisLabelY √y vinculum uses the alphabetic offset and stays left of the 
   assert.match(texts[1][1], /stroke="none"/);
   assert.equal(num(texts[0][1], "x"), 177.8);
   assert.equal(num(texts[0][1], "y"), 135.4);
-  const bar = lineAttrs(svg).find((a) => a.includes('y1="113.56"') && a.includes('stroke="#111"'));
-  assert.ok(bar);
-  assert.equal(num(bar, "x1"), 162.57);
-  assert.equal(num(bar, "x2"), 178.92);
-  assert.equal(num(bar, "y1"), 113.56);
-  assert.equal(num(bar, "stroke-width"), 2.1);
-  assert.ok(Math.abs(113.56 - (135.4 - 28 * 0.78)) < 0.001);
-  const white = svg.indexOf('y1="113.56" x2="178.92" y2="113.56" stroke="#ffffff"');
-  const fill = svg.indexOf('fill="#111" stroke="none" text-anchor="start" dominant-baseline="auto"><tspan x="149.24" y="135.40" font-style="normal">√</tspan>');
-  const black = svg.indexOf('y1="113.56" x2="178.92" y2="113.56" stroke="#111"');
+  const path = "M150.18 127.84 L152.69 124.48 L156.77 136.80 L164.29 110.48 L179.48 110.48";
+  const white = svg.indexOf(`d="${path}" fill="none" stroke="#ffffff"`);
+  const fill = svg.indexOf('fill="#111" stroke="none" text-anchor="start" dominant-baseline="auto"><tspan x="164.92" y="135.40" font-style="italic">y</tspan>');
+  const black = svg.indexOf(`d="${path}" fill="none" stroke="#111" stroke-width="2.24"`);
   assert.ok(white > 0 && white < fill && fill < black);
+  assert.equal(svg.includes("√"), false);
+  assert.equal(Math.round((164.92 + 28 * 0.46) * 100) / 100, 177.8);
+  assert.equal(110.48, Math.round((135.4 - 28 * 0.35 - 28 * 0.54) * 100) / 100);
 });
 
 test("canvas math runs stroke every glyph before filling any of them", () => {
   const app = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../app.js"), "utf8");
-  const start = app.indexOf("function paintMathRuns");
+  const start = app.indexOf("function strokeRadicalPath");
   const end = app.indexOf("function paintMathOrPlain");
   const fn = app.slice(start, end);
   const stroke = fn.indexOf("c.strokeText(");
   const fill = fn.indexOf("c.fillText(");
   assert.ok(stroke > 0 && fill > stroke);
   assert.equal(fn.indexOf("c.fillText(", stroke), fill);
-  assert.ok(fn.indexOf("c.strokeText(") < fn.lastIndexOf("for (const b of bars)"));
+  assert.ok(fn.indexOf("c.strokeText(") < fn.indexOf('strokeRadicalPath(c, p, edHalo()'));
+  assert.ok(fn.indexOf("c.fillText(") < fn.lastIndexOf('strokeRadicalPath(c, p, fill'));
+  assert.match(fn, /isRadicalSign/);
+  assert.match(fn, /miterLimit = 4/);
 });

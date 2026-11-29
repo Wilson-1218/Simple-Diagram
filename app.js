@@ -689,7 +689,7 @@
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.68",
+      title_doc: "Simple Diagram · v13.5.69",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -1042,7 +1042,7 @@
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.68",
+      title_doc: "Simple Diagram · v13.5.69",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -8430,7 +8430,7 @@
   }
 
   function mathPushRun(runs, run) {
-    if (!run || !run.text) return;
+    if (!run || (!run.text && !run.isRadicalSign)) return;
     const prev = runs[runs.length - 1];
     if (mathCanMerge(prev, run)) {
       prev.text += run.text;
@@ -8538,7 +8538,7 @@
       if (ch === "√") {
         const id = nextId++;
         mathPushRun(runs, {
-          ...mathMakeRun("√", scale, dyEm, false),
+          ...mathMakeRun("", scale, dyEm, false),
           isRadicalSign: true,
           radicalId: id,
         });
@@ -8673,6 +8673,7 @@
   function svgMathRuns(runs) {
     let out = "";
     for (const r of runs) {
+      if (!r.text || r.isRadicalSign) continue;
       const bits = [];
       if (r.shift === "sub") bits.push('baseline-shift="sub"', 'font-size="72%"');
       else if (r.shift === "sup") bits.push('baseline-shift="super"', 'font-size="72%"');
@@ -8686,6 +8687,7 @@
     let out = "";
     const fs = Number(fontPx) || 0;
     for (const r of runs) {
+      if (!r.text || r.isRadicalSign) continue;
       const bits = [`x="${r.x.toFixed(2)}"`, `y="${(anchorY + (r.dy || 0)).toFixed(2)}"`];
       const scale = Number(r.scale) > 0 ? Number(r.scale) : 1;
       if (Math.abs(scale - 1) > 0.001) bits.push(`font-size="${(fs * scale).toFixed(2)}"`);
@@ -8699,13 +8701,68 @@
     return run.radicandOf === id || (run.radicandIds && run.radicandIds.includes(id));
   }
 
-  function layoutMathRuns(runs, anchorX, anchorY, fontPx, anchor, baseline, bold) {
+  let mathMeasureCanvas = null;
+
+  function mathMeasureWidth(text, fontSize, bold, italic, ctx) {
+    const fs = Number(fontSize) || 0;
+    let source = ctx && typeof ctx.measureText === "function" ? ctx : null;
+    if (!source && typeof document !== "undefined") {
+      if (!mathMeasureCanvas) mathMeasureCanvas = document.createElement("canvas");
+      source = mathMeasureCanvas.getContext("2d");
+    }
+    if (source) {
+      const weight = bold ? "bold " : "";
+      const ital = italic ? "italic " : "";
+      source.font = `${weight}${ital}${fs}px "STIX Two Text", "Times New Roman", serif`;
+      return source.measureText(String(text || "")).width;
+    }
+    return estimateRunWidth(text, fs, !!bold);
+  }
+
+  function mathTextMiddleY(anchorY, fontPx, baseline) {
+    const ay = Number(anchorY) || 0;
+    const fs = Number(fontPx) || 0;
+    if (baseline === "top") return ay + fs * 0.5;
+    if (baseline === "hanging") return ay + fs * 0.4;
+    if (baseline === "bottom" || baseline === "auto" || baseline === "alphabetic") return ay - fs * 0.35;
+    return ay;
+  }
+
+  function mathRadicalPath(sign, body, fontPx, middleY) {
+    const scale = Number(sign.scale) > 0 ? Number(sign.scale) : 1;
+    const fs = (Number(fontPx) || 0) * scale;
+    const baseCy = middleY + (Number(sign.dy) || 0);
+    const hasSuperscript = body.some((r) => (Number(r.dy) || 0) < -0.05 * fontPx);
+    const hasSubscript = body.some((r) => (Number(r.dy) || 0) > 0.05 * fontPx);
+    const yTop = baseCy - (hasSuperscript ? fs * 0.78 : fs * 0.54);
+    const yBot = baseCy + (hasSubscript ? fs * 0.50 : fs * 0.40);
+    const sx = sign.x;
+    const wRad = sign.width;
+    const last = body[body.length - 1];
+    const xEnd = last.x + last.width + fs * 0.06;
+    return {
+      pts: [
+        { x: sx + wRad * 0.06, y: baseCy + fs * 0.08 },
+        { x: sx + wRad * 0.22, y: baseCy - fs * 0.04 },
+        { x: sx + wRad * 0.48, y: yBot },
+        { x: sx + wRad * 0.96, y: yTop },
+        { x: xEnd, y: yTop },
+      ],
+      strokeWidth: Math.max(1.2, fs * 0.08),
+      radicalId: sign.radicalId,
+      yTop,
+      baseCy,
+    };
+  }
+
+  function layoutMathRuns(runs, anchorX, anchorY, fontPx, anchor, baseline, bold, ctx) {
     const fs = Number(fontPx) || 0;
     const ax = Number(anchorX) || 0;
     const ay = Number(anchorY) || 0;
     for (const run of runs) {
       const scale = Number(run.scale) > 0 ? Number(run.scale) : 1;
-      run.width = estimateRunWidth(run.text, fs * scale, !!bold);
+      if (run.isRadicalSign) run.width = fs * scale * 0.56;
+      else run.width = mathMeasureWidth(run.text, fs * scale, !!bold, !!run.italic, ctx);
       run.dy = (Number(run.dyEm) || 0) * fs;
     }
     const total = runs.reduce((sum, run) => sum + run.width, 0);
@@ -8717,9 +8774,8 @@
       run.x = cursor;
       cursor += run.width;
     }
-    const y = baseline === "middle" ? ay - fs * 0.44 : ay - fs * 0.78;
-    const sw = Math.max(1, fs * 0.075);
-    const bars = [];
+    const middleY = mathTextMiddleY(ay, fs, baseline);
+    const paths = [];
     const ids = [];
     for (const run of runs) {
       if (run.isRadicalSign && !ids.includes(run.radicalId)) ids.push(run.radicalId);
@@ -8728,16 +8784,9 @@
       const sign = runs.find((r) => r.isRadicalSign && r.radicalId === id);
       const body = runs.filter((r) => mathIsRadicand(r, id));
       if (!sign || !body.length) continue;
-      const last = body[body.length - 1];
-      bars.push({
-        x0: sign.x + sign.width * 0.85,
-        x1: last.x + last.width + fs * 0.04,
-        y,
-        sw,
-        radicalId: id,
-      });
+      paths.push(mathRadicalPath(sign, body, fs, middleY));
     }
-    return { total, bars };
+    return { total, paths };
   }
 
   function svgMathTextTag(text, x, y, fontPx, extraAttrs, anchor, baseline, italicIfPlain) {
@@ -8750,13 +8799,13 @@
     const bold = /font-weight="bold"/.test(raw);
     let useAnchor = anchor;
     let inner = runs ? svgMathRuns(runs) : escapeXml(text == null ? "" : String(text));
-    let bars = [];
+    let paths = [];
     let space = "";
     if (runs) {
       const placed = runs.map((r) => ({ ...r }));
       const laid = layoutMathRuns(placed, xx, yy, fs, anchor, baseline, bold);
-      bars = laid.bars;
-      if (bars.length) {
+      paths = laid.paths;
+      if (paths.length) {
         inner = svgLockedRuns(placed, yy, fs);
         useAnchor = "start";
         space = ' xml:space="preserve"';
@@ -8779,103 +8828,65 @@
       .replace(/\s*paint-order="[^"]*"/g, "")
       .trim();
     const tail = rest ? " " + rest : "";
-    const bar = (color, width) =>
-      bars
-        .map(
-          (b) =>
-            `<line x1="${b.x0.toFixed(2)}" y1="${b.y.toFixed(2)}" x2="${b.x1.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${color}" stroke-width="${Number(width).toFixed(2)}" stroke-linecap="butt" />\n`
-        )
+    const radical = (color, widthOf, join, cap) => {
+      const extra = join === "miter" ? ' stroke-miterlimit="4"' : "";
+      return paths
+        .map((p) => {
+          const d = p.pts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`).join(" ");
+          return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${Number(widthOf(p)).toFixed(2)}" stroke-linejoin="${join}" stroke-linecap="${cap}"${extra} />\n`;
+        })
         .join("");
+    };
     let out = `<text ${common}${tail} fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round">${inner}</text>\n`;
-    out += bar(stroke, sw);
+    out += radical(stroke, () => Number(sw), "round", "round");
     out += `<text ${common}${tail} fill="${fill}" stroke="none">${inner}</text>\n`;
-    out += bar(fill, bars.length ? bars[0].sw : 1);
+    out += radical(fill, (p) => p.strokeWidth, "miter", "butt");
     return out;
+  }
+
+  function strokeRadicalPath(c, path, color, width, join, cap) {
+    c.beginPath();
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.lineJoin = join;
+    c.lineCap = cap;
+    if (join === "miter") c.miterLimit = 4;
+    c.moveTo(path.pts[0].x, path.pts[0].y);
+    for (let i = 1; i < path.pts.length; i++) c.lineTo(path.pts[i].x, path.pts[i].y);
+    c.stroke();
   }
 
   function paintMathRuns(c, runs, x, y, fontPx, fill, withHalo, align, baseline, bold) {
     if (!runs || !runs.length) return;
-    const measured = [];
-    let total = 0;
-    for (const r of runs) {
+    const placed = runs.map((r) => ({ ...r }));
+    const laid = layoutMathRuns(placed, x, y, fontPx, align, baseline, !!bold, c);
+    const middleY = mathTextMiddleY(y, fontPx, baseline);
+    const glyphs = placed.filter((r) => r.text && !r.isRadicalSign);
+    const setFont = (r) => {
       const size = fontPx * (Number(r.scale) > 0 ? Number(r.scale) : 1);
       const ital = r.italic ? "italic " : "";
       const weight = bold ? "bold " : "";
       c.font = `${weight}${ital}${size}px "STIX Two Text", "Times New Roman", serif`;
-      const w = c.measureText(r.text).width;
-      measured.push({ w, size });
-      total += w;
-    }
-    let left = x;
-    if (align === "center" || align === "middle") left = x - total / 2;
-    else if (align === "right" || align === "end") left = x - total;
-    const placed = [];
-    for (let i = 0; i < runs.length; i++) {
-      const r = runs[i];
-      const size = measured[i].size;
-      let cy = y;
-      if (baseline === "top") cy = y + fontPx * 0.5;
-      else if (baseline === "bottom") cy = y - fontPx * 0.35;
-      else if (baseline === "hanging") cy = y + fontPx * 0.4;
-      cy += fontPx * (Number(r.dyEm) || 0);
-      placed.push({ r, x: left, y: cy, size, w: measured[i].w });
-      left += measured[i].w;
-    }
-    const bars = [];
-    const ids = [];
-    for (const p of placed) {
-      if (p.r.isRadicalSign && !ids.includes(p.r.radicalId)) ids.push(p.r.radicalId);
-    }
-    for (const id of ids) {
-      const sign = placed.find((p) => p.r.isRadicalSign && p.r.radicalId === id);
-      const body = placed.filter((p) => mathIsRadicand(p.r, id));
-      if (!sign || !body.length) continue;
-      const last = body[body.length - 1];
-      bars.push({
-        x0: sign.x + sign.w * 0.85,
-        x1: last.x + last.w + fontPx * 0.04,
-        y: sign.y - fontPx * 0.44,
-        sw: Math.max(1, fontPx * 0.075),
-      });
-    }
-    const setFont = (p) => {
-      const ital = p.r.italic ? "italic " : "";
-      const weight = bold ? "bold " : "";
-      c.font = `${weight}${ital}${p.size}px "STIX Two Text", "Times New Roman", serif`;
       c.textAlign = "left";
       c.textBaseline = "middle";
     };
+    const haloW = Math.max(3.5, fontPx * 0.28);
     if (withHalo) {
       c.lineJoin = "round";
       c.strokeStyle = edHalo();
-      for (const p of placed) {
-        setFont(p);
-        c.lineWidth = Math.max(3.5, p.size * 0.28);
-        c.strokeText(p.r.text, p.x, p.y);
+      for (const r of glyphs) {
+        setFont(r);
+        c.lineWidth = Math.max(3.5, fontPx * (Number(r.scale) > 0 ? Number(r.scale) : 1) * 0.28);
+        c.strokeText(r.text, r.x, middleY + (r.dy || 0));
       }
-      c.lineCap = "butt";
-      for (const b of bars) {
-        c.lineWidth = Math.max(3.5, fontPx * 0.28);
-        c.beginPath();
-        c.moveTo(b.x0, b.y);
-        c.lineTo(b.x1, b.y);
-        c.stroke();
-      }
+      for (const p of laid.paths) strokeRadicalPath(c, p, edHalo(), haloW, "round", "round");
     }
     c.fillStyle = fill;
-    for (const p of placed) {
-      setFont(p);
-      c.fillText(p.r.text, p.x, p.y);
+    for (const r of glyphs) {
+      setFont(r);
+      c.fillText(r.text, r.x, middleY + (r.dy || 0));
     }
-    c.strokeStyle = fill;
-    c.lineCap = "butt";
-    for (const b of bars) {
-      c.lineWidth = b.sw;
-      c.beginPath();
-      c.moveTo(b.x0, b.y);
-      c.lineTo(b.x1, b.y);
-      c.stroke();
-    }
+    for (const p of laid.paths) strokeRadicalPath(c, p, fill, p.strokeWidth, "miter", "butt");
   }
 
   /**
@@ -14199,7 +14210,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.68",
+      version: "13.5.69",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],
