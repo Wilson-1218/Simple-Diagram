@@ -167,7 +167,10 @@ export {
   svgPaintedText,
   vinculumSegments,
   layoutMathRuns,
+  radicalVectorPath,
+  textMiddleY,
   estimateCharWidth,
   estimateRunWidth,
+  measureRunWidth,
   expandLatexMath,
 } from "./math-text.mjs";
