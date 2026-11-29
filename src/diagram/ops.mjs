@@ -1,5 +1,6 @@
 import { emptyDiagram, cloneDoc } from "./empty-doc.mjs";
-import { createIdFactory } from "./ids.mjs";
+import { collectIds, createIdFactory } from "./ids.mjs";
+import { remapTemplateOpsIds } from "./template-scope.mjs";
 import {
   applyBuiltinTemplate,
   BUILTIN_TEMPLATE_IDS,
@@ -3176,7 +3177,12 @@ const HANDLERS = {
     if (dse) {
       const dx = op.dx == null || op.dx === "" ? 0 : Number(op.dx) || 0;
       const dy = op.dy == null || op.dy === "" ? 0 : Number(op.dy) || 0;
-      for (const sub0 of dse.ops) {
+      const explicitPrefix =
+        op.idPrefix == null || op.idPrefix === "" ? "" : String(op.idPrefix);
+      const existing =
+        nextId && typeof nextId.takenIds === "function" ? nextId.takenIds() : collectIds(doc);
+      const scoped = remapTemplateOpsIds(dse.ops, existing, explicitPrefix);
+      for (const sub0 of scoped) {
         const sub = translateDseOp(sub0, dx, dy);
         const name = sub.op || sub.type || sub.action;
         const fn = HANDLERS[name];

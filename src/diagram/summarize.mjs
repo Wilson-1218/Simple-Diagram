@@ -208,11 +208,11 @@ export const OP_CATALOG = {
   movePoint: { args: "id, x, y" },
   remove: { args: "type, id", note: "type point|segment|fill|circle|…" },
   insertTemplate: {
-    args: "id, dx?, dy?, scale?",
-    note: "Builtin geometry: rightTri|isoTri|genTri|…|frustum|cuboid|cylinder|cone. Also a DSE id such as 2018-P2-Q41 (case and _/- ignored, optional dse- prefix). dx/dy shift that question's world points, text, and chart origins. alias addTemplate",
+    args: "id, dx?, dy?, scale?, idPrefix?",
+    note: "Builtin geometry: rightTri|isoTri|genTri|…|frustum|cuboid|cylinder|cone. Also a DSE id such as 2018-P2-Q41 (case and _/- ignored, optional dse- prefix). dx/dy shift that question's world points, text, and chart origins. A later DSE insert renames only internal ids that already exist, to oldId__tN. idPrefix renames every internal id to prefix_oldId. label:true is locked to the original letter. No clash and no idPrefix keeps the same ids. alias addTemplate",
   },
   addTemplate: {
-    args: "id, dx?, dy?, scale?",
+    args: "id, dx?, dy?, scale?, idPrefix?",
     note: "Alias of insertTemplate",
   },
 };

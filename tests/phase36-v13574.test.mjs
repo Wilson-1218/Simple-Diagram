@@ -31,8 +31,8 @@ function lineEls(svg) {
   return [...svg.matchAll(/<line\b([^/]*)\/>/g)].map((m) => m[0]);
 }
 
-test("APP_VERSION is 13.5.76", () => {
-  assert.equal(APP_VERSION, "13.5.76");
+test("APP_VERSION is 13.5.77", () => {
+  assert.equal(APP_VERSION, "13.5.77");
 });
 
 test("2018-P2-Q23 stroke widths are the measured small-span values", () => {

@@ -703,7 +703,7 @@
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.76",
+      title_doc: "Simple Diagram · v13.5.77",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -1067,7 +1067,7 @@
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.76",
+      title_doc: "Simple Diagram · v13.5.77",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -14397,7 +14397,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.76",
+      version: "13.5.77",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],
@@ -14794,6 +14794,25 @@ ${body}</svg>`;
     reader.readAsText(file);
   }
 
+  /** True when clipboard text is a Simple Diagram ops payload (fences allowed). */
+  function isDirectDiagramPaste(raw) {
+    let text = String(raw || "").trim();
+    const fence = /^```(?:json|JSON)?\s*\n?([\s\S]*?)\n?```$/;
+    const m = text.match(fence);
+    if (m) text = m[1].trim();
+    else if (text.startsWith("```")) {
+      text = text.replace(/^```(?:json|JSON)?\s*\n?/, "").replace(/\n?```\s*$/, "").trim();
+    }
+    if (!text || (text[0] !== "[" && text[0] !== "{")) return false;
+    if (!text.includes('"op"') && !text.includes('"ops"')) return false;
+    try {
+      JSON.parse(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Strip optional markdown fences from AI paste. */
   function stripJsonFences(raw) {
     let s = String(raw || "").trim();
@@ -14822,6 +14841,7 @@ ${body}</svg>`;
   function openPasteJsonDialog(opts) {
     opts = opts || {};
     pasteJsonCopyPng = !!opts.copyPng;
+    pastePngDirectOnPaste = !!opts.directOnPaste;
     const dlg = document.getElementById("pasteJsonDialog");
     const input = document.getElementById("pasteJsonInput");
     showPasteJsonError("");
@@ -15025,6 +15045,7 @@ ${body}</svg>`;
   }
 
   let pasteJsonCopyPng = false;
+  let pastePngDirectOnPaste = false;
   let pastePngRetry = false;
   let pastePngShowingOk = false;
   let pastePngFlashTimer = 0;
@@ -15078,6 +15099,48 @@ ${body}</svg>`;
     syncPastePngButton();
   }
 
+  /** Native paste already has the text. Load the canvas and write a white-bg PNG. */
+  function commitJsonTextToWhitePng(raw) {
+    const text = stripJsonFences(raw);
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (err) {
+      statusHint.textContent = err && err.message ? err.message : String(err);
+      return;
+    }
+    const pngPromise = (async () => {
+      const result = await applyPastedJsonText(text, false);
+      if (!result.ok) throw new Error(result.message || "paste failed");
+      if (!pastedPayloadHasSetView(data)) fitViewToContent();
+      return svgDocumentToPngBlob();
+    })();
+    pngPromise.catch((err) => {
+      statusHint.textContent = err && err.message ? err.message : String(err);
+    });
+    const clipboard = navigator.clipboard;
+    const canWrite = !!(
+      clipboard &&
+      typeof clipboard.write === "function" &&
+      typeof ClipboardItem !== "undefined"
+    );
+    if (!canWrite) {
+      pngPromise.then(() => showPastePngRetry()).catch(() => {});
+      return;
+    }
+    try {
+      clipboard
+        .write([new ClipboardItem({ "image/png": pngPromise })])
+        .then(() => flashPastePngOk())
+        .catch(() => {
+          pngPromise.then(() => showPastePngRetry()).catch(() => {});
+        });
+    } catch (err) {
+      console.error(err);
+      pngPromise.then(() => showPastePngRetry()).catch(() => {});
+    }
+  }
+
   /**
    * Read JSON/ops, replace the canvas, then write a white-bg PNG.
    * clipboard.write runs in this turn; the PNG blob is a Promise so a slow
@@ -15105,15 +15168,17 @@ ${body}</svg>`;
       typeof ClipboardItem !== "undefined"
     );
     if (!canRead) {
-      openPasteJsonDialog({ copyPng: true });
+      openPasteJsonDialog({ copyPng: true, directOnPaste: true });
       return;
     }
     let outcome = "pending";
     let rawText = "";
+    let readDenied = false;
     const textPromise = clipboard.readText().then((raw) => {
       rawText = String(raw || "");
       return rawText;
     }).catch((err) => {
+      readDenied = true;
       outcome = "invalid";
       throw err;
     });
@@ -15141,7 +15206,7 @@ ${body}</svg>`;
         showPastePngRetry();
         return;
       }
-      openPasteJsonDialog({ copyPng: true, text: rawText });
+      openPasteJsonDialog({ copyPng: true, text: rawText, directOnPaste: readDenied });
     };
     if (!canWrite) {
       pngPromise.then(() => showPastePngRetry()).catch(() => openFallback());
@@ -18714,6 +18779,19 @@ ${body}</svg>`;
     });
   }
   if (pasteJsonInput) {
+    pasteJsonInput.addEventListener("paste", (e) => {
+      if (!pasteJsonCopyPng || !pastePngDirectOnPaste) return;
+      const data = e.clipboardData;
+      if (!data || typeof data.getData !== "function") return;
+      const raw = data.getData("text/plain");
+      if (!isDirectDiagramPaste(raw)) return;
+      e.preventDefault();
+      const text = stripJsonFences(raw);
+      pasteJsonInput.value = text;
+      pastePngDirectOnPaste = false;
+      if (pasteJsonDialog && pasteJsonDialog.open) pasteJsonDialog.close();
+      commitJsonTextToWhitePng(text);
+    });
     pasteJsonInput.addEventListener("keydown", (e) => {
       if (!pasteJsonCopyPng) return;
       if (e.key !== "Enter" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -18724,6 +18802,7 @@ ${body}</svg>`;
   if (pasteJsonDialog) {
     pasteJsonDialog.addEventListener("close", () => {
       pasteJsonCopyPng = false;
+      pastePngDirectOnPaste = false;
       syncPasteJsonApplyButton();
     });
   }
@@ -19267,6 +19346,17 @@ ${body}</svg>`;
   canvas.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("paste", (e) => {
+    if (e.shiftKey) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    const data = e.clipboardData;
+    if (!data || typeof data.getData !== "function") return;
+    const raw = data.getData("text/plain");
+    if (!isDirectDiagramPaste(raw)) return;
+    e.preventDefault();
+    commitJsonTextToWhitePng(raw);
+  });
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("resize", resize);
   canvas.addEventListener("auxclick", (e) => {

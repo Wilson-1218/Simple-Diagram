@@ -75,6 +75,11 @@ export function createIdFactory(doc, prefix = "id") {
     return id;
   }
 
+  function takenIds() {
+    return new Set(used);
+  }
+
   nextId.claim = claim;
+  nextId.takenIds = takenIds;
   return nextId;
 }
