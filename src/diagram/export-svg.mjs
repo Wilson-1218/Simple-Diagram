@@ -38,7 +38,7 @@ import {
 import { normalizeFillPattern, hatchStrokesForPolygon, HATCH_INK_PAPER } from "./hatch.mjs";
 import { fillOutlinePoints, minorArcDelta } from "./path-fill.mjs";
 import { addCoordPlotBounds, svgCoordPlot } from "./coord-plot.mjs";
-import { svgTextInner } from "./math-text.mjs";
+import { svgPaintedText } from "./math-text.mjs";
 import { arcDraw } from "./angle-arc.mjs";
 import { elementShown, elementStroke, resolveFillPaint } from "./appearance.mjs";
 import { addStatChartBounds, svgStatChart, svgDataAttrs } from "./stat-charts.mjs";
@@ -1281,10 +1281,19 @@ export function documentToSvg(doc, opts = {}) {
       const s = toS(p.x + (lab.ox || 0), p.y + (lab.oy || 0));
       const fs = ink.fontForSize(lab.size);
       const halo = paperTextHalo(fs, ink);
-      const rich = svgTextInner(lab.text, true);
       const anchor = lab.anchor === "end" ? "end" : lab.anchor === "start" ? "start" : "middle";
-      const common = `x="${s.x.toFixed(2)}" y="${s.y.toFixed(2)}" font-family="STIX Two Text, Times New Roman, serif" font-style="${rich.fontStyle}" font-size="${fs.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle"`;
-      body += `<text ${common} fill="${strokeOf(lab)}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"${svgDataAttrs(lab)}>${rich.inner}</text>\n`;
+      body += svgPaintedText({
+        text: lab.text,
+        x: s.x,
+        y: s.y,
+        fontPx: fs,
+        italicIfPlain: true,
+        anchor,
+        baseline: "middle",
+        fill: strokeOf(lab),
+        halo,
+        extra: svgDataAttrs(lab).trim(),
+      });
     }
     for (const tx of doc.texts || []) {
       if (!tx || typeof tx !== "object" || !shown(tx)) continue;
@@ -1294,16 +1303,26 @@ export function documentToSvg(doc, opts = {}) {
       let align = String(tx.align || "center").toLowerCase();
       if (align !== "left" && align !== "right") align = "center";
       const anchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
-      const weight = tx.bold ? ' font-weight="bold"' : "";
-      const rich = svgTextInner(tx.text || "", false);
-      // One transform covers both the plain string and math tspans inside this element.
+      // One transform covers both the plain string and every math run.
       const deg = Number(tx.rotate);
       const rotAttr =
         Number.isFinite(deg) && deg !== 0
-          ? ` transform="rotate(${formatRotateDeg(deg)}, ${s.x.toFixed(2)}, ${s.y.toFixed(2)})"`
+          ? `transform="rotate(${formatRotateDeg(deg)}, ${s.x.toFixed(2)}, ${s.y.toFixed(2)})"`
           : "";
-      const common = `x="${s.x.toFixed(2)}" y="${s.y.toFixed(2)}" font-family="STIX Two Text, Times New Roman, serif" font-style="${rich.fontStyle}"${weight} font-size="${fs.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle"`;
-      body += `<text ${common}${rotAttr} fill="${strokeOf(tx)}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"${svgDataAttrs(tx)}>${rich.inner}</text>\n`;
+      const extra = [rotAttr, svgDataAttrs(tx).trim()].filter(Boolean).join(" ");
+      body += svgPaintedText({
+        text: tx.text || "",
+        x: s.x,
+        y: s.y,
+        fontPx: fs,
+        italicIfPlain: false,
+        bold: !!tx.bold,
+        anchor,
+        baseline: "middle",
+        fill: strokeOf(tx),
+        halo,
+        extra,
+      });
     }
   }
 

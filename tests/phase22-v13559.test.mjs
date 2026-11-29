@@ -12,8 +12,8 @@ import { APP_VERSION, applyOps, approxTextWidth, documentToSvg } from "../src/di
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("APP_VERSION is 13.5.66", () => {
-  assert.equal(APP_VERSION, "13.5.66");
+test("APP_VERSION is 13.5.67", () => {
+  assert.equal(APP_VERSION, "13.5.67");
 });
 
 function triangle(extra = {}) {
@@ -121,9 +121,9 @@ test("canvas keeps rotate through normalize and draws × outside hideExportPoint
   assert.match(svg, /const cross = p\.marker === "x" \|\| p\.marker === "foot"/);
   assert.match(svg, /if \(!cross && !explicitDot && \(hidePoints/);
   const text = sliceFn(svg, 'if (!tx || typeof tx !== "object" || !shown(tx))', "return `<?xml");
-  const rot = text.indexOf('transform="rotate(');
-  const inner = text.indexOf("svgTextInner(tx.text");
-  assert.ok(inner >= 0 && rot > inner, "plain and math text share the rotate transform");
+  const rot = text.indexOf("const rotAttr");
+  const painted = text.indexOf("svgPaintedText(");
+  assert.ok(rot >= 0 && painted > rot, "rotate is applied to the painted text, plain and math");
 });
 
 function town(rotate, text = "Distance from town X (km)") {

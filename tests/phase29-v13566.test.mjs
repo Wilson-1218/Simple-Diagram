@@ -15,8 +15,8 @@ import {
   documentToSvg,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.66", () => {
-  assert.equal(APP_VERSION, "13.5.66");
+test("APP_VERSION is 13.5.67", () => {
+  assert.equal(APP_VERSION, "13.5.67");
 });
 
 /** 2017 P2 batch 2, the figure that used to export as a blank sheet. */
@@ -297,12 +297,14 @@ test("addTangent endpoints keep coordinates and omit the black dot", () => {
 
 test("multi-character axisLabelY clears the y arrow; a single y does not move", () => {
   assert.deepEqual(coordYAxisNamePlace("y", 7), { anchor: "start", align: "left", dx: 4, dy: -2 });
-  assert.equal(coordYAxisNamePlace("√y", 7).dx, -9);
+  assert.equal(coordYAxisNamePlace("√y", 7).dx, -10);
+  assert.equal(coordYAxisNamePlace("√y", 7).dy, 6);
   assert.equal(coordYAxisNamePlace("√y", 7).anchor, "end");
   const wing = coordArrowWingLeft(Math.max(7, 2.7 * 3.2));
   assert.ok(Math.abs(wing - 4.63) < 0.01, `wing ${wing}`);
   const placed = coordYAxisNamePlace("√y", Math.max(7, 2.7 * 3.2));
-  assert.equal(placed.dx, -9.63);
+  assert.equal(placed.dx, -10);
+  assert.equal(placed.dy, 6);
   assert.ok(-placed.dx - wing >= 5);
 
   const doc = applyOps(null, BATCH);
@@ -310,13 +312,13 @@ test("multi-character axisLabelY clears the y arrow; a single y does not move", 
   const node = textNodes(svg).find((n) => n.text === "√y");
   assert.ok(node);
   assert.match(node.attrs, /text-anchor="end"/);
-  assert.equal(attrNum(node.attrs, "x"), 1271.37);
-  assert.equal(attrNum(node.attrs, "y"), 744.2);
-  const tip = yArrowTipNear(svg, 1271.37, 744.2);
+  assert.equal(attrNum(node.attrs, "x"), 1271);
+  assert.equal(attrNum(node.attrs, "y"), 752.2);
+  const tip = yArrowTipNear(svg, 1271, 752.2);
   assert.equal(tip.x, 1281);
   assert.equal(tip.y, 746.2);
-  assert.ok(Math.abs(attrNum(node.attrs, "x") - (tip.x - 9.63)) < 0.02);
-  assert.ok(Math.abs(attrNum(node.attrs, "y") - (tip.y - 2)) < 0.02);
+  assert.ok(Math.abs(attrNum(node.attrs, "x") - (tip.x - 10)) < 0.02);
+  assert.ok(Math.abs(attrNum(node.attrs, "y") - (tip.y + 6)) < 0.02);
 
   const single = documentToSvg(
     applyOps(null, [

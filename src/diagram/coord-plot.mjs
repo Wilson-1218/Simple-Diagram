@@ -3,7 +3,7 @@
  * Used by documentToSvg so formal paper export matches the canvas.
  */
 
-import { svgTextInner } from "./math-text.mjs";
+import { svgPaintedText } from "./math-text.mjs";
 
 function num(v, fallback) {
   const n = Number(v);
@@ -158,15 +158,15 @@ export function coordArrowWingLeft(arrow) {
 /**
  * Y-axis title, in the same pixel space as the arrow tip (SVG user units / screen px).
  * One character (the usual "y") stays at tip+(4, -2), anchor start.
- * Longer titles ("√y", "log_9 y") are right-aligned at least 9px left of the tip,
- * and at least 5px clear of the left wing.
+ * Longer titles ("√y", "log_9 y") are right-aligned at least 10px left of the tip
+ * and 6px below it, and at least 5px clear of the left wing.
  */
 export function coordYAxisNamePlace(text, arrow) {
   const s = text == null ? "" : String(text);
   if (Array.from(s).length <= 1) return { anchor: "start", align: "left", dx: 4, dy: -2 };
   const clear = Math.round((coordArrowWingLeft(arrow) + 5) * 100) / 100;
-  const dx = -Math.max(9, clear);
-  return { anchor: "end", align: "right", dx, dy: -2 };
+  const dx = -Math.max(10, clear);
+  return { anchor: "end", align: "right", dx, dy: 6 };
 }
 
 /** "below" is the historical spot under the +x arrow. "right" sits on the axis. */
@@ -838,16 +838,12 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
   const showDefault = plot.showTicks !== false && plot.showTickLabels !== false;
   const fam =
     'font-family="STIX Two Text, Times New Roman, serif" font-style="italic"';
-  const famUpright =
-    'font-family="STIX Two Text, Times New Roman, serif" font-style="normal"';
   const fsNum = Number(fontPx);
   const halo = (inkish.oneToOne
     ? Math.min(2.4, Math.max(0.9, fsNum * 0.16))
     : Math.max(3.5, fsNum * 0.28)
   ).toFixed(2);
   const haloAttrs = `fill="#111" stroke="#ffffff" stroke-width="${halo}" stroke-linejoin="round" paint-order="stroke fill"`;
-
-  const fontAttrFor = (rich) => (rich.math ? famUpright : fam);
 
   const xExplicit = normalizeCoordTicks(plot.xTicks);
   const yExplicit = normalizeCoordTicks(plot.yTicks);
@@ -858,8 +854,16 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
       body += `<line x1="${p.x.toFixed(2)}" y1="${(p.y - tickLen).toFixed(2)}" x2="${p.x.toFixed(2)}" y2="${(p.y + tickLen).toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
       const label = coordTickText(t);
       if (label && !coordOriginZeroLabelSuppressed(plot, t.pos, label)) {
-        const rich = svgTextInner(label, true);
-        body += `<text x="${p.x.toFixed(2)}" y="${(p.y + tickLen + 1).toFixed(2)}" ${haloAttrs} ${fontAttrFor(rich)} font-size="${fontPx}" text-anchor="middle" dominant-baseline="hanging">${rich.inner}</text>\n`;
+        body += svgPaintedText({
+          text: label,
+          x: p.x,
+          y: p.y + tickLen + 1,
+          fontPx,
+          italicIfPlain: true,
+          anchor: "middle",
+          baseline: "hanging",
+          halo,
+        });
       }
     }
   } else if (showDefault) {
@@ -879,8 +883,16 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
       body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
       const label = coordTickText(t);
       if (label && !coordOriginZeroLabelSuppressed(plot, t.pos, label)) {
-        const rich = svgTextInner(label, true);
-        body += `<text x="${labelX.toFixed(2)}" y="${p.y.toFixed(2)}" ${haloAttrs} ${fontAttrFor(rich)} font-size="${fontPx}" text-anchor="end" dominant-baseline="middle">${rich.inner}</text>\n`;
+        body += svgPaintedText({
+          text: label,
+          x: labelX,
+          y: p.y,
+          fontPx,
+          italicIfPlain: true,
+          anchor: "end",
+          baseline: "middle",
+          halo,
+        });
       }
     }
   } else if (showDefault) {
@@ -902,17 +914,42 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
   const lx = coordAxisLabelText(plot.axisLabelX, "x");
   const ly = coordAxisLabelText(plot.axisLabelY, "y");
   if (lx) {
-    const rich = svgTextInner(lx, true);
     if (coordXAxisNamePlacement(plot) === "right") {
-      body += `<text x="${(xPos.x + 18).toFixed(2)}" y="${xPos.y.toFixed(2)}" fill="#111" ${fontAttrFor(rich)} font-size="${fontPx}" text-anchor="start" dominant-baseline="middle">${rich.inner}</text>\n`;
+      body += svgPaintedText({
+        text: lx,
+        x: xPos.x + 18,
+        y: xPos.y,
+        fontPx,
+        italicIfPlain: true,
+        anchor: "start",
+        baseline: "middle",
+        halo,
+      });
     } else {
-      body += `<text x="${(xPos.x + 4).toFixed(2)}" y="${(xPos.y + 2).toFixed(2)}" fill="#111" ${fontAttrFor(rich)} font-size="${fontPx}" text-anchor="start" dominant-baseline="hanging">${rich.inner}</text>\n`;
+      body += svgPaintedText({
+        text: lx,
+        x: xPos.x + 4,
+        y: xPos.y + 2,
+        fontPx,
+        italicIfPlain: true,
+        anchor: "start",
+        baseline: "hanging",
+        halo,
+      });
     }
   }
   if (ly) {
-    const rich = svgTextInner(ly, true);
     const place = coordYAxisNamePlace(ly, arrow);
-    body += `<text x="${(yPos.x + place.dx).toFixed(2)}" y="${(yPos.y + place.dy).toFixed(2)}" fill="#111" ${fontAttrFor(rich)} font-size="${fontPx}" text-anchor="${place.anchor}" dominant-baseline="auto">${rich.inner}</text>\n`;
+    body += svgPaintedText({
+      text: ly,
+      x: yPos.x + place.dx,
+      y: yPos.y + place.dy,
+      fontPx,
+      italicIfPlain: true,
+      anchor: place.anchor,
+      baseline: "auto",
+      halo,
+    });
   }
 
   const curves = Array.isArray(plot.curves) ? plot.curves : [];
@@ -952,14 +989,22 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
     const lab = curveLabelWorld(samplePlot, curve);
     if (!lab) continue;
     const sp = toS(lab.x, lab.y);
-    const rich = svgTextInner(lab.text, true);
     const fs = Number(fontPx);
-    const labHalo = (inkish.oneToOne
+    const labHalo = inkish.oneToOne
       ? Math.min(2.4, Math.max(0.9, fs * 0.16))
-      : Math.max(3.5, fs * 0.28)
-    ).toFixed(2);
-    const labInk = escapeXml(coordCurveInk(curve, "paper"));
-    body += `<text x="${sp.x.toFixed(2)}" y="${sp.y.toFixed(2)}" fill="${labInk}" stroke="#ffffff" stroke-width="${labHalo}" stroke-linejoin="round" paint-order="stroke fill" ${fontAttrFor(rich)} font-size="${fontPx}" text-anchor="middle" dominant-baseline="middle"${curveDataAttrs(curve)}>${rich.inner}</text>\n`;
+      : Math.max(3.5, fs * 0.28);
+    body += svgPaintedText({
+      text: lab.text,
+      x: sp.x,
+      y: sp.y,
+      fontPx,
+      italicIfPlain: true,
+      anchor: "middle",
+      baseline: "middle",
+      fill: coordCurveInk(curve, "paper"),
+      halo: labHalo,
+      extra: curveDataAttrs(curve).trim(),
+    });
   }
   return body;
 }
