@@ -359,6 +359,12 @@ export function searchDseTemplates({ query = "", year = "ALL", paper = "ALL" } =
     });
   });
 }
+
+/** Visible library row: year, paper, and question number. Title stays searchable only. */
+export function dseRowLabel(tpl) {
+  if (!tpl) return "";
+  return [tpl.year, tpl.paper, tpl.q].filter((part) => part != null && String(part) !== "").join(" ");
+}
 `;
 }
 

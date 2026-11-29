@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261129-release-v13.5.70" />
-  <title>Simple Diagram · v13.5.70</title>
+  <meta name="simple-diagram-build" content="20261129-release-v13.5.71" />
+  <title>Simple Diagram · v13.5.71</title>
   <style>
 :root {
   --bg: #e8e6e1;
@@ -880,60 +880,6 @@ body.is-rail-resizing * {
   color: var(--accent, #1a5f7a) !important;
 }
 
-.tpl-ai-help {
-  margin: 6px 4px 4px;
-  border-top: 1px solid var(--bar-border, #e2e2e2);
-  padding-top: 4px;
-}
-
-.tpl-ai-help summary {
-  cursor: pointer;
-  font-size: calc(11px * var(--tb, 1));
-  color: var(--muted);
-  padding: 4px 4px;
-  list-style: none;
-}
-
-.tpl-ai-help summary::-webkit-details-marker {
-  display: none;
-}
-
-.tpl-ai-help summary::before {
-  content: "▸ ";
-  color: var(--muted);
-}
-
-.tpl-ai-help[open] summary::before {
-  content: "▾ ";
-}
-
-.tpl-ai-body {
-  padding: 2px 6px 8px;
-  font-size: calc(10.5px * var(--tb, 1));
-  line-height: 1.45;
-  color: var(--muted);
-  max-width: 260px;
-}
-
-.tpl-ai-body p {
-  margin: 0 0 6px;
-}
-
-.tpl-ai-body code {
-  font-size: 0.95em;
-  color: var(--ink, #222);
-}
-
-.tpl-ai-link {
-  margin: 2px 6px 8px;
-  font-size: calc(11px * var(--tb, 1));
-  font-weight: 600;
-}
-
-.tpl-ai-link a {
-  color: var(--accent, #1a5f7a);
-}
-
 .ai-guide-row {
   margin: 8px 0 4px;
   padding: 8px 0 0;
@@ -1298,7 +1244,6 @@ body.dark-canvas .fill-swatch.active {
   border-color: var(--swatch-ring);
 }
 
-body.dark-canvas .tpl-ai-link a,
 body.dark-canvas .ai-guide-row a {
   color: var(--accent);
 }
@@ -1468,6 +1413,10 @@ body.dark-canvas .ai-guide-row a {
   text-decoration: underline;
 }
 
+.site-credit a + a {
+  margin-left: 0.75em;
+}
+
 body.dark-canvas .site-credit {
   background: var(--status-bg);
 }
@@ -1488,7 +1437,6 @@ body.dark-canvas .menu-panel button:not(.active):hover {
 }
 
 body.dark-canvas .menu-section-title,
-body.dark-canvas .tpl-ai-help summary,
 body.dark-canvas .menu-empty {
   color: var(--muted);
 }
@@ -2220,7 +2168,7 @@ body.dark-canvas .coord-curve-row {
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.5.70</span>
+            <span class="brand-sub">v13.5.71</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -2360,7 +2308,7 @@ body.dark-canvas .coord-curve-row {
             </div>
             <div class="tool-group" data-group="templates">
               <div class="menu-wrap">
-                <button type="button" id="btnTemplateMenu" class="menu-btn" title="我的模板／接入 AI" data-i18n-title="tip_templates" aria-haspopup="true" aria-expanded="false">模板 ▾</button>
+                <button type="button" id="btnTemplateMenu" class="menu-btn" title="DSE 題庫／我的模板" data-i18n-title="tip_templates" aria-haspopup="true" aria-expanded="false">模板 ▾</button>
                 <div class="menu-panel menu-panel-dse" id="templateMenu" hidden>
                   <div class="dse-tabs" role="tablist">
                     <button type="button" id="dseTabLibrary" class="dse-tab active" role="tab" aria-selected="true" data-i18n="dse_tab_library">📚 DSE 題庫</button>
@@ -2393,14 +2341,6 @@ body.dark-canvas .coord-curve-row {
                   <button type="button" id="btnSaveTemplateMenu" class="tpl-menu-action" data-i18n="btn_save_tpl">存成模板</button>
                   <div id="customTplList" class="custom-tpl-list"></div>
                   <p class="menu-empty" id="customTplEmpty" data-i18n="empty_custom_tpl">尚無已存模板</p>
-                  <details class="tpl-ai-help">
-                    <summary data-i18n="tpl_ai_summary">如何接入 AI / Connect AI</summary>
-                    <div class="tpl-ai-body" data-i18n-html="tpl_ai_body">
-                      <p><strong>ZH</strong>：開啟 <a href="ai.html" target="_blank" rel="noopener">ai.html</a>，在 Chrome 把該頁分享給 Gemini（分享分頁／@ 加頁），讓它學 JSON 格式後產出 ops，再按頂欄 <strong>Json ▾ → 貼上 JSON</strong>。</p>
-                      <p><strong>EN</strong>: Open <a href="ai.html" target="_blank" rel="noopener">ai.html</a>, share that tab with Gemini in Chrome, then <strong>Json ▾ → Paste JSON</strong>.</p>
-                    </div>
-                    <p class="tpl-ai-link"><a href="ai.html" target="_blank" rel="noopener" data-i18n="link_ai_guide">AI 說明頁 ai.html</a></p>
-                  </details>
                   </div>
                 </div>
               </div>
@@ -2680,6 +2620,7 @@ body.dark-canvas .coord-curve-row {
         </div>
         <p class="site-credit" id="siteCredit">
           <a href="https://github.com/Wilson-1218/Simple-Diagram" target="_blank" rel="noopener noreferrer" data-i18n="attr_credit" data-i18n-title="attr_credit_tip" title="授權與轉載聲明">Simple Diagram · Wilson Li · MIT</a>
+          <a href="ai.html" id="linkCornerAi">AI</a>
         </p>
       </main>
     </div>
@@ -3653,7 +3594,6 @@ square:4</textarea>
       btn_restore_backup: "還原自動備份", menu_recent: "最近開啟", menu_backup: "備份",
       menu_plane: "平面", menu_solid: "立體", menu_combo: "組合起點", menu_custom: "自訂",
       menu_saved: "我的／Saved",
-      tpl_ai_summary: "如何接入 AI / Connect AI",
       tpl_dialog_lead: "將目前圖形存成模板",
       tpl_dialog_lead_rename: "重新命名模板",
       tpl_name_zh: "名稱（中文）",
@@ -3759,7 +3699,7 @@ square:4</textarea>
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.70",
+      title_doc: "Simple Diagram · v13.5.71",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -3769,9 +3709,6 @@ square:4</textarea>
       attr_credit: "Simple Diagram · Wilson Li · MIT",
       attr_credit_tip: "授權與轉載聲明（開啟 ? 看完整說明）",
       attr_help: "可自由使用、複製及二次開發；轉載或再發佈時請保留來源聲明：Simple Diagram（Wilson Li）及 GitHub 連結。",
-      tpl_ai_body:
-        "<p><strong>ZH</strong>：開啟 <a href=\"ai.html\" target=\"_blank\" rel=\"noopener\">ai.html</a>，在 Chrome 把該頁分享給 Gemini（分享分頁／@ 加頁），再按 <strong>Json ▾ → 貼上 JSON</strong>。</p>" +
-        "<p><strong>EN</strong>: Open <a href=\"ai.html\" target=\"_blank\" rel=\"noopener\">ai.html</a>, share that tab with Gemini, then <strong>Json ▾ → Paste JSON</strong>.</p>",
     },
     en: {
       tool_select: "Select", tool_hand: "Pan", tool_point: "Point", tool_line: "Line",
@@ -4015,7 +3952,6 @@ square:4</textarea>
       btn_restore_backup: "Restore backup", menu_recent: "Recent", menu_backup: "Backup",
       menu_plane: "Plane", menu_solid: "Solid", menu_combo: "Combo starters", menu_custom: "Custom",
       menu_saved: "Saved",
-      tpl_ai_summary: "How to connect AI",
       tpl_dialog_lead: "Save current diagram as template",
       tpl_dialog_lead_rename: "Rename template",
       tpl_name_zh: "Name (Chinese)",
@@ -4121,7 +4057,7 @@ square:4</textarea>
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.70",
+      title_doc: "Simple Diagram · v13.5.71",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -4131,9 +4067,6 @@ square:4</textarea>
       attr_credit: "Simple Diagram · Wilson Li · MIT",
       attr_credit_tip: "License & attribution (open ? for details)",
       attr_help: "Free to use, copy, and modify. Please keep attribution: “Simple Diagram” by Wilson Li — and the GitHub link.",
-      tpl_ai_body:
-        "<p><strong>EN</strong>: Open <a href=\"ai.html\" target=\"_blank\" rel=\"noopener\">ai.html</a>, share that tab with Gemini in Chrome, then <strong>Json ▾ → Paste JSON</strong>.</p>" +
-        "<p><strong>ZH</strong>：開啟 <a href=\"ai.html\" target=\"_blank\" rel=\"noopener\">ai.html</a>，分享給 Gemini，再按 <strong>Json ▾ → 貼上 JSON</strong>。</p>",
     },
   };
 
@@ -17299,7 +17232,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.70",
+      version: "13.5.71",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],
@@ -20214,7 +20147,8 @@ ${body}</svg>`;
   let dsePaperFilter = "ALL";
 
   function dseRowLabel(tpl) {
-    return `[${tpl.year} ${tpl.paper} ${tpl.q}] ${tpl.title || ""}`.trim();
+    if (diagramMod && typeof diagramMod.dseRowLabel === "function") return diagramMod.dseRowLabel(tpl);
+    return [tpl.year, tpl.paper, tpl.q].filter((part) => part != null && String(part) !== "").join(" ");
   }
 
   function syncDseChrome() {
