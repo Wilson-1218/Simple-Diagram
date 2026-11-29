@@ -7,8 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APP_VERSION, applyOps, documentToSvg, readableInkScale } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.74", () => {
-  assert.equal(APP_VERSION, "13.5.74");
+test("APP_VERSION is 13.5.75", () => {
+  assert.equal(APP_VERSION, "13.5.75");
 });
 
 /** 2015 P1 five-up stand-in: Q8, Q12 stem-leaf, Q13, Q19. Span is past 420. */
@@ -84,7 +84,8 @@ function assertOneToOne(svg, exportScale) {
   assert.ok(Math.abs(fontOf(svg, "12") - 14 * exportScale) < 0.05);
   assert.ok(Math.abs(fontOf(svg, "8") - 14 * exportScale) < 0.05);
   assert.ok(Math.abs(fontOf(svg, "θ") - 13 * exportScale) < 0.05);
-  assert.ok(Math.abs(circleStroke(svg) - 1.35 * exportScale) < 0.02, circleStroke(svg));
+  // v13.5.75: geometry stroke-width stays 1.5 for span ≥ 320 at every export scale.
+  assert.ok(Math.abs(circleStroke(svg) - 1.5) < 0.02, circleStroke(svg));
   const vb = svg.match(/viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
   const span = Math.max(Number(vb[1]), Number(vb[2])) / exportScale;
   assert.ok(span > 420, span);
@@ -104,7 +105,7 @@ test("2015 P1 five-up stays 1:1 when autoScaleText is false", () => {
   const svg2 = documentToSvg(doc, { scale: 2 });
   assertOneToOne(svg2, 2);
   assert.ok(Math.abs(fontOf(svg2, "Q8") / fontOf(svg, "Q8") - 2) < 0.02);
-  assert.ok(Math.abs(circleStroke(svg2) / circleStroke(svg) - 2) < 0.02);
+  assert.ok(Math.abs(circleStroke(svg2) / circleStroke(svg) - 1) < 0.02);
 
   const wideOn = documentToSvg(applyOps(null, fiveUpOps(false)), { scale: 1 });
   assert.ok(Math.max(...nums(wideOn, "font-size")) > 20);

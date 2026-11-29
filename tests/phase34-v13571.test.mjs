@@ -17,8 +17,8 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("APP_VERSION is 13.5.74", () => {
-  assert.equal(APP_VERSION, "13.5.74");
+test("APP_VERSION is 13.5.75", () => {
+  assert.equal(APP_VERSION, "13.5.75");
 });
 
 test("DSE row label is year, paper, and question number only", () => {

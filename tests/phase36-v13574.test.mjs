@@ -1,11 +1,9 @@
 /**
  * v13.5.74 — small-span export strokes, collinear dedupe, PNG pixel size.
- *
- * Measured on v13.5.73 ink (not the packet's hardcoded 1.75):
- * 2018-P2-Q23 geom span 156, default scale 2, unnormalized stroke-width 3.60.
- * 156/320 = 0.4875, and 3.60 × 0.4875 = 1.755, which toFixed(2) writes as 1.75.
- * The same figure at scale 1 is 2.04 × 0.4875 = 0.9945 → 0.99, which is under 1.2.
- * autoScaleText false keeps text scale and stroke scale at 1 (Q39 segments stay 2.70).
+ * v13.5.75 — geometry stroke-width is 1.5 × spanNorm at every export scale.
+ * 2018-P2-Q23 span 156 → 1.5 × 0.4875 = 0.73125, written 0.731.
+ * normalizeStroke:false keeps spanNorm at 1, so the same lines are 1.500.
+ * autoScaleText false still keeps text at 14 × export scale.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -33,8 +31,8 @@ function lineEls(svg) {
   return [...svg.matchAll(/<line\b([^/]*)\/>/g)].map((m) => m[0]);
 }
 
-test("APP_VERSION is 13.5.74", () => {
-  assert.equal(APP_VERSION, "13.5.74");
+test("APP_VERSION is 13.5.75", () => {
+  assert.equal(APP_VERSION, "13.5.75");
 });
 
 test("2018-P2-Q23 stroke widths are the measured small-span values", () => {
@@ -45,15 +43,15 @@ test("2018-P2-Q23 stroke widths are the measured small-span values", () => {
 
   const scaled = documentToSvg(doc, { scale: 2 });
   const raw = documentToSvg(doc, { scale: 2, normalizeStroke: false });
-  assert.deepEqual(strokeWidths(scaled), Array(10).fill("1.75"));
-  assert.deepEqual(strokeWidths(raw), Array(10).fill("3.60"));
+  assert.deepEqual(strokeWidths(scaled), Array(10).fill("0.731"));
+  assert.deepEqual(strokeWidths(raw), Array(10).fill("1.500"));
   assert.match(scaled, /viewBox="0 0 360\.00 360\.00"/);
   assert.match(scaled, /width="360" height="360"/);
 
   const scale1 = documentToSvg(doc, { scale: 1 });
   const scale1Raw = documentToSvg(doc, { scale: 1, normalizeStroke: false });
-  assert.deepEqual(strokeWidths(scale1), Array(10).fill("0.99"));
-  assert.deepEqual(strokeWidths(scale1Raw), Array(10).fill("2.04"));
+  assert.deepEqual(strokeWidths(scale1), Array(10).fill("0.731"));
+  assert.deepEqual(strokeWidths(scale1Raw), Array(10).fill("1.500"));
   assert.ok(Number(strokeWidths(scale1)[0]) < 1.2);
 
   const strip = (svg) =>
@@ -62,7 +60,7 @@ test("2018-P2-Q23 stroke widths are the measured small-span values", () => {
   assert.equal(lineEls(scaled).length, 10);
 });
 
-test("autoScaleText false keeps stroke scale 1 on a small figure", () => {
+test("autoScaleText false keeps text scale 1; stroke stays the spanNorm width", () => {
   const doc = applyOps(null, [
     { op: "setMeta", autoScaleText: false },
     { op: "addPoint", id: "A", x: 0, y: 0 },
@@ -72,13 +70,13 @@ test("autoScaleText false keeps stroke scale 1 on a small figure", () => {
     { op: "addLabel", pointId: "A", text: "A", size: 14, ox: 0, oy: -16 },
   ]);
   const svg = documentToSvg(doc, { scale: 2 });
-  const raw = documentToSvg(doc, { scale: 2, normalizeStroke: false });
-  assert.equal(svg, raw);
-  assert.match(svg, /stroke-width="2\.70"/);
+  const one = documentToSvg(doc, { scale: 1 });
+  assert.match(svg, /stroke-width="0\.806"/);
+  assert.match(one, /stroke-width="0\.806"/);
+  assert.equal(svg.includes('stroke-width="2.70"'), false);
+  assert.equal(one.includes('stroke-width="1.35"'), false);
   assert.match(svg, /font-size="28\.00"/);
   assert.match(svg, /<text x="32\.40" y="43\.60"/);
-  const one = documentToSvg(doc, { scale: 1 });
-  assert.match(one, /stroke-width="1\.35"/);
   assert.match(one, /font-size="14\.00"/);
 });
 
@@ -90,10 +88,13 @@ test("small-span dashed segments scale the dash array with the stroke", () => {
   ]);
   const scaled = documentToSvg(doc, { scale: 2 });
   const raw = documentToSvg(doc, { scale: 2, normalizeStroke: false });
-  assert.match(scaled, /stroke-width="1\.30"/);
-  assert.match(raw, /stroke-width="2\.67"/);
-  assert.match(scaled, /stroke-dasharray="5\.85 4\.39"/);
-  assert.match(raw, /stroke-dasharray="12\.00 9\.00"/);
+  assert.match(scaled, /stroke-width="0\.731"/);
+  assert.match(raw, /stroke-width="1\.500"/);
+  assert.match(scaled, /stroke-dasharray="3\.29 2\.47"/);
+  assert.match(raw, /stroke-dasharray="6\.75 5\.06"/);
+  const scale1 = documentToSvg(doc, { scale: 1 });
+  assert.match(scale1, /stroke-width="0\.731"/);
+  assert.match(scale1, /stroke-dasharray="3\.29 2\.47"/);
 });
 
 test("span at or above 320 does not change export strokes", () => {
@@ -122,8 +123,8 @@ test("tiny figures use the 0.48 stroke floor, not 0.45", () => {
   ]);
   const scaled = strokeWidths(documentToSvg(doc, { scale: 2 }));
   const raw = strokeWidths(documentToSvg(doc, { scale: 2, normalizeStroke: false }));
-  assert.equal(scaled[0], "0.61");
-  assert.equal(raw[0], "1.28");
+  assert.equal(scaled[0], "0.720");
+  assert.equal(raw[0], "1.500");
 });
 
 test("2018-P2-Q39 drops the overlapping EA stroke and keeps the tangent envelope", () => {
@@ -137,7 +138,7 @@ test("2018-P2-Q39 drops the overlapping EA stroke and keeps the tangent envelope
   assert.equal(svg.includes('data-id="s_0007"'), false);
   assert.match(
     svg,
-    /<line x1="57\.60" y1="476\.31" x2="487\.42" y2="491\.32" stroke="#111" stroke-width="2\.70" stroke-linecap="round" data-id="tan" \/>/
+    /<line x1="57\.60" y1="476\.31" x2="487\.42" y2="491\.32" stroke="#111" stroke-width="1\.139" stroke-linecap="round" data-id="tan" \/>/
   );
   const world = doc.segments.map((s) => {
     const a = doc.points.find((p) => p.id === s.a);
@@ -264,5 +265,6 @@ test("copy and download PNG keep the SVG raster path and set pixel size", () => 
   const html = readFileSync(resolve(root, "index.html"), "utf8");
   const help = html.slice(html.indexOf('id="shortcutsDialog"'), html.indexOf("</dialog>", html.indexOf('id="shortcutsDialog"')));
   assert.equal(help.includes("v13.5.74"), false);
+  assert.equal(help.includes("v13.5.75"), false);
   assert.equal(help.includes("更新說明"), false);
 });

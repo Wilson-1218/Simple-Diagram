@@ -31,8 +31,8 @@ function sliceBetween(source, startMark, endMark) {
   return source.slice(start, end);
 }
 
-test("APP_VERSION is 13.5.74", () => {
-  assert.equal(APP_VERSION, "13.5.74");
+test("APP_VERSION is 13.5.75", () => {
+  assert.equal(APP_VERSION, "13.5.75");
 });
 
 test("ai.html title is the current guide, with no changelog stack", () => {
