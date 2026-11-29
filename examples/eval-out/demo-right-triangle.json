@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "version": "13.5.78",
+  "version": "13.5.79",
   "app": "simple-diagram",
   "points": [
     {
@@ -97,7 +97,7 @@
     "coordsShow": true,
     "coordsLock": false,
     "helpersShow": true,
-    "helpersLock": true,
+    "helpersLock": false,
     "solutionShow": true
   },
   "nextLetter": "A",

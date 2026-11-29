@@ -1,7 +1,7 @@
 /** Empty Simple Diagram document (formatVersion 1). */
 
 export const CURRENT_FORMAT_VERSION = 1;
-export const APP_VERSION = "13.5.78";
+export const APP_VERSION = "13.5.79";
 
 export const DEFAULT_LAYERS = {
   gridShow: true,
@@ -9,8 +9,8 @@ export const DEFAULT_LAYERS = {
   coordsShow: true,
   coordsLock: false,
   helpersShow: true,
-  /** Marks/labels layer defaults locked: follow geometry until unlocked. */
-  helpersLock: true,
+  /** Marks layer starts unlocked, same as coords: visible, not locked. */
+  helpersLock: false,
   /** Solution-role geometry. False hides every role === "solution" element. */
   solutionShow: true,
 };

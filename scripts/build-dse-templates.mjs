@@ -22,8 +22,8 @@ import { applyOps } from "../src/diagram/ops.mjs";
 import { documentToSvg } from "../src/diagram/export-svg.mjs";
 import { validateDiagram } from "../src/diagram/validate.mjs";
 
-const YEAR_RE = /\b(201[2-9]|2020)\b/;
-const DSE_ID_RE = "(?:201[2-9]|2020)-P[12]-Q\\d+[a-zA-Z]?";
+const YEAR_RE = /\b(201[2-9]|202[01])\b/;
+const DSE_ID_RE = "(?:201[2-9]|202[01])-P[12]-Q\\d+[a-zA-Z]?";
 
 function decodeXml(s) {
   return String(s)
@@ -219,7 +219,7 @@ function parseCommentBlocks(text, out, seen, problems) {
       problems.push({ id: mark.id, error: "JSON.parse failed" });
       continue;
     }
-    const parts = mark.id.match(/^(201[2-9]|2020)-(P[12])-Q(\d+)([a-zA-Z])?$/i);
+    const parts = mark.id.match(/^(201[2-9]|202[01])-(P[12])-Q(\d+)([a-zA-Z])?$/i);
     if (!parts) continue;
     const q = `Q${parts[3]}${parts[4] ? parts[4].toLowerCase() : ""}`;
     const id = `${parts[1]}-${parts[2].toUpperCase()}-${q}`;

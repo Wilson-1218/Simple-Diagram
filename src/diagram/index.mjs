@@ -47,6 +47,12 @@ export {
   dseRowLabel,
 } from "./dse-templates.mjs";
 export {
+  THUMB_PAD_RATIO,
+  renderTemplateThumbnailSvg,
+  fitThumbnailViewBox,
+  thumbnailDataUrl,
+} from "./thumb-svg.mjs";
+export {
   normalizeLengthStyle,
   normalizeLengthOrient,
   normalizeLengthStroke,
