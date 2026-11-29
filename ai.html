@@ -63,6 +63,8 @@
       <span class="en">Uncropped Copy PNG uses the tight viewBox. Tangent ends omit the dot unless showDot or marker x/foot. Multi-character axisLabelY sits left of the y arrow; a one-character y does not move.</span></p>
     <p class="note"><strong>v13.5.67</strong>：含 <code>√</code>、<code>_</code>、<code>^</code> 的文字先畫完全部白邊，再畫黑字，避免後一字的白邊吃掉前一字。<code>√y</code>、<code>√65</code>、<code>√(...)</code> 在根號後畫橫線。多於一個字的 <code>axisLabelY</code> 右緣在箭尖左側 10px、下方 6px。單字 <code>y</code> 與不含這些符號的文字位置不變。<br />
       <span class="en">Math runs paint every white halo before any black fill, and √ grows a bar over the radicand. Multi-character axisLabelY is 10px left of the arrow tip and 6px below it. A one-character y does not move.</span></p>
+    <p class="note"><strong>v13.5.70</strong>：桌面 Templates ▾ 內建 2012–2018 DSE 題庫（149 題）。可搜尋 <code>18 p2 41</code>、<code>2017 p1 q19</code>、<code>q33</code> 或課題字（圓、切線、盒鬚圖、log、box）。點一列會清空畫布、載入該題並自動置中；<code>+ 追加</code> 則疊到現有圖上。<code>insertTemplate</code>／<code>addTemplate</code> 接受題號（<code>2018-P2-Q41</code>、<code>dse-2018-p2-q41</code>、<code>2017_P1_Q19</code>），<code>dx</code>/<code>dy</code> 平移世界座標、文字與圖表原點。省略 <code>dx</code>/<code>dy</code> 時座標與 v13.5.69 直接套用該 ops 相同。<code>addAngleArc</code> 的 <code>text</code> 與 <code>addBoxWhisker</code> 的 <code>ticks[].label</code> 若含 <code>$</code>、<code>_</code>、<code>^</code>、<code>√</code>、<code>\</code> 走同一套數學文字（<code>$\theta$</code> 印成 θ，不再印出 <code>$</code>）。沒有這些符號的文字位置不變。<br />
+      <span class="en">Desktop Templates ▾ includes the 2012–2018 DSE library (149 figures). Search <code>18 p2 41</code> or a topic word. A row replaces the canvas and auto-fits; + Append keeps the current figure. insertTemplate accepts a question id, and dx/dy translate world points, text, and chart origins. Angle-arc text and box-whisker tick labels use the math renderer when they contain $, _, ^, √, or \. Plain labels stay put.</span></p>
     <p class="note"><strong>v13.5.69</strong>：有被開方項的根號改成一筆 5 點向量（勾與頂線同一條路徑），不再印字型 <code>√</code>。被開方項含上標（<code>\sqrt{x^2+1}</code>、<code>√(x^2+1)</code>）時頂線抬到 <code>baseCy − fs×0.78</code>，否則是 <code>baseCy − fs×0.54</code>。瀏覽器裡每個 run 的寬度用 <code>measureText</code>。沒有根號、上下標或 <code>\</code> 的文字位置不變。<br />
       <span class="en">A radical with a radicand is one 5-point path, not a font √. A superscript lifts yTop to baseCy − fs×0.78. Browsers measure run width with measureText. Text without a radical, script, or backslash stays put.</span></p>
     <p class="note"><strong>v13.5.68</strong>：<code>$...$</code> 只把裡面當數學，外面的英文（如 Extended、Vinculum）保持正體。<code>\sqrt{...}</code>、<code>√{...}</code> 去掉花括號再畫橫線；沒有 <code>$</code> 但含 <code>_</code>、<code>^</code>、<code>√</code>、<code>\</code> 仍會解析。只有單一字元 <code>x</code> 斜體，<code>cm</code>、<code>sin</code>、<code>log</code> 正體。含根號時每個 <code>&lt;tspan x&gt;</code> 與橫線用同一組座標。<br />
@@ -613,8 +615,8 @@
     <h3>12.1 <code>insertTemplate</code>＝<code>addTemplate</code></h3>
     <p>必填 <code>id</code>；可選 <code>dx</code>, <code>dy</code>, <code>scale</code>, <code>cellSize</code>。</p>
     <ul>
-      <li><strong>Templates 選單</strong>：僅「我的／Saved」使用者模板（無內建組合）</li>
-      <li><strong>insertTemplate id</strong>（AI／完整目錄，皆 <code>ui:false</code>）：<code>rightTri</code> <code>isoTri</code> <code>genTri</code> <code>parallelogram</code> <code>trapezoid</code> <code>pentagon</code> + 全部固體 id（同 addShape 立體）</li>
+      <li><strong>Templates 選單（桌面）</strong>：📚 DSE 題庫（2012–2018，搜尋＋年份＋Paper 1/2，點列取代並自動置中，<code>+ 追加</code> 疊上）與 ⭐ 我的模板（原有自存與「存成模板」）</li>
+      <li><strong>insertTemplate id</strong>：幾何目錄（皆 <code>ui:false</code>）<code>rightTri</code> <code>isoTri</code> <code>genTri</code> <code>parallelogram</code> <code>trapezoid</code> <code>pentagon</code> + 全部固體 id；另可填 DSE 題號，例如 <code>2018-P2-Q41</code>、<code>dse-2018-p2-q41</code>、<code>2017_P1_Q19</code>。<code>dx</code>/<code>dy</code> 平移該題世界座標。大小寫與 <code>_</code>/<code>-</code> 不分</li>
     </ul>
 
     <h3>12.2 Macros（MCP <code>run_macro</code>／CLI；回傳 ops 可貼上）</h3>
@@ -711,7 +713,7 @@
       <a href="https://github.com/Wilson-1218/Simple-Diagram">GitHub</a>
     </p>
     <p class="note"><span class="en">Optional positive <code>solutionStep</code> on ops that already take <code>role:"solution"</code>. <code>solutionMaxStep</code> lives on <code>doc.layers</code>. SVG <code>data-id</code>, <code>data-role="solution"</code>, and <code>data-step</code> are omitted when empty. A shown curve label with omitted <code>t</code> or <code>t:"auto"</code> avoids the axes and intersections; that omitted t is not the old 0.55 default. An explicit numeric <code>t</code> keeps the old placement. Hemisphere and sphere use radius <code>w</code> and accept <code>role:"solution"</code>.</span></p>
-    <p class="note">Simple Diagram · Wilson Li · MIT · guide v13.5.69 · params from <code>src/diagram/ops.mjs</code></p>
+    <p class="note">Simple Diagram · Wilson Li · MIT · guide v13.5.70 · params from <code>src/diagram/ops.mjs</code></p>
   </main>
 </body>
 </html>

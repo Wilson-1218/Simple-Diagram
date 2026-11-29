@@ -38,7 +38,7 @@ import {
 import { normalizeFillPattern, hatchStrokesForPolygon, HATCH_INK_PAPER } from "./hatch.mjs";
 import { fillOutlinePoints, minorArcDelta } from "./path-fill.mjs";
 import { addCoordPlotBounds, svgCoordPlot } from "./coord-plot.mjs";
-import { svgPaintedText } from "./math-text.mjs";
+import { parseMathRuns, svgPaintedText } from "./math-text.mjs";
 import { arcDraw } from "./angle-arc.mjs";
 import { elementShown, elementStroke, resolveFillPaint } from "./appearance.mjs";
 import { addStatChartBounds, svgStatChart, svgDataAttrs } from "./stat-charts.mjs";
@@ -984,7 +984,21 @@ export function documentToSvg(doc, opts = {}) {
           : t.baseline === "auto"
             ? "auto"
             : "middle";
-      body += `<text x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" fill="#111" stroke="#ffffff" stroke-width="${tickHalo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill" ${tickFam} font-size="${tickFs.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="${baseline}">${escapeXml(t.text)}</text>\n`;
+      if (parseMathRuns(t.text)) {
+        body += svgPaintedText({
+          text: t.text,
+          x: p.x,
+          y: p.y,
+          fontPx: tickFs,
+          italicIfPlain: true,
+          anchor,
+          baseline,
+          fill: "#111",
+          halo: tickHalo,
+        });
+      } else {
+        body += `<text x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" fill="#111" stroke="#ffffff" stroke-width="${tickHalo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill" ${tickFam} font-size="${tickFs.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="${baseline}">${escapeXml(t.text)}</text>\n`;
+      }
     }
     if (parts.axisLabel) {
       const t = parts.axisLabel;
@@ -1198,9 +1212,23 @@ export function documentToSvg(doc, opts = {}) {
         const tx = sv.x + Math.cos(mid) * tr + ox;
         const ty = sv.y + Math.sin(mid) * tr + oy;
         const halo = paperTextHalo(fs, ink);
-        const common =
-          `x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="middle"`;
-        body += `<text ${common} fill="${arcInk}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill">${escapeXml(aa.text)}</text>\n`;
+        if (parseMathRuns(aa.text)) {
+          body += svgPaintedText({
+            text: aa.text,
+            x: tx,
+            y: ty,
+            fontPx: fs,
+            italicIfPlain: true,
+            anchor: "middle",
+            baseline: "middle",
+            fill: arcInk,
+            halo,
+          });
+        } else {
+          const common =
+            `x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="middle"`;
+          body += `<text ${common} fill="${arcInk}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill">${escapeXml(aa.text)}</text>\n`;
+        }
       }
       if (arcAttrs) body += `</g>\n`;
     }

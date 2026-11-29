@@ -39,6 +39,12 @@ export {
   assertTemplateCatalogIntegrity,
 } from "./templates.mjs";
 export {
+  DSE_TEMPLATES,
+  normalizeDseId,
+  findDseTemplate,
+  searchDseTemplates,
+} from "./dse-templates.mjs";
+export {
   normalizeLengthStyle,
   normalizeLengthOrient,
   normalizeLengthStroke,

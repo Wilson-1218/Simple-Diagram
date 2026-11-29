@@ -610,7 +610,16 @@
       empty_custom_tpl: "尚無已存模板", empty_recent: "尚無記錄",
       tip_lang_zh: "中文介面",
       tip_lang_en: "English UI",
-      tip_templates: "我的模板／接入 AI（平面與立體見「圖形」）",
+      tip_templates: "DSE 題庫／我的模板（平面與立體見「圖形」）",
+      dse_tab_library: "📚 DSE 題庫",
+      dse_tab_saved: "⭐ 我的模板",
+      dse_search_ph: "18 p2 41、2017 p1 q19、圓、切線、box",
+      dse_search_aria: "搜尋 DSE 題庫",
+      dse_empty: "沒有符合的題目",
+      dse_append: "+ 追加",
+      dse_append_tip: "追加到目前畫布",
+      dse_opened: "已載入 {id}",
+      dse_appended: "已追加 {id}",
       tip_save_tpl: "將目前整圖存成模板（本機）",
       tip_style_solid: "實線",
       tip_style_dashed: "虛線（隱藏邊）",
@@ -689,7 +698,7 @@
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.69",
+      title_doc: "Simple Diagram · v13.5.70",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -963,7 +972,16 @@
       empty_custom_tpl: "No saved templates", empty_recent: "No recent files",
       tip_lang_zh: "Chinese UI",
       tip_lang_en: "English UI",
-      tip_templates: "Saved templates / connect AI (plane & solids: Shape)",
+      tip_templates: "DSE past papers / my templates (plane & solids: Shape)",
+      dse_tab_library: "📚 DSE Past Papers",
+      dse_tab_saved: "⭐ My Saved",
+      dse_search_ph: "18 p2 41, circle, box, prism",
+      dse_search_aria: "Search DSE past papers",
+      dse_empty: "No matching questions",
+      dse_append: "+ Append",
+      dse_append_tip: "Append onto the current canvas",
+      dse_opened: "Loaded {id}",
+      dse_appended: "Appended {id}",
       tip_save_tpl: "Save the whole diagram as a local template",
       tip_style_solid: "Solid",
       tip_style_dashed: "Dashed (hidden edge)",
@@ -1042,7 +1060,7 @@
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.69",
+      title_doc: "Simple Diagram · v13.5.70",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -1143,6 +1161,9 @@
     const enBtn = document.getElementById("btnLangEn");
     if (zhBtn) zhBtn.classList.toggle("active", uiLang === "zh");
     if (enBtn) enBtn.classList.toggle("active", uiLang === "en");
+    const dseSearchEl = document.getElementById("dseSearch");
+    if (dseSearchEl) dseSearchEl.placeholder = t("dse_search_ph");
+    renderDseResults();
     renderRecentMenu();
     refreshBuiltinTemplateMenu();
     refreshCustomTemplateMenu();
@@ -6819,12 +6840,19 @@
     c.fillStyle = color;
     for (const t of parts.tickLabels || []) {
       const p = toScreen(t.x, t.y);
-      c.textAlign = t.anchor === "end" ? "right" : t.anchor === "start" ? "left" : "center";
-      c.textBaseline =
+      const align = t.anchor === "end" ? "right" : t.anchor === "start" ? "left" : "center";
+      const baseline =
         t.baseline === "hanging" ? "top" : t.baseline === "auto" ? "alphabetic" : "middle";
-      paintTextHalo(c, t.text, p.x, p.y, fontPx);
-      c.fillStyle = color;
-      c.fillText(t.text, p.x, p.y);
+      if (mathTextHasScript(t.text)) {
+        paintMathOrPlain(c, t.text, p.x, p.y, fontPx, color, true, align, baseline, false, true);
+      } else {
+        c.font = `italic ${fontPx}px "STIX Two Text", "Times New Roman", serif`;
+        c.textAlign = align;
+        c.textBaseline = baseline;
+        paintTextHalo(c, t.text, p.x, p.y, fontPx);
+        c.fillStyle = color;
+        c.fillText(t.text, p.x, p.y);
+      }
     }
     if (parts.axisLabel) {
       const t = parts.axisLabel;
@@ -14210,7 +14238,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.69",
+      version: "13.5.70",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],
@@ -17120,6 +17148,132 @@ ${body}</svg>`;
     }
   }
 
+  let dsePane = "library";
+  let dseYearFilter = "ALL";
+  let dsePaperFilter = "ALL";
+
+  function dseRowLabel(tpl) {
+    return `[${tpl.year} ${tpl.paper} ${tpl.q}] ${tpl.title || ""}`.trim();
+  }
+
+  function syncDseChrome() {
+    const onLib = dsePane !== "saved";
+    const lib = document.getElementById("dseTabLibrary");
+    const saved = document.getElementById("dseTabSaved");
+    const libPane = document.getElementById("dseLibraryPane");
+    const savedPane = document.getElementById("dseSavedPane");
+    if (lib) {
+      lib.classList.toggle("active", onLib);
+      lib.setAttribute("aria-selected", onLib ? "true" : "false");
+    }
+    if (saved) {
+      saved.classList.toggle("active", !onLib);
+      saved.setAttribute("aria-selected", !onLib ? "true" : "false");
+    }
+    if (libPane) libPane.hidden = !onLib;
+    if (savedPane) savedPane.hidden = onLib;
+    document.querySelectorAll("[data-dse-year]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.dseYear === dseYearFilter);
+    });
+    document.querySelectorAll("[data-dse-paper]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.dsePaper === dsePaperFilter);
+    });
+  }
+
+  function setDsePane(pane) {
+    dsePane = pane === "saved" ? "saved" : "library";
+    syncDseChrome();
+    if (dsePane === "saved") {
+      refreshBuiltinTemplateMenu();
+      refreshCustomTemplateMenu();
+    } else {
+      renderDseResults();
+    }
+  }
+
+  function renderDseResults() {
+    const list = document.getElementById("dseResultList");
+    const empty = document.getElementById("dseResultEmpty");
+    const search = document.getElementById("dseSearch");
+    if (search) search.placeholder = t("dse_search_ph");
+    if (empty) empty.textContent = t("dse_empty");
+    syncDseChrome();
+    if (!list || !diagramMod || typeof diagramMod.searchDseTemplates !== "function") return;
+    const hits = diagramMod.searchDseTemplates({
+      query: search ? search.value : "",
+      year: dseYearFilter,
+      paper: dsePaperFilter,
+    });
+    list.innerHTML = "";
+    if (empty) empty.hidden = hits.length > 0;
+    for (const tpl of hits) {
+      const row = document.createElement("div");
+      row.className = "dse-row";
+      row.dataset.dseId = tpl.id;
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "dse-open";
+      open.textContent = dseRowLabel(tpl);
+      open.title = tpl.id;
+      const append = document.createElement("button");
+      append.type = "button";
+      append.className = "dse-append";
+      append.textContent = t("dse_append");
+      append.title = t("dse_append_tip");
+      row.appendChild(open);
+      row.appendChild(append);
+      list.appendChild(row);
+    }
+  }
+
+  /** Center and scale the camera on the current geometry. */
+  function fitViewToContent() {
+    const b = boundsWorld();
+    const pad = 48;
+    const cw = canvas.clientWidth || 800;
+    const ch = canvas.clientHeight || 600;
+    const w = Math.max(1, b.maxX - b.minX);
+    const h = Math.max(1, b.maxY - b.minY);
+    let scale = Math.min((cw - pad * 2) / w, (ch - pad * 2) / h);
+    if (!Number.isFinite(scale) || scale <= 0) scale = DEFAULT_VIEW_SCALE;
+    view.scale = Math.min(8, Math.max(0.15, scale));
+    view.x = (cw - (b.minX + b.maxX) * view.scale) / 2;
+    view.y = (ch - (b.minY + b.maxY) * view.scale) / 2;
+    draw();
+  }
+
+  async function loadDseTemplate(id, mode) {
+    let mod;
+    try {
+      mod = await loadDiagramModule();
+    } catch (err) {
+      statusHint.textContent = t("paste_json_err_import");
+      return;
+    }
+    const tpl = mod.findDseTemplate(id);
+    if (!tpl) {
+      statusHint.textContent = uiLang === "en" ? "Unknown question" : "找不到題目";
+      return;
+    }
+    try {
+      const base = mode === "append" ? buildDocSnapshotForOps() : null;
+      const doc = mod.applyOps(base, [{ op: "insertTemplate", id: tpl.id }]);
+      const v = mod.validateDiagram(doc);
+      if (!v.ok) {
+        statusHint.textContent = (v.errors || []).slice(0, 3).join(" · ");
+        return;
+      }
+      applyProjectData(doc, { name: tpl.id + ".json", keepDirty: true });
+      if (mode !== "append") {
+        fitViewToContent();
+        closeTemplateMenu();
+      }
+      statusHint.textContent = t(mode === "append" ? "dse_appended" : "dse_opened").replace("{id}", tpl.id);
+    } catch (err) {
+      statusHint.textContent = err && err.message ? err.message : String(err);
+    }
+  }
+
   function closeTemplateMenu() {
     if (!templateMenu || !btnTemplateMenu) return;
     templateMenu.setAttribute("hidden", "");
@@ -17139,6 +17293,13 @@ ${body}</svg>`;
     refreshCustomTemplateMenu();
     templateMenu.removeAttribute("hidden");
     btnTemplateMenu.setAttribute("aria-expanded", "true");
+    const search = document.getElementById("dseSearch");
+    loadDiagramModule()
+      .then(() => {
+        renderDseResults();
+        if (dsePane !== "saved" && search) search.focus();
+      })
+      .catch(() => {});
   }
 
   const btnJsonMenu = document.getElementById("btnJsonMenu");
@@ -18304,6 +18465,45 @@ ${body}</svg>`;
     });
     templateMenu.addEventListener("click", (e) => e.stopPropagation());
     refreshBuiltinTemplateMenu();
+    const dseTabLibrary = document.getElementById("dseTabLibrary");
+    const dseTabSaved = document.getElementById("dseTabSaved");
+    if (dseTabLibrary) {
+      dseTabLibrary.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setDsePane("library");
+      });
+    }
+    if (dseTabSaved) {
+      dseTabSaved.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setDsePane("saved");
+      });
+    }
+    const dseSearch = document.getElementById("dseSearch");
+    if (dseSearch) dseSearch.addEventListener("input", () => renderDseResults());
+    document.querySelectorAll("[data-dse-year]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dseYearFilter = btn.dataset.dseYear || "ALL";
+        renderDseResults();
+      });
+    });
+    document.querySelectorAll("[data-dse-paper]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dsePaperFilter = btn.dataset.dsePaper || "ALL";
+        renderDseResults();
+      });
+    });
+    const dseResultList = document.getElementById("dseResultList");
+    if (dseResultList) {
+      dseResultList.addEventListener("click", (e) => {
+        const row = e.target.closest("[data-dse-id]");
+        if (!row) return;
+        const mode = e.target.closest(".dse-append") ? "append" : "replace";
+        loadDseTemplate(row.dataset.dseId, mode);
+      });
+    }
     document.addEventListener("click", () => closeTemplateMenu());
   }
   if (btnSaveTemplateMenu) {

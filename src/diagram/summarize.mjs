@@ -70,13 +70,16 @@ export const OP_CATALOG = {
     args: "vertex, arm1, arm2, size?, mode?, skew?",
     note: 'mode "2d" (default) paper-sized square; mode "3d" or skew:true draws a parallelogram of side `size` along the two arms',
   },
-  addAngleArc: { args: "vertex, arm1, arm2, group?, text?, reflex?" },
+  addAngleArc: {
+    args: "vertex, arm1, arm2, group?, text?, reflex?",
+    note: "text with $...$, _, ^, √, or \\ uses the same math renderer as addText. A plain string stays one italic label.",
+  },
   addReflex: { args: "same as addAngleArc", note: "Forces reflex:true" },
   addParallelMark: { args: "segmentId, group?, side?" },
   addEqualMark: { args: "segmentId, group?, side?" },
   addBoxWhisker: {
     args: "y|x, min, q1, median, q3, max, outliers?, ticks?, boxHeight?, cap?, capHeight?, showCaps?, axisArrows?, guideStyle?, orientation?, showAxis?, axisLabel?|xLabel?|yLabel?",
-    note: "Dedicated boxplot. cap is half-length; capHeight is full length (0 draws no caps, does not fall back to 0.55×boxHeight). showCaps:false wins. axisArrows both|right|none. guideStyle dashed|dotted|solid|none, downward only. tickGridStyle none|dotted|dashed|solid (none default, no extra lines). tickGridTop or tickGridExtend; default from y-boxHeight*0.95 down to axisY, behind the box. alias addBoxPlot",
+    note: "Dedicated boxplot. cap is half-length; capHeight is full length (0 draws no caps, does not fall back to 0.55×boxHeight). showCaps:false wins. axisArrows both|right|none. guideStyle dashed|dotted|solid|none, downward only. tickGridStyle none|dotted|dashed|solid (none default, no extra lines). tickGridTop or tickGridExtend; default from y-boxHeight*0.95 down to axisY, behind the box. ticks[].label with $...$, _, ^, √, or \\ uses the math renderer; a plain label stays italic. alias addBoxPlot",
   },
   addBarChart: {
     args: "x, y, categories, values|heights, plotW?, plotH?, yMin?, yMax?, yTicks?, yStep?, xLabel?, yLabel?, yLabelMode?, barPattern?, showGrid?, title?, boxed?",
@@ -206,7 +209,7 @@ export const OP_CATALOG = {
   remove: { args: "type, id", note: "type point|segment|fill|circle|…" },
   insertTemplate: {
     args: "id, dx?, dy?, scale?",
-    note: "Builtin geometry: rightTri|isoTri|genTri|…|frustum|cuboid|cylinder|cone; alias addTemplate",
+    note: "Builtin geometry: rightTri|isoTri|genTri|…|frustum|cuboid|cylinder|cone. Also a DSE id such as 2018-P2-Q41 (case and _/- ignored, optional dse- prefix). dx/dy shift that question's world points, text, and chart origins. alias addTemplate",
   },
   addTemplate: {
     args: "id, dx?, dy?, scale?",

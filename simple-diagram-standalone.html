@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261129-release-v13.5.69" />
-  <title>Simple Diagram · v13.5.69</title>
+  <meta name="simple-diagram-build" content="20261129-release-v13.5.70" />
+  <title>Simple Diagram · v13.5.70</title>
   <style>
 :root {
   --bg: #e8e6e1;
@@ -589,6 +589,112 @@ body.is-rail-resizing * {
 .menu-panel-wide {
   min-width: 200px;
   max-width: min(92vw, 300px);
+}
+
+.menu-panel-dse {
+  width: min(92vw, 420px);
+  min-width: min(92vw, 380px);
+  max-width: min(92vw, 420px);
+  max-height: 520px;
+  overflow: hidden;
+}
+
+.dse-tabs {
+  display: flex;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.dse-tab {
+  flex: 1 1 0;
+  text-align: center !important;
+  font-weight: 600;
+  border: 1px solid var(--bar-border) !important;
+  background: #f6f7f8;
+}
+
+.dse-tab.active {
+  background: var(--accent, #1a5f7a);
+  color: #fff;
+  border-color: var(--accent, #1a5f7a) !important;
+}
+
+#dseLibraryPane,
+#dseSavedPane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow: auto;
+}
+
+#dseLibraryPane[hidden],
+#dseSavedPane[hidden] {
+  display: none;
+}
+
+.dse-search {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: calc(13px * var(--tb, 1));
+  padding: 6px 8px;
+  border: 1px solid var(--bar-border);
+  border-radius: 6px;
+  color: #111;
+  background: #fff;
+}
+
+.dse-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dse-pill {
+  text-align: center !important;
+  border: 1px solid var(--bar-border) !important;
+  border-radius: 999px;
+  padding: 2px 8px !important;
+  background: #fff;
+}
+
+.dse-pill.active {
+  background: var(--accent, #1a5f7a);
+  color: #fff;
+  border-color: var(--accent, #1a5f7a) !important;
+}
+
+.dse-result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  max-height: 300px;
+  min-height: 80px;
+}
+
+.dse-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.dse-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.35;
+}
+
+.dse-append {
+  flex: 0 0 auto;
+  text-align: center !important;
+  font-weight: 600;
+  border: 1px solid var(--bar-border) !important;
+  border-radius: 4px;
+  white-space: nowrap;
 }
 
 .menu-panel-layers {
@@ -2114,7 +2220,7 @@ body.dark-canvas .coord-curve-row {
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.5.69</span>
+            <span class="brand-sub">v13.5.70</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -2255,7 +2361,32 @@ body.dark-canvas .coord-curve-row {
             <div class="tool-group" data-group="templates">
               <div class="menu-wrap">
                 <button type="button" id="btnTemplateMenu" class="menu-btn" title="我的模板／接入 AI" data-i18n-title="tip_templates" aria-haspopup="true" aria-expanded="false">模板 ▾</button>
-                <div class="menu-panel menu-panel-wide" id="templateMenu" hidden>
+                <div class="menu-panel menu-panel-dse" id="templateMenu" hidden>
+                  <div class="dse-tabs" role="tablist">
+                    <button type="button" id="dseTabLibrary" class="dse-tab active" role="tab" aria-selected="true" data-i18n="dse_tab_library">📚 DSE 題庫</button>
+                    <button type="button" id="dseTabSaved" class="dse-tab" role="tab" aria-selected="false" data-i18n="dse_tab_saved">⭐ 我的模板</button>
+                  </div>
+                  <div id="dseLibraryPane">
+                    <input id="dseSearch" class="dse-search" type="search" autocomplete="off" placeholder="18 p2 41、圓、切線、box" data-i18n-aria="dse_search_aria" aria-label="搜尋 DSE 題庫" />
+                    <div class="dse-pills" id="dseYearPills">
+                      <button type="button" class="dse-pill active" data-dse-year="ALL">All</button>
+                      <button type="button" class="dse-pill" data-dse-year="2018">2018</button>
+                      <button type="button" class="dse-pill" data-dse-year="2017">2017</button>
+                      <button type="button" class="dse-pill" data-dse-year="2016">2016</button>
+                      <button type="button" class="dse-pill" data-dse-year="2015">2015</button>
+                      <button type="button" class="dse-pill" data-dse-year="2014">2014</button>
+                      <button type="button" class="dse-pill" data-dse-year="2013">2013</button>
+                      <button type="button" class="dse-pill" data-dse-year="2012">2012</button>
+                    </div>
+                    <div class="dse-pills" id="dsePaperPills">
+                      <button type="button" class="dse-pill active" data-dse-paper="ALL">All</button>
+                      <button type="button" class="dse-pill" data-dse-paper="P1">Paper 1</button>
+                      <button type="button" class="dse-pill" data-dse-paper="P2">Paper 2</button>
+                    </div>
+                    <div id="dseResultList" class="dse-result-list"></div>
+                    <p class="menu-empty" id="dseResultEmpty" hidden data-i18n="dse_empty">沒有符合的題目</p>
+                  </div>
+                  <div id="dseSavedPane" hidden>
                   <div class="menu-section-title" id="builtinTplTitle" data-i18n="menu_combo" hidden>組合起點</div>
                   <div id="builtinTplList" class="builtin-tpl-list"></div>
                   <div class="menu-section-title" data-i18n="menu_saved">我的／Saved</div>
@@ -2270,6 +2401,7 @@ body.dark-canvas .coord-curve-row {
                     </div>
                     <p class="tpl-ai-link"><a href="ai.html" target="_blank" rel="noopener" data-i18n="link_ai_guide">AI 說明頁 ai.html</a></p>
                   </details>
+                  </div>
                 </div>
               </div>
             </div>
@@ -3539,7 +3671,16 @@ square:4</textarea>
       empty_custom_tpl: "尚無已存模板", empty_recent: "尚無記錄",
       tip_lang_zh: "中文介面",
       tip_lang_en: "English UI",
-      tip_templates: "我的模板／接入 AI（平面與立體見「圖形」）",
+      tip_templates: "DSE 題庫／我的模板（平面與立體見「圖形」）",
+      dse_tab_library: "📚 DSE 題庫",
+      dse_tab_saved: "⭐ 我的模板",
+      dse_search_ph: "18 p2 41、2017 p1 q19、圓、切線、box",
+      dse_search_aria: "搜尋 DSE 題庫",
+      dse_empty: "沒有符合的題目",
+      dse_append: "+ 追加",
+      dse_append_tip: "追加到目前畫布",
+      dse_opened: "已載入 {id}",
+      dse_appended: "已追加 {id}",
       tip_save_tpl: "將目前整圖存成模板（本機）",
       tip_style_solid: "實線",
       tip_style_dashed: "虛線（隱藏邊）",
@@ -3618,7 +3759,7 @@ square:4</textarea>
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.69",
+      title_doc: "Simple Diagram · v13.5.70",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -3892,7 +4033,16 @@ square:4</textarea>
       empty_custom_tpl: "No saved templates", empty_recent: "No recent files",
       tip_lang_zh: "Chinese UI",
       tip_lang_en: "English UI",
-      tip_templates: "Saved templates / connect AI (plane & solids: Shape)",
+      tip_templates: "DSE past papers / my templates (plane & solids: Shape)",
+      dse_tab_library: "📚 DSE Past Papers",
+      dse_tab_saved: "⭐ My Saved",
+      dse_search_ph: "18 p2 41, circle, box, prism",
+      dse_search_aria: "Search DSE past papers",
+      dse_empty: "No matching questions",
+      dse_append: "+ Append",
+      dse_append_tip: "Append onto the current canvas",
+      dse_opened: "Loaded {id}",
+      dse_appended: "Appended {id}",
       tip_save_tpl: "Save the whole diagram as a local template",
       tip_style_solid: "Solid",
       tip_style_dashed: "Dashed (hidden edge)",
@@ -3971,7 +4121,7 @@ square:4</textarea>
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.69",
+      title_doc: "Simple Diagram · v13.5.70",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -4072,6 +4222,9 @@ square:4</textarea>
     const enBtn = document.getElementById("btnLangEn");
     if (zhBtn) zhBtn.classList.toggle("active", uiLang === "zh");
     if (enBtn) enBtn.classList.toggle("active", uiLang === "en");
+    const dseSearchEl = document.getElementById("dseSearch");
+    if (dseSearchEl) dseSearchEl.placeholder = t("dse_search_ph");
+    renderDseResults();
     renderRecentMenu();
     refreshBuiltinTemplateMenu();
     refreshCustomTemplateMenu();
@@ -9748,12 +9901,19 @@ square:4</textarea>
     c.fillStyle = color;
     for (const t of parts.tickLabels || []) {
       const p = toScreen(t.x, t.y);
-      c.textAlign = t.anchor === "end" ? "right" : t.anchor === "start" ? "left" : "center";
-      c.textBaseline =
+      const align = t.anchor === "end" ? "right" : t.anchor === "start" ? "left" : "center";
+      const baseline =
         t.baseline === "hanging" ? "top" : t.baseline === "auto" ? "alphabetic" : "middle";
-      paintTextHalo(c, t.text, p.x, p.y, fontPx);
-      c.fillStyle = color;
-      c.fillText(t.text, p.x, p.y);
+      if (mathTextHasScript(t.text)) {
+        paintMathOrPlain(c, t.text, p.x, p.y, fontPx, color, true, align, baseline, false, true);
+      } else {
+        c.font = `italic ${fontPx}px "STIX Two Text", "Times New Roman", serif`;
+        c.textAlign = align;
+        c.textBaseline = baseline;
+        paintTextHalo(c, t.text, p.x, p.y, fontPx);
+        c.fillStyle = color;
+        c.fillText(t.text, p.x, p.y);
+      }
     }
     if (parts.axisLabel) {
       const t = parts.axisLabel;
@@ -17139,7 +17299,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.69",
+      version: "13.5.70",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],
@@ -20049,6 +20209,132 @@ ${body}</svg>`;
     }
   }
 
+  let dsePane = "library";
+  let dseYearFilter = "ALL";
+  let dsePaperFilter = "ALL";
+
+  function dseRowLabel(tpl) {
+    return `[${tpl.year} ${tpl.paper} ${tpl.q}] ${tpl.title || ""}`.trim();
+  }
+
+  function syncDseChrome() {
+    const onLib = dsePane !== "saved";
+    const lib = document.getElementById("dseTabLibrary");
+    const saved = document.getElementById("dseTabSaved");
+    const libPane = document.getElementById("dseLibraryPane");
+    const savedPane = document.getElementById("dseSavedPane");
+    if (lib) {
+      lib.classList.toggle("active", onLib);
+      lib.setAttribute("aria-selected", onLib ? "true" : "false");
+    }
+    if (saved) {
+      saved.classList.toggle("active", !onLib);
+      saved.setAttribute("aria-selected", !onLib ? "true" : "false");
+    }
+    if (libPane) libPane.hidden = !onLib;
+    if (savedPane) savedPane.hidden = onLib;
+    document.querySelectorAll("[data-dse-year]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.dseYear === dseYearFilter);
+    });
+    document.querySelectorAll("[data-dse-paper]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.dsePaper === dsePaperFilter);
+    });
+  }
+
+  function setDsePane(pane) {
+    dsePane = pane === "saved" ? "saved" : "library";
+    syncDseChrome();
+    if (dsePane === "saved") {
+      refreshBuiltinTemplateMenu();
+      refreshCustomTemplateMenu();
+    } else {
+      renderDseResults();
+    }
+  }
+
+  function renderDseResults() {
+    const list = document.getElementById("dseResultList");
+    const empty = document.getElementById("dseResultEmpty");
+    const search = document.getElementById("dseSearch");
+    if (search) search.placeholder = t("dse_search_ph");
+    if (empty) empty.textContent = t("dse_empty");
+    syncDseChrome();
+    if (!list || !diagramMod || typeof diagramMod.searchDseTemplates !== "function") return;
+    const hits = diagramMod.searchDseTemplates({
+      query: search ? search.value : "",
+      year: dseYearFilter,
+      paper: dsePaperFilter,
+    });
+    list.innerHTML = "";
+    if (empty) empty.hidden = hits.length > 0;
+    for (const tpl of hits) {
+      const row = document.createElement("div");
+      row.className = "dse-row";
+      row.dataset.dseId = tpl.id;
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "dse-open";
+      open.textContent = dseRowLabel(tpl);
+      open.title = tpl.id;
+      const append = document.createElement("button");
+      append.type = "button";
+      append.className = "dse-append";
+      append.textContent = t("dse_append");
+      append.title = t("dse_append_tip");
+      row.appendChild(open);
+      row.appendChild(append);
+      list.appendChild(row);
+    }
+  }
+
+  /** Center and scale the camera on the current geometry. */
+  function fitViewToContent() {
+    const b = boundsWorld();
+    const pad = 48;
+    const cw = canvas.clientWidth || 800;
+    const ch = canvas.clientHeight || 600;
+    const w = Math.max(1, b.maxX - b.minX);
+    const h = Math.max(1, b.maxY - b.minY);
+    let scale = Math.min((cw - pad * 2) / w, (ch - pad * 2) / h);
+    if (!Number.isFinite(scale) || scale <= 0) scale = DEFAULT_VIEW_SCALE;
+    view.scale = Math.min(8, Math.max(0.15, scale));
+    view.x = (cw - (b.minX + b.maxX) * view.scale) / 2;
+    view.y = (ch - (b.minY + b.maxY) * view.scale) / 2;
+    draw();
+  }
+
+  async function loadDseTemplate(id, mode) {
+    let mod;
+    try {
+      mod = await loadDiagramModule();
+    } catch (err) {
+      statusHint.textContent = t("paste_json_err_import");
+      return;
+    }
+    const tpl = mod.findDseTemplate(id);
+    if (!tpl) {
+      statusHint.textContent = uiLang === "en" ? "Unknown question" : "找不到題目";
+      return;
+    }
+    try {
+      const base = mode === "append" ? buildDocSnapshotForOps() : null;
+      const doc = mod.applyOps(base, [{ op: "insertTemplate", id: tpl.id }]);
+      const v = mod.validateDiagram(doc);
+      if (!v.ok) {
+        statusHint.textContent = (v.errors || []).slice(0, 3).join(" · ");
+        return;
+      }
+      applyProjectData(doc, { name: tpl.id + ".json", keepDirty: true });
+      if (mode !== "append") {
+        fitViewToContent();
+        closeTemplateMenu();
+      }
+      statusHint.textContent = t(mode === "append" ? "dse_appended" : "dse_opened").replace("{id}", tpl.id);
+    } catch (err) {
+      statusHint.textContent = err && err.message ? err.message : String(err);
+    }
+  }
+
   function closeTemplateMenu() {
     if (!templateMenu || !btnTemplateMenu) return;
     templateMenu.setAttribute("hidden", "");
@@ -20068,6 +20354,13 @@ ${body}</svg>`;
     refreshCustomTemplateMenu();
     templateMenu.removeAttribute("hidden");
     btnTemplateMenu.setAttribute("aria-expanded", "true");
+    const search = document.getElementById("dseSearch");
+    loadDiagramModule()
+      .then(() => {
+        renderDseResults();
+        if (dsePane !== "saved" && search) search.focus();
+      })
+      .catch(() => {});
   }
 
   const btnJsonMenu = document.getElementById("btnJsonMenu");
@@ -21233,6 +21526,45 @@ ${body}</svg>`;
     });
     templateMenu.addEventListener("click", (e) => e.stopPropagation());
     refreshBuiltinTemplateMenu();
+    const dseTabLibrary = document.getElementById("dseTabLibrary");
+    const dseTabSaved = document.getElementById("dseTabSaved");
+    if (dseTabLibrary) {
+      dseTabLibrary.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setDsePane("library");
+      });
+    }
+    if (dseTabSaved) {
+      dseTabSaved.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setDsePane("saved");
+      });
+    }
+    const dseSearch = document.getElementById("dseSearch");
+    if (dseSearch) dseSearch.addEventListener("input", () => renderDseResults());
+    document.querySelectorAll("[data-dse-year]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dseYearFilter = btn.dataset.dseYear || "ALL";
+        renderDseResults();
+      });
+    });
+    document.querySelectorAll("[data-dse-paper]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dsePaperFilter = btn.dataset.dsePaper || "ALL";
+        renderDseResults();
+      });
+    });
+    const dseResultList = document.getElementById("dseResultList");
+    if (dseResultList) {
+      dseResultList.addEventListener("click", (e) => {
+        const row = e.target.closest("[data-dse-id]");
+        if (!row) return;
+        const mode = e.target.closest(".dse-append") ? "append" : "replace";
+        loadDseTemplate(row.dataset.dseId, mode);
+      });
+    }
     document.addEventListener("click", () => closeTemplateMenu());
   }
   if (btnSaveTemplateMenu) {

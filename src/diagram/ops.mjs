@@ -33,6 +33,7 @@ import { appearanceFields, elementRole, stampAppearance } from "./appearance.mjs
 import { DEFAULT_ARC_SIZE } from "./angle-arc.mjs";
 import { normalizeStatChart } from "./stat-charts.mjs";
 import { perpendicularFoot, tangentEndpoints } from "./constructions.mjs";
+import { findDseTemplate } from "./dse-templates.mjs";
 
 const LINE_STYLES = new Set(["solid", "dashed", "dotted", "dashdot"]);
 
@@ -1645,6 +1646,55 @@ function resolveId(op, nextId, prefix) {
   return nextId(prefix);
 }
 
+const DSE_WORLD_XY_OPS = new Set([
+  "addPoint",
+  "addText",
+  "addCaption",
+  "addPieChart",
+  "addPie",
+  "addStemLeaf",
+  "addStemAndLeaf",
+  "addBarChart",
+  "addBar",
+  "addDotPattern",
+  "addShape",
+  "addCumulativeFrequency",
+  "addHistogram",
+  "addOgive",
+]);
+
+/** Shift world coordinates of one DSE template op. Label offsets stay put. */
+function translateDseOp(op, dx, dy) {
+  const o = structuredClone(op);
+  const name = o.op;
+  if (DSE_WORLD_XY_OPS.has(name)) {
+    if (Number.isFinite(Number(o.x))) o.x = Number(o.x) + dx;
+    if (Number.isFinite(Number(o.y))) o.y = Number(o.y) + dy;
+  }
+  if (name === "addCoordPlot") {
+    if (Number.isFinite(Number(o.ox))) o.ox = Number(o.ox) + dx;
+    if (Number.isFinite(Number(o.oy))) o.oy = Number(o.oy) + dy;
+  }
+  if (name === "addBoxWhisker" || name === "addBoxPlot") {
+    for (const key of ["y", "axisY"]) {
+      if (Number.isFinite(Number(o[key]))) o[key] = Number(o[key]) + dy;
+    }
+    for (const key of ["min", "q1", "median", "q3", "max", "axisMin", "axisMax"]) {
+      if (Number.isFinite(Number(o[key]))) o[key] = Number(o[key]) + dx;
+    }
+    if (Array.isArray(o.ticks)) {
+      o.ticks = o.ticks.map((tick) => {
+        if (typeof tick === "number" && Number.isFinite(tick)) return tick + dx;
+        if (tick && typeof tick === "object" && Number.isFinite(Number(tick.pos))) {
+          return { ...tick, pos: Number(tick.pos) + dx };
+        }
+        return tick;
+      });
+    }
+  }
+  return o;
+}
+
 /** @type {Record<string, function>} */
 const HANDLERS = {
   addPoint(doc, op, nextId) {
@@ -3121,6 +3171,19 @@ const HANDLERS = {
       throw new Error(
         `insertTemplate: id required (one of ${BUILTIN_TEMPLATE_IDS.join(", ")})`
       );
+    }
+    const dse = findDseTemplate(tid);
+    if (dse) {
+      const dx = op.dx == null || op.dx === "" ? 0 : Number(op.dx) || 0;
+      const dy = op.dy == null || op.dy === "" ? 0 : Number(op.dy) || 0;
+      for (const sub0 of dse.ops) {
+        const sub = translateDseOp(sub0, dx, dy);
+        const name = sub.op || sub.type || sub.action;
+        const fn = HANDLERS[name];
+        if (!fn) throw new Error(`insertTemplate ${dse.id}: unknown op ${name}`);
+        fn(doc, sub, nextId);
+      }
+      return doc;
     }
     applyBuiltinTemplate(doc, tid, {
       dx: op.dx,
