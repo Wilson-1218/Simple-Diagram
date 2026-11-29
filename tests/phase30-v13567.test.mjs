@@ -1,5 +1,5 @@
 /**
- * v13.5.67 — math halo is painted for every run before any fill,
+ * v13.5.68 — math halo is painted for every run before any fill,
  * and √ grows a vinculum over the radicand.
  */
 import { test } from "node:test";
@@ -9,20 +9,20 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_VERSION, applyOps, documentToSvg, parseMathRuns } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.67", () => {
-  assert.equal(APP_VERSION, "13.5.67");
+test("APP_VERSION is 13.5.68", () => {
+  assert.equal(APP_VERSION, "13.5.68");
 });
 
 test("√ is its own upright run and y stays italic", () => {
   assert.equal(parseMathRuns("y"), null);
   assert.equal(parseMathRuns("P"), null);
   assert.deepEqual(parseMathRuns("√y"), [
-    { text: "√", italic: false, shift: null },
-    { text: "y", italic: true, shift: null },
+    { text: "√", italic: false, shift: null, scale: 1, dyEm: 0, isRadicalSign: true, radicalId: 1 },
+    { text: "y", italic: true, shift: null, scale: 1, dyEm: 0, radicandOf: 1 },
   ]);
   assert.deepEqual(parseMathRuns("√65"), [
-    { text: "√", italic: false, shift: null },
-    { text: "65", italic: false, shift: null },
+    { text: "√", italic: false, shift: null, scale: 1, dyEm: 0, isRadicalSign: true, radicalId: 1 },
+    { text: "65", italic: false, shift: null, scale: 1, dyEm: 0, radicandOf: 1 },
   ]);
 });
 
@@ -41,9 +41,10 @@ test("addText √y and √65 use a halo pass before the fill and a measured vinc
     { op: "addText", x: 80, y: 140, text: "√65", size: 20, align: "left" },
   ]);
   const svg = documentToSvg(doc, { scale: 1, pad: 24 });
-  const yHalo = svg.indexOf('<tspan font-style="normal">√</tspan><tspan font-style="italic">y</tspan>');
+  const yGlyphs = '<tspan x="40.50" y="38.00" font-style="normal">√</tspan><tspan x="51.70" y="38.00" font-style="italic">y</tspan>';
+  const yHalo = svg.indexOf(yGlyphs);
   assert.ok(yHalo > 0);
-  const yFill = svg.indexOf('<tspan font-style="normal">√</tspan><tspan font-style="italic">y</tspan>', yHalo + 10);
+  const yFill = svg.indexOf(yGlyphs, yHalo + 10);
   assert.ok(yFill > yHalo);
   const haloText = svg.slice(svg.lastIndexOf("<text", yHalo), yHalo);
   const fillText = svg.slice(svg.lastIndexOf("<text", yFill), yFill);
@@ -53,22 +54,22 @@ test("addText √y and √65 use a halo pass before the fill and a measured vinc
   assert.match(fillText, /stroke="none"/);
   assert.equal(/stroke="#ffffff"/.test(fillText), false);
 
-  const whiteY = svg.indexOf('x1="50.34" y1="29.20" x2="64.50" y2="29.20" stroke="#ffffff"');
-  const blackY = svg.indexOf('x1="50.34" y1="29.20" x2="64.50" y2="29.20" stroke="#111"');
+  const whiteY = svg.indexOf('x1="50.02" y1="29.20" x2="61.70" y2="29.20" stroke="#ffffff"');
+  const blackY = svg.indexOf('x1="50.02" y1="29.20" x2="61.70" y2="29.20" stroke="#111"');
   assert.ok(whiteY > yHalo && whiteY < yFill, "vinculum halo sits under the black glyphs");
   assert.ok(blackY > yFill, "black vinculum is painted after the fill");
   const yLine = lineAttrs(svg).find((a) => a.includes('stroke="#111"') && a.includes('y1="29.20"'));
-  assert.equal(num(yLine, "x1"), 50.34);
+  assert.equal(num(yLine, "x1"), 50.02);
   assert.equal(num(yLine, "y1"), 29.2);
-  assert.equal(num(yLine, "x2"), 64.5);
+  assert.equal(num(yLine, "x2"), 61.7);
   assert.equal(num(yLine, "stroke-width"), 1.5);
   // middle baseline: line is fontPx·0.44 above the text anchor.
   const textY = 29.2 + 20 * 0.44;
   assert.ok(Math.abs(textY - 38) < 0.001);
 
   const sixty = lineAttrs(svg).find((a) => a.includes('stroke="#111"') && a.includes('y1="109.20"'));
-  assert.equal(num(sixty, "x1"), 50.34);
-  assert.equal(num(sixty, "x2"), 74.5);
+  assert.equal(num(sixty, "x1"), 50.02);
+  assert.equal(num(sixty, "x2"), 72.5);
   assert.equal(num(sixty, "y1"), 109.2);
   assert.equal(num(sixty, "stroke-width"), 1.5);
 });
@@ -106,14 +107,14 @@ test("axisLabelY √y vinculum uses the alphabetic offset and stays left of the 
   assert.equal(num(texts[0][1], "y"), 135.4);
   const bar = lineAttrs(svg).find((a) => a.includes('y1="113.56"') && a.includes('stroke="#111"'));
   assert.ok(bar);
-  assert.equal(num(bar, "x1"), 160.78);
-  assert.equal(num(bar, "x2"), 180.6);
+  assert.equal(num(bar, "x1"), 162.57);
+  assert.equal(num(bar, "x2"), 178.92);
   assert.equal(num(bar, "y1"), 113.56);
   assert.equal(num(bar, "stroke-width"), 2.1);
   assert.ok(Math.abs(113.56 - (135.4 - 28 * 0.78)) < 0.001);
-  const white = svg.indexOf('y1="113.56" x2="180.60" y2="113.56" stroke="#ffffff"');
-  const fill = svg.indexOf('fill="#111" stroke="none" text-anchor="end" dominant-baseline="auto"><tspan font-style="normal">√</tspan>');
-  const black = svg.indexOf('y1="113.56" x2="180.60" y2="113.56" stroke="#111"');
+  const white = svg.indexOf('y1="113.56" x2="178.92" y2="113.56" stroke="#ffffff"');
+  const fill = svg.indexOf('fill="#111" stroke="none" text-anchor="start" dominant-baseline="auto"><tspan x="149.24" y="135.40" font-style="normal">√</tspan>');
+  const black = svg.indexOf('y1="113.56" x2="178.92" y2="113.56" stroke="#111"');
   assert.ok(white > 0 && white < fill && fill < black);
 });
 

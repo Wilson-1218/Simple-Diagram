@@ -76,13 +76,14 @@ Toggle **中｜EN** and **day／night** canvas under the left-rail brand (export
 
 ---
 
-## 目前版本 / Current version（v13.5.67 · 穩定）
+## 目前版本 / Current version（v13.5.68 · 穩定）
 
 靜態編輯器；左欄 **繪畫／構建／記號**（EN Draw／Construct／Marks）＋頂部選單／情境浮層。預設：網格開、三角格、縮放 **2×**。桌面瀏覽器（建議 Chrome／Edge）；**不支援手機**。
 
 **Stable snapshot** — left rail Draw／Construct／Marks; layers／length／pointer UX as below. Prefer desktop Chrome／Edge.
 
 ### 更新說明（精簡）
+- **v13.5.68** — `$...$` 只把美元符號裡面當數學；`\sqrt{...}` 與 `√{...}` 畫根號橫線。多字母單字（Legacy、cm、sin）保持正體，只有單字母斜體。含根號的 SVG 每個字鎖定 `x`，橫線跟被開方項同一座標。沒有 `$`／`_`／`^`／`√`／`\` 的文字位置不變
 - **v13.5.67** — 數學文字先畫完全部白邊再畫黑字；`√y`、`√65`、`√(...)` 在根號後畫橫線。多於一個字的 `axisLabelY` 在 y 箭尖左側 10px、下方 6px。單字 `y` 與不含 `√`／`_`／`^` 的文字位置不變
 - **v13.5.66** — 不框選的 Copy PNG 用緊密 viewBox（長盒鬚軸名不再把邊界放大成空白圖）。`addTangent` 的 aId/bId 省略 `showDot` 時不畫黑點；`showDot:true` 或 `marker:"x"`/`"foot"` 仍畫。多於一個字的 `axisLabelY`（如 `√y`）右對齊在 y 箭尖左側，與左翼至少距 5px。單字 `y` 位置不變
 - **v13.5.65** — `pathFill` 反向內弧沿有號劣弧取樣（圓心留在原側、0° 中點不翻到弦外）。`addBarChart` 的 `yTicks:[]` 保持空白，不補預設刻度。座標圖 y 刻度（預設整數、明確 `yTicks`、`yTickLabel`）右對齊在 `ox−8`，白底光暈，不壓軸
