@@ -38,8 +38,8 @@ function sliceBetween(src, start, end) {
   return src.slice(i, j);
 }
 
-test("APP_VERSION is 13.5.77", () => {
-  assert.equal(APP_VERSION, "13.5.77");
+test("APP_VERSION is 13.5.78", () => {
+  assert.equal(APP_VERSION, "13.5.78");
 });
 
 test("library is 184 diagrams, 2012–2020, with the 35 new ids", () => {
@@ -157,17 +157,17 @@ test("paste→PNG button, menu item, shortcut, and clipboard promise", () => {
   assert.ok(fileGroup.indexOf("btnPasteAndCopyPng") > fileGroup.indexOf('id="jsonMenu"'));
   assert.ok(fileGroup.indexOf("btnPasteAndCopyPng") < fileGroup.indexOf('id="btnExportMenu"'));
   assert.match(html, /id="pasteJsonApply"/);
-  assert.match(app, /btn_paste_png: "⚡ 貼上→PNG"/);
-  assert.match(app, /btn_paste_png: "⚡ Paste→PNG"/);
+  assert.match(app, /btn_paste_png: "貼→PNG"/);
+  assert.match(app, /btn_paste_png: "→PNG"/);
   assert.match(app, /tip_paste_png: "從剪貼簿貼上 JSON\/ops 並立即複製白底 PNG \(Ctrl\+Shift\+V\)"/);
   assert.match(app, /tip_paste_png: "Paste JSON\/ops from clipboard and copy white-bg PNG \(Ctrl\+Shift\+V\)"/);
-  assert.match(app, /btn_paste_json_png: "⚡ 貼上 JSON 並複製白底 PNG"/);
-  assert.match(app, /btn_paste_json_png: "⚡ Paste JSON & Copy PNG"/);
+  assert.match(app, /btn_paste_json_png: "貼上並複製 PNG \(Ctrl\+Shift\+V\)"/);
+  assert.match(app, /btn_paste_json_png: "Paste & Copy PNG \(Ctrl\+Shift\+V\)"/);
   assert.match(app, /paste_png_ok: "✓ 已貼上 JSON 並複製 PNG！"/);
   assert.match(app, /paste_png_ok: "✓ Pasted JSON & Copied PNG!"/);
   assert.match(app, /paste_png_retry: "✓ 已貼上（再點一下複製 PNG）"/);
-  assert.match(app, /paste_json_apply_png: "套用並複製 PNG"/);
-  assert.match(app, /paste_json_apply_png: "Apply & Copy PNG"/);
+  assert.match(app, /paste_json_apply_png: "套用→PNG"/);
+  assert.match(app, /paste_json_apply_png: "Apply→PNG"/);
   assert.match(app, /1800/);
 
   const keys = sliceBetween(app, 'e.key.toLowerCase() === "c"', 'e.key === "/"');

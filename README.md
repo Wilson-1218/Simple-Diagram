@@ -76,13 +76,14 @@ Toggle **中｜EN** and **day／night** canvas under the left-rail brand (export
 
 ---
 
-## 目前版本 / Current version（v13.5.77 · 穩定）
+## 目前版本 / Current version（v13.5.78 · 穩定）
 
 靜態編輯器；左欄 **繪畫／構建／記號**（EN Draw／Construct／Marks）＋頂部選單／情境浮層。預設：網格開、三角格、縮放 **2×**。桌面瀏覽器（建議 Chrome／Edge）；**不支援手機**。
 
 **Stable snapshot** — left rail Draw／Construct／Marks; layers／length／pointer UX as below. Prefer desktop Chrome／Edge.
 
 ### 更新說明（精簡）
+- **v13.5.78** — 頂欄收成單行膠囊：圖表 ▾、題庫 ▾、圖層 ▾、近期 ▾、複製、↩、↪、刪、清、JSON ▾、貼→PNG、匯出 ▾（英文 Chart／Tpl／Layer／Hist、Dup／Del／Clr、→PNG、Out ▾）。按鈕高 26px、內距 3px 7px、間距 3px。去掉 📊、⚡、📚、⭐；方位角圖示改為 N↑。貼上視窗確認鍵為 套用→PNG。ops、座標與匯出不變
 - **v13.5.77** — 連續 `insertTemplate` 或 [+ 追加] 時，只有會撞上的內部 id 改成 `oldId__tN`（可選 `idPrefix` 則為 `prefix_oldId`），畫面上的字母不變。沒有衝突的單次插入，id 與座標與 v13.5.76 相同。焦點不在輸入框時 Ctrl+V／Cmd+V 貼上合法 ops 會直接載入並複製白底 PNG；⚡ 貼上→PNG 因 `readText()` 被拒而打開的視窗，在文字框貼上合法 JSON 會立刻套用並關閉
 - **v13.5.76** — DSE 題庫加入 2019–2020 共 35 題（合計 184 題；年份篩選 All、2020–2012）。頂欄 ⚡ 貼上→PNG（Ctrl+Shift+V）從剪貼簿讀 JSON/ops、載入畫布，並把白底 PNG 寫回剪貼簿。沒有 setView 時自動縮放置中。ai.html 標題仍是 v13.5.73，§11 題庫範圍改為 2012–2020（184 題）
 - **v13.5.75** — 2014 P2 Q41 的 × 改畫在內心 I 上，並刪除偏移的假點 Ix；切線 RS 改由切線與 PQ 的交點作出。匯出線段 stroke-width 不再乘 opts.scale：跨度 ≥ 320 時為 1.500（scale 1、2、4 相同），較小圖為 1.5 × max(0.48, 跨度／320)。虛線 dasharray 同樣不乘 scale。ai.html 的 ops 契約不變
@@ -150,7 +151,7 @@ Toggle **中｜EN** and **day／night** canvas under the left-rail brand (export
 | **浮層：長度** | 字級、隨線｜水平；樣式 1 文字／2 尺寸／3 弧括（平行弧＋實｜虛｜點）／4 端點弧 |
 | **浮層：填色** | 填色工具：模式（多邊形／扇形／弓形）＋色票 |
 | **浮層：圖形／圓件／對齊** | 圖形＝平面＋立體投影圖示；對齊於選取≥2 時 |
-| **頂 overlay** | **模板 ▾**、**圖層 ▾**（網格開關＋類型；座標／記號顯示＋鎖定）／最近、複製／復原、**Json ▾**、「匯出 ▾」、`?`（快捷鍵，**無**長版更新列表） |
+| **頂 overlay** | **題庫 ▾**、**圖層 ▾**（網格開關＋類型；座標／記號顯示＋鎖定）／近期、複製／↩／↪／刪／清、**JSON ▾**、貼→PNG、「匯出 ▾」、`?`（快捷鍵，**無**長版更新列表） |
 
 畫布：右鍵＝選取⇄上一工具；中鍵／空白鍵平移；選取時 `+`／`=` 亦可回上一工具。快捷鍵預設可於 `?` 改：V／P／L／H／C／E／A／I／B／T／M／R；Ctrl+Z／Y、Ctrl+D。
 
@@ -176,7 +177,7 @@ Toggle **中｜EN** and **day／night** canvas under the left-rail brand (export
 
 ## AI / Automation（JSON + ops）
 
-**路徑（Pages）**：開啟 [`ai.html`](https://wilson-1218.github.io/Simple-Diagram/ai.html)（或本機 `ai.html`）→ 在 Chrome **分享分頁給 Gemini** → AI 產出 ops／圖檔 JSON → App **Json ▾ → 貼上 JSON**。頁內**沒有**原生聊天；只作說明與 schema。
+**路徑（Pages）**：開啟 [`ai.html`](https://wilson-1218.github.io/Simple-Diagram/ai.html)（或本機 `ai.html`）→ 在 Chrome **分享分頁給 Gemini** → AI 產出 ops／圖檔 JSON → App **JSON ▾ → 貼上 JSON**。頁內**沒有**原生聊天；只作說明與 schema。
 
 **Path**: [`ai.html`](https://wilson-1218.github.io/Simple-Diagram/ai.html) → share tab with Gemini → paste JSON in the app. No in-page chat.
 

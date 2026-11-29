@@ -957,14 +957,15 @@ body.is-rail-resizing * {
 
 #btnPasteAndCopyPng {
   font-weight: 700;
-  background: #e7f6ec;
-  border-color: #1f8a4c;
-  color: #0f5c30;
+  background: #f0fdf4;
+  border-color: #99f6e4;
+  color: #0f766e;
 }
 
 #btnPasteAndCopyPng:hover {
-  background: #d7f0e0;
-  border-color: #157a3e;
+  background: #dcfce7;
+  border-color: #5eead4;
+  color: #0f766e;
 }
 
 #btnPasteAndCopyPng.paste-png-retry {
@@ -978,6 +979,49 @@ body.is-rail-resizing * {
   color: #fff;
   border-color: #157a3e;
   font-weight: 700;
+}
+
+/* Top floating toolbar — compact single-line pill bar (v13.5.78).
+   min-height matches height so .menu-btn's calc(28px * --tb) does not stretch the bar.
+   Menu-panel buttons keep auto height so DSE rows and template actions are not clipped. */
+.top-toolbar,
+#topToolbar {
+  gap: 3px;
+  padding: 4px 6px;
+  border-radius: 10px;
+}
+
+.top-toolbar button,
+.top-toolbar .toolbar-btn {
+  padding: 3px 7px;
+  font-size: 12px;
+  line-height: 1.2;
+  height: 26px;
+  min-height: 26px;
+  border-radius: 6px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.top-toolbar .menu-panel button {
+  height: auto;
+  min-height: 0;
+  white-space: normal;
+}
+
+.top-toolbar .tool-group {
+  gap: 3px;
+  padding: 0;
+  border-right: none;
+}
+
+.top-toolbar .toolbar-sep {
+  width: 1px;
+  height: 16px;
+  background: #e2e8f0;
+  margin: 0 2px;
+  flex: 0 0 auto;
+  align-self: center;
 }
 
 .mark-opts {
