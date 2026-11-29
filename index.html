@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261129-release-v13.5.75" />
-  <title>Simple Diagram · v13.5.75</title>
-  <link rel="stylesheet" href="styles.css?v=20261129-release-v13.5.75" />
+  <meta name="simple-diagram-build" content="20261129-release-v13.5.76" />
+  <title>Simple Diagram · v13.5.76</title>
+  <link rel="stylesheet" href="styles.css?v=20261129-release-v13.5.76" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -21,7 +21,7 @@
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.5.75</span>
+            <span class="brand-sub">v13.5.76</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -171,6 +171,8 @@
                     <input id="dseSearch" class="dse-search" type="search" autocomplete="off" placeholder="18 p2 41、圓、切線、box" data-i18n-aria="dse_search_aria" aria-label="搜尋 DSE 題庫" />
                     <div class="dse-pills" id="dseYearPills">
                       <button type="button" class="dse-pill active" data-dse-year="ALL">All</button>
+                      <button type="button" class="dse-pill" data-dse-year="2020">2020</button>
+                      <button type="button" class="dse-pill" data-dse-year="2019">2019</button>
                       <button type="button" class="dse-pill" data-dse-year="2018">2018</button>
                       <button type="button" class="dse-pill" data-dse-year="2017">2017</button>
                       <button type="button" class="dse-pill" data-dse-year="2016">2016</button>
@@ -253,12 +255,14 @@
               <div class="menu-wrap">
                 <button type="button" id="btnJsonMenu" class="menu-btn" title="貼上／儲存／開啟 JSON" data-i18n-title="tip_json_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_json_menu">Json ▾</button>
                 <div class="menu-panel" id="jsonMenu" hidden>
+                  <button type="button" id="btnPasteJsonCopyPng" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_json_png">⚡ 貼上 JSON 並複製白底 PNG</button>
                   <button type="button" id="btnPasteJson" title="貼上 AI／ops JSON" data-i18n-title="tip_paste_json" data-i18n="btn_paste_json">貼上 JSON</button>
                   <button type="button" id="btnCopyJson" title="複製目前 JSON" data-i18n-title="tip_copy_json" data-i18n="btn_copy_json">複製目前 JSON</button>
                   <button type="button" id="btnSave" title="儲存 JSON" data-i18n-title="tip_save" data-i18n="btn_save">儲存</button>
                   <button type="button" id="btnLoad" title="開啟 JSON" data-i18n-title="tip_load" data-i18n="btn_load">開啟</button>
                 </div>
               </div>
+              <button type="button" id="btnPasteAndCopyPng" class="paste-png-btn" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_png">⚡ 貼上→PNG</button>
               <div class="menu-wrap">
                 <button type="button" id="btnExportMenu" class="menu-btn" title="匯出選項" data-i18n-title="tip_export_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_export_menu">匯出 ▾</button>
                 <div class="menu-panel" id="exportMenu" hidden>
@@ -846,12 +850,12 @@ square:4</textarea>
         <span data-i18n="paste_json_merge">追加至現有圖形</span>
       </label>
       <div class="dialog-actions">
-        <button type="submit" value="ok" data-i18n="paste_json_apply">套用</button>
+        <button type="submit" id="pasteJsonApply" value="ok" data-i18n="paste_json_apply">套用</button>
         <button type="button" id="pasteJsonCancel" value="cancel" data-i18n="tpl_dialog_cancel">取消</button>
       </div>
     </form>
   </dialog>
 
-  <script src="app.js?v=20261129-release-v13.5.75"></script>
+  <script src="app.js?v=20261129-release-v13.5.76"></script>
 </body>
 </html>

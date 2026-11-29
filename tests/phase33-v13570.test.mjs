@@ -15,14 +15,18 @@ import {
 } from "../src/diagram/index.mjs";
 import { parseDseSource } from "../scripts/build-dse-templates.mjs";
 
-test("APP_VERSION is 13.5.75", () => {
-  assert.equal(APP_VERSION, "13.5.75");
+test("APP_VERSION is 13.5.76", () => {
+  assert.equal(APP_VERSION, "13.5.76");
 });
 
 test("DSE library counts and packet ids", () => {
-  assert.equal(DSE_TEMPLATES.length, 149);
+  assert.equal(DSE_TEMPLATES.length, 184);
   const count = (year, paper) =>
     DSE_TEMPLATES.filter((t) => t.year === year && t.paper === paper).length;
+  assert.equal(count(2020, "P1"), 4);
+  assert.equal(count(2020, "P2"), 14);
+  assert.equal(count(2019, "P1"), 5);
+  assert.equal(count(2019, "P2"), 12);
   assert.equal(count(2018, "P1"), 5);
   assert.equal(count(2018, "P2"), 17);
   assert.equal(count(2017, "P1"), 4);
@@ -58,8 +62,8 @@ test("normalizeDseId and findDseTemplate ignore case, dse prefix, and underscore
 });
 
 test("searchDseTemplates measured hits", () => {
-  assert.equal(searchDseTemplates({}).length, 149);
-  assert.equal(searchDseTemplates({ query: "   " }).length, 149);
+  assert.equal(searchDseTemplates({}).length, 184);
+  assert.equal(searchDseTemplates({ query: "   " }).length, 184);
   assert.deepEqual(
     searchDseTemplates({ query: "18 p2 41" }).map((t) => t.id),
     ["2018-P2-Q41"]
@@ -70,20 +74,20 @@ test("searchDseTemplates measured hits", () => {
   );
   assert.deepEqual(
     searchDseTemplates({ query: "q33" }).map((t) => t.id),
-    ["2018-P2-Q33", "2017-P2-Q33"]
+    ["2020-P2-Q33", "2018-P2-Q33", "2017-P2-Q33"]
   );
   const hits = {
-    圓: 26,
-    切線: 6,
-    扇形: 3,
+    圓: 33,
+    切線: 9,
+    扇形: 4,
     盒鬚圖: 7,
-    幹葉圖: 8,
-    棒形圖: 5,
-    點陣: 5,
+    幹葉圖: 10,
+    棒形圖: 6,
+    點陣: 7,
     立體: 3,
     可行區域: 4,
     log: 7,
-    circle: 26,
+    circle: 33,
     box: 8,
     prism: 1,
   };
