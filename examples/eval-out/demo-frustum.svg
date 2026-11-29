@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="532" height="461" viewBox="0 0 531.20 460.80">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<line x1="65.60" y1="402.40" x2="465.60" y2="402.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" data-id="s_0017" />
-<line x1="465.60" y1="402.40" x2="385.60" y2="242.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" data-id="s_0018" />
-<line x1="385.60" y1="242.40" x2="145.60" y2="242.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" stroke-dasharray="20.74 15.55" data-id="s_0019" />
-<line x1="145.60" y1="242.40" x2="65.60" y2="402.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" data-id="s_0020" />
-<line x1="145.60" y1="162.40" x2="385.60" y2="162.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" data-id="s_0021" />
-<line x1="385.60" y1="162.40" x2="345.60" y2="82.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" data-id="s_0022" />
-<line x1="345.60" y1="82.40" x2="185.60" y2="82.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" stroke-dasharray="20.74 15.55" data-id="s_0023" />
-<line x1="185.60" y1="82.40" x2="145.60" y2="162.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" data-id="s_0024" />
-<line x1="65.60" y1="402.40" x2="145.60" y2="162.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" data-id="s_0025" />
-<line x1="465.60" y1="402.40" x2="385.60" y2="162.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" data-id="s_0026" />
-<line x1="385.60" y1="242.40" x2="345.60" y2="82.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" data-id="s_0027" />
-<line x1="145.60" y1="242.40" x2="185.60" y2="82.40" stroke="#111" stroke-width="4.61" stroke-linecap="round" stroke-dasharray="20.74 15.55" data-id="s_0028" />
+<line x1="65.60" y1="402.40" x2="465.60" y2="402.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" data-id="s_0017" />
+<line x1="465.60" y1="402.40" x2="385.60" y2="242.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" data-id="s_0018" />
+<line x1="385.60" y1="242.40" x2="145.60" y2="242.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" stroke-dasharray="15.03 11.28" data-id="s_0019" />
+<line x1="145.60" y1="242.40" x2="65.60" y2="402.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" data-id="s_0020" />
+<line x1="145.60" y1="162.40" x2="385.60" y2="162.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" data-id="s_0021" />
+<line x1="385.60" y1="162.40" x2="345.60" y2="82.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" data-id="s_0022" />
+<line x1="345.60" y1="82.40" x2="185.60" y2="82.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" stroke-dasharray="15.03 11.28" data-id="s_0023" />
+<line x1="185.60" y1="82.40" x2="145.60" y2="162.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" data-id="s_0024" />
+<line x1="65.60" y1="402.40" x2="145.60" y2="162.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" data-id="s_0025" />
+<line x1="465.60" y1="402.40" x2="385.60" y2="162.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" data-id="s_0026" />
+<line x1="385.60" y1="242.40" x2="345.60" y2="82.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" data-id="s_0027" />
+<line x1="145.60" y1="242.40" x2="185.60" y2="82.40" stroke="#111" stroke-width="3.34" stroke-linecap="round" stroke-dasharray="15.03 11.28" data-id="s_0028" />
 <text x="33.60" y="422.40" font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="32.51" data-id="lab_0002" fill="#111" stroke="#ffffff" stroke-width="9.10" stroke-linejoin="round" paint-order="stroke fill" text-anchor="middle" dominant-baseline="middle">A</text>
 <text x="497.60" y="422.40" font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="32.51" data-id="lab_0004" fill="#111" stroke="#ffffff" stroke-width="9.10" stroke-linejoin="round" paint-order="stroke fill" text-anchor="middle" dominant-baseline="middle">B</text>
 <text x="413.60" y="230.40" font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="32.51" data-id="lab_0006" fill="#111" stroke="#ffffff" stroke-width="9.10" stroke-linejoin="round" paint-order="stroke fill" text-anchor="middle" dominant-baseline="middle">C</text>
