@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261129-release-v13.5.77" />
-  <title>Simple Diagram · v13.5.77</title>
-  <link rel="stylesheet" href="styles.css?v=20261129-release-v13.5.77" />
+  <meta name="simple-diagram-build" content="20261130-release-v13.5.78" />
+  <title>Simple Diagram · v13.5.78</title>
+  <link rel="stylesheet" href="styles.css?v=20261130-release-v13.5.78" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -21,7 +21,7 @@
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.5.77</span>
+            <span class="brand-sub">v13.5.78</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -113,7 +113,7 @@
             <span class="icon">△</span><span class="label" data-i18n="tool_center">心</span>
           </button>
           <button type="button" class="tool" data-tool="bearing" title="方位角：先點站點，再點方向；Enter 或雙擊只畫北箭" data-i18n-title="tip_tool_bearing">
-            <span class="icon">🧭</span><span class="label" data-i18n="tool_bearing">北</span>
+            <span class="icon">N↑</span><span class="label" data-i18n="tool_bearing">北</span>
           </button>
         </div>
 
@@ -155,17 +155,17 @@
 
         <!-- Overlay chrome: does not reserve layout height -->
         <header class="chrome-overlay toolbar" role="toolbar" aria-label="屬性與檔案" data-i18n-aria="aria_toolbar_props">
-          <div class="chrome-cluster chrome-actions">
+          <div class="chrome-cluster chrome-actions top-toolbar" id="topToolbar">
             <div class="tool-group" data-group="charts">
-              <button type="button" id="btnChartsMenu" class="menu-btn" title="圓餅、盒鬚、棒形圖" data-i18n-title="tip_charts" data-i18n="btn_charts">📊 圖表 ▾</button>
+              <button type="button" id="btnChartsMenu" class="menu-btn" title="圓餅、盒鬚、棒形圖" data-i18n-title="tip_charts" data-i18n="btn_charts">圖表 ▾</button>
             </div>
             <div class="tool-group" data-group="templates">
               <div class="menu-wrap">
-                <button type="button" id="btnTemplateMenu" class="menu-btn" title="DSE 題庫／我的模板" data-i18n-title="tip_templates" aria-haspopup="true" aria-expanded="false">模板 ▾</button>
+                <button type="button" id="btnTemplateMenu" class="menu-btn" title="題庫與模板" data-i18n-title="tip_templates" aria-haspopup="true" aria-expanded="false">題庫 ▾</button>
                 <div class="menu-panel menu-panel-dse" id="templateMenu" hidden>
                   <div class="dse-tabs" role="tablist">
-                    <button type="button" id="dseTabLibrary" class="dse-tab active" role="tab" aria-selected="true" data-i18n="dse_tab_library">📚 DSE 題庫</button>
-                    <button type="button" id="dseTabSaved" class="dse-tab" role="tab" aria-selected="false" data-i18n="dse_tab_saved">⭐ 我的模板</button>
+                    <button type="button" id="dseTabLibrary" class="dse-tab active" role="tab" aria-selected="true" data-i18n="dse_tab_library">DSE 題庫</button>
+                    <button type="button" id="dseTabSaved" class="dse-tab" role="tab" aria-selected="false" data-i18n="dse_tab_saved">自存模板</button>
                   </div>
                   <div id="dseLibraryPane">
                     <input id="dseSearch" class="dse-search" type="search" autocomplete="off" placeholder="18 p2 41、圓、切線、box" data-i18n-aria="dse_search_aria" aria-label="搜尋 DSE 題庫" />
@@ -232,7 +232,7 @@
                 </div>
               </div>
               <div class="menu-wrap">
-                <button type="button" id="btnRecentMenu" class="menu-btn" title="最近開啟的專案" data-i18n-title="tip_recent" aria-haspopup="true" aria-expanded="false">最近 ▾</button>
+                <button type="button" id="btnRecentMenu" class="menu-btn" title="近期紀錄" data-i18n-title="tip_recent" aria-haspopup="true" aria-expanded="false">近期 ▾</button>
                 <div class="menu-panel menu-panel-wide" id="recentMenu" hidden>
                   <div class="menu-section-title">最近開啟</div>
                   <div id="recentList" class="custom-tpl-list"></div>
@@ -243,28 +243,30 @@
               </div>
             </div>
 
+            <span class="toolbar-sep" aria-hidden="true"></span>
             <div class="tool-group" data-group="edit">
               <button type="button" id="btnCopy" title="複製選取 (Ctrl+D)" data-i18n-title="tip_copy">複製</button>
               <button type="button" id="btnUndo" title="復原 (Ctrl+Z)" data-i18n-title="tip_undo">↩</button>
               <button type="button" id="btnRedo" title="重做 (Ctrl+Y)" data-i18n-title="tip_redo">↪</button>
-              <button type="button" id="btnDelete" title="刪除 (Delete)" data-i18n-title="tip_delete">刪除</button>
-              <button type="button" id="btnClearAll" title="清除整個圖形" data-i18n-title="tip_clear">清除</button>
+              <button type="button" id="btnDelete" title="刪除選取 (Del)" data-i18n-title="tip_delete">刪</button>
+              <button type="button" id="btnClearAll" title="清空畫布" data-i18n-title="tip_clear">清</button>
             </div>
+            <span class="toolbar-sep" aria-hidden="true"></span>
 
             <div class="tool-group" data-group="file">
               <div class="menu-wrap">
-                <button type="button" id="btnJsonMenu" class="menu-btn" title="貼上／儲存／開啟 JSON" data-i18n-title="tip_json_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_json_menu">Json ▾</button>
+                <button type="button" id="btnJsonMenu" class="menu-btn" title="貼上／儲存／開啟 JSON" data-i18n-title="tip_json_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_json_menu">JSON ▾</button>
                 <div class="menu-panel" id="jsonMenu" hidden>
-                  <button type="button" id="btnPasteJsonCopyPng" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_json_png">⚡ 貼上 JSON 並複製白底 PNG</button>
+                  <button type="button" id="btnPasteJsonCopyPng" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_json_png">貼上並複製 PNG (Ctrl+Shift+V)</button>
                   <button type="button" id="btnPasteJson" title="貼上 AI／ops JSON" data-i18n-title="tip_paste_json" data-i18n="btn_paste_json">貼上 JSON</button>
                   <button type="button" id="btnCopyJson" title="複製目前 JSON" data-i18n-title="tip_copy_json" data-i18n="btn_copy_json">複製目前 JSON</button>
                   <button type="button" id="btnSave" title="儲存 JSON" data-i18n-title="tip_save" data-i18n="btn_save">儲存</button>
                   <button type="button" id="btnLoad" title="開啟 JSON" data-i18n-title="tip_load" data-i18n="btn_load">開啟</button>
                 </div>
               </div>
-              <button type="button" id="btnPasteAndCopyPng" class="paste-png-btn" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_png">⚡ 貼上→PNG</button>
+              <button type="button" id="btnPasteAndCopyPng" class="paste-png-btn" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_png">貼→PNG</button>
               <div class="menu-wrap">
-                <button type="button" id="btnExportMenu" class="menu-btn" title="匯出選項" data-i18n-title="tip_export_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_export_menu">匯出 ▾</button>
+                <button type="button" id="btnExportMenu" class="menu-btn" title="匯出 PNG／SVG" data-i18n-title="tip_export_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_export_menu">匯出 ▾</button>
                 <div class="menu-panel" id="exportMenu" hidden>
                   <button type="button" id="btnExportCrop" title="自選範圍匯出：拖曳框選裁切範圍" data-i18n-title="tip_export_crop" data-tool="exportCrop" data-i18n="btn_export_crop">框選匯出</button>
                   <button type="button" id="btnClearExportCrop" title="清除自選匯出範圍" data-i18n-title="tip_clear_crop" hidden data-i18n="btn_clear_crop">清除裁切</button>
@@ -856,6 +858,6 @@ square:4</textarea>
     </form>
   </dialog>
 
-  <script src="app.js?v=20261129-release-v13.5.77"></script>
+  <script src="app.js?v=20261130-release-v13.5.78"></script>
 </body>
 </html>
