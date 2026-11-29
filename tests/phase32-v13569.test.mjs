@@ -15,8 +15,8 @@ import {
   parseMathRuns,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.72", () => {
-  assert.equal(APP_VERSION, "13.5.72");
+test("APP_VERSION is 13.5.73", () => {
+  assert.equal(APP_VERSION, "13.5.73");
 });
 
 function num(attrs, name) {
