@@ -17,8 +17,8 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("APP_VERSION is 13.5.72", () => {
-  assert.equal(APP_VERSION, "13.5.72");
+test("APP_VERSION is 13.5.73", () => {
+  assert.equal(APP_VERSION, "13.5.73");
 });
 
 test("DSE row label is year, paper, and question number only", () => {
@@ -91,7 +91,7 @@ test("MIT corner link points at ai.html", () => {
 test("shortcut help does not list a version changelog", () => {
   const html = readFileSync(resolve(root, "index.html"), "utf8");
   const help = sliceBetween(html, 'id="shortcutsDialog"', "</dialog>");
-  assert.equal(help.includes("v13.5.72"), false);
+  assert.equal(help.includes("v13.5.73"), false);
   assert.equal(help.includes("whats_new"), false);
   assert.equal(help.includes("更新說明"), false);
 });

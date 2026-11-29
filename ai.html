@@ -1,719 +1,203 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Simple Diagram · AI JSON guide (full ops)</title>
-  <meta name="description" content="Complete ops JSON guide for Simple Diagram — coordinate plots, construction, fills, shapes, macros. Paste into the app. Pages-only." />
-  <style>
-    :root {
-      --ink: #1a1a1a; --muted: #555; --line: #ddd; --code: #f0eeea;
-      --accent: #0b5f6b; --tip: #e8f2f3;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font: 15px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-      color: var(--ink);
-      background: linear-gradient(165deg, #f7f3ec 0%, #eef2f4 55%, #faf9f7 100%);
-      min-height: 100vh;
-    }
-    main { max-width: 48rem; margin: 0 auto; padding: 1.75rem 1.15rem 3rem; }
-    h1 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 0.3rem; }
-    h2 {
-      font-size: 1.02rem; margin: 1.35rem 0 0.45rem;
-      border-top: 1px solid var(--line); padding-top: 0.85rem;
-    }
-    h3 { font-size: 0.95rem; margin: 0.85rem 0 0.35rem; }
-    .lede { color: var(--muted); margin: 0 0 0.85rem; font-size: 0.95rem; }
-    .share-tip {
-      margin: 0 0 1rem; padding: 0.75rem 0.9rem; background: var(--tip);
-      border: 1px solid #b7d4d8; border-radius: 6px; font-size: 0.92rem;
-    }
-    .share-tip p { margin: 0 0 0.4rem; }
-    .share-tip p:last-child { margin: 0; }
-    p, li { margin: 0 0 0.45rem; }
-    ul, ol { padding-left: 1.15em; margin: 0 0 0.65rem; }
-    code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace; font-size: 0.78rem; }
-    code { background: var(--code); padding: 0.08em 0.3em; border-radius: 3px; }
-    pre {
-      background: var(--code); border: 1px solid var(--line); border-radius: 6px;
-      padding: 0.65rem 0.8rem; overflow-x: auto; margin: 0.35rem 0 0.75rem;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 0.3rem 0 0.75rem; }
-    th, td { border: 1px solid var(--line); padding: 0.3rem 0.45rem; text-align: left; vertical-align: top; }
-    th { background: var(--code); font-weight: 600; }
-    a { color: var(--accent); }
-    .links { display: flex; flex-wrap: wrap; gap: 0.65rem 1.1rem; margin: 0.85rem 0 0.45rem; }
-    .links a { font-weight: 600; }
-    .note { font-size: 0.86rem; color: var(--muted); }
-    .en { font-size: 0.88rem; color: var(--muted); }
-    .toc { font-size: 0.88rem; columns: 2; gap: 1.5rem; margin: 0.5rem 0 1rem; }
-    .toc li { break-inside: avoid; }
-    .warn { font-size: 0.86rem; color: #6a3a1a; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simple Diagram · AI JSON Guide (v13.5.73)</title>
+<style>
+:root{--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--code:#f5f5f4;--accent:#0f766e}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#fafaf9;font:15px/1.5 ui-sans-serif,system-ui,"PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:1.4rem 1.05rem 2.6rem}
+h1{font-size:1.35rem;letter-spacing:-.02em;margin:0 0 .3rem}
+h2{font-size:1.02rem;margin:1.15rem 0 .35rem;padding-top:.65rem;border-top:1px solid var(--line)}
+h3{font-size:.95rem;margin:.75rem 0 .25rem}
+p,li{margin:0 0 .35rem}
+.lede{color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin:.7rem 0 0}
+.links a{color:var(--accent);font-weight:650}
+a{color:var(--accent)}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:.78rem}
+code{background:var(--code);padding:.04em .25em;border-radius:3px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:.55rem .7rem;overflow:auto}
+ul{margin:0 0 .5rem;padding-left:1.1em}
+</style>
 </head>
 <body>
-  <main>
-    <h1>Simple Diagram · AI JSON（完整 ops）</h1>
-    <p class="lede">給 Gemini／其他 AI：只需讀本頁，輸出 ops JSON（或完整圖檔），使用者在 App「貼上 JSON」。<br />
-      <span class="en">Pages-only guide: read this → output JSON → user pastes. Covers all JSON-reachable ops.</span>
-    </p>
-    <p class="note"><strong>v13.5.66</strong>：不框選時 Copy PNG 用 <code>documentToSvg</code> 的緊密 viewBox，長盒鬚軸名不再把邊界放大成空白圖。<code>addTangent</code> 的 <code>aId</code>/<code>bId</code> 省略 <code>showDot</code> 時不畫黑點；<code>showDot:true</code> 或 <code>marker:"x"</code>/<code>"foot"</code> 仍畫。多於一個字的 <code>axisLabelY</code>（如 <code>√y</code>）右對齊在 y 箭尖左側，與左翼至少距 5px。單字 <code>y</code> 的位置不變。<br />
-      <span class="en">Uncropped Copy PNG uses the tight viewBox. Tangent ends omit the dot unless showDot or marker x/foot. Multi-character axisLabelY sits left of the y arrow; a one-character y does not move.</span></p>
-    <p class="note"><strong>v13.5.67</strong>：含 <code>√</code>、<code>_</code>、<code>^</code> 的文字先畫完全部白邊，再畫黑字，避免後一字的白邊吃掉前一字。<code>√y</code>、<code>√65</code>、<code>√(...)</code> 在根號後畫橫線。多於一個字的 <code>axisLabelY</code> 右緣在箭尖左側 10px、下方 6px。單字 <code>y</code> 與不含這些符號的文字位置不變。<br />
-      <span class="en">Math runs paint every white halo before any black fill, and √ grows a bar over the radicand. Multi-character axisLabelY is 10px left of the arrow tip and 6px below it. A one-character y does not move.</span></p>
-    <p class="note"><strong>v13.5.70</strong>：桌面 Templates ▾ 內建 2012–2018 DSE 題庫（149 題）。可搜尋 <code>18 p2 41</code>、<code>2017 p1 q19</code>、<code>q33</code> 或課題字（圓、切線、盒鬚圖、log、box）。點一列會清空畫布、載入該題並自動置中；<code>+ 追加</code> 則疊到現有圖上。<code>insertTemplate</code>／<code>addTemplate</code> 接受題號（<code>2018-P2-Q41</code>、<code>dse-2018-p2-q41</code>、<code>2017_P1_Q19</code>），<code>dx</code>/<code>dy</code> 平移世界座標、文字與圖表原點。省略 <code>dx</code>/<code>dy</code> 時座標與 v13.5.69 直接套用該 ops 相同。<code>addAngleArc</code> 的 <code>text</code> 與 <code>addBoxWhisker</code> 的 <code>ticks[].label</code> 若含 <code>$</code>、<code>_</code>、<code>^</code>、<code>√</code>、<code>\</code> 走同一套數學文字（<code>$\theta$</code> 印成 θ，不再印出 <code>$</code>）。沒有這些符號的文字位置不變。<br />
-      <span class="en">Desktop Templates ▾ includes the 2012–2018 DSE library (149 figures). Search <code>18 p2 41</code> or a topic word. A row replaces the canvas and auto-fits; + Append keeps the current figure. insertTemplate accepts a question id, and dx/dy translate world points, text, and chart origins. Angle-arc text and box-whisker tick labels use the math renderer when they contain $, _, ^, √, or \. Plain labels stay put.</span></p>
-    <p class="note"><strong>v13.5.69</strong>：有被開方項的根號改成一筆 5 點向量（勾與頂線同一條路徑），不再印字型 <code>√</code>。被開方項含上標（<code>\sqrt{x^2+1}</code>、<code>√(x^2+1)</code>）時頂線抬到 <code>baseCy − fs×0.78</code>，否則是 <code>baseCy − fs×0.54</code>。瀏覽器裡每個 run 的寬度用 <code>measureText</code>。沒有根號、上下標或 <code>\</code> 的文字位置不變。<br />
-      <span class="en">A radical with a radicand is one 5-point path, not a font √. A superscript lifts yTop to baseCy − fs×0.78. Browsers measure run width with measureText. Text without a radical, script, or backslash stays put.</span></p>
-    <p class="note"><strong>v13.5.68</strong>：<code>$...$</code> 只把裡面當數學，外面的英文（如 Extended、Vinculum）保持正體。<code>\sqrt{...}</code>、<code>√{...}</code> 去掉花括號再畫橫線；沒有 <code>$</code> 但含 <code>_</code>、<code>^</code>、<code>√</code>、<code>\</code> 仍會解析。只有單一字元 <code>x</code> 斜體，<code>cm</code>、<code>sin</code>、<code>log</code> 正體。含根號時每個 <code>&lt;tspan x&gt;</code> 與橫線用同一組座標。<br />
-      <span class="en">$...$ is inline math and the words outside stay upright. \sqrt{...} and √{...} drop the braces. Only a single letter is italic. A radical locks each tspan x to the vinculum.</span></p>
+<main>
+<h1>Simple Diagram · AI JSON Guide (v13.5.73)</h1>
+<p class="lede">給 Gemini／Claude／GPT：讀本頁 → 輸出 ops JSON 陣列 [{ "op": "...", ... }] → 使用者在 App 按「貼上 JSON」。</p>
+<p class="links">
+<a href="./">← Open app</a>
+<a href="./#paste-json">Paste JSON</a>
+<a href="https://github.com/Wilson-1218/Simple-Diagram/blob/main/docs/paper-handoff.md">試卷 handoff</a>
+<a href="https://github.com/Wilson-1218/Simple-Diagram/blob/main/docs/solver-handoff.md">解題 handoff</a>
+</p>
 
-    <div class="share-tip">
-      <p><strong>ZH</strong>：請在 Chrome 把<strong>本頁分享給 Gemini</strong>（分享分頁，或對話裡用 @ 加入此頁），讓它學會 ops／JSON，再產出 JSON；回到 App 按「貼上 JSON」。</p>
-      <p class="en"><strong>EN</strong>: In Chrome, <strong>share this page with Gemini</strong> (share tab / @-add page), then produce JSON — paste with <strong>Paste JSON</strong>.</p>
-    </div>
+<h2 id="s1">1. 產出格式與 64 個已知 Ops</h2>
+<p>推薦純陣列 <code>[{ "op":"addPoint", … }]</code>，也可 <code>{ "ops":[…] }</code> 或完整圖檔。只輸出 JSON（程式碼塊可，App 會剝掉）。不要點擊 UI，不要發明未列名的 op（沒有 <code>addCoord</code>／<code>addCoordMark</code>；「⊥ 座標」＝ <code>addCoordPlot</code>＋<code>addCurve</code>）。</p>
+<p>順序：點／線／圓 → 構造（中點／比例／交點／垂足） → 記號／填色／座標曲線。後面的 op 只能引用已有 id。id 唯一；座標用有限數字。沒有線寬欄位，虛實只用 <code>style</code>。</p>
+<p>64 個 ops（含別名）：<code>addPoint</code> <code>addPlotPoint</code> <code>addSegment</code> <code>addLabel</code> <code>addText</code> <code>addCaption</code> <code>addCircle</code> <code>addEllipse</code> <code>addSector</code> <code>addFill</code> <code>addShape</code> <code>add3DPolyhedron</code> <code>addFoot</code> <code>addMidpoint</code> <code>addRatioPoint</code> <code>addIntersection</code> <code>addTangent</code> <code>addRadius</code> <code>addDiameter</code> <code>addChord</code> <code>addRightAngle</code> <code>addAngleArc</code> <code>addArc</code> <code>addReflex</code> <code>addParallelMark</code> <code>addParallel</code> <code>addEqualMark</code> <code>addEqual</code> <code>addLengthLabel</code> <code>addLength</code> <code>addMidTick</code> <code>addCoordPlot</code> <code>addCurve</code> <code>addCurveIntersection</code> <code>addPlotIntersection</code> <code>addAreaBetweenCurves</code> <code>addFeasibleRegion</code> <code>addBoxWhisker</code> <code>addBoxPlot</code> <code>addBarChart</code> <code>addBar</code> <code>addCumulativeFrequency</code> <code>addOgive</code> <code>addHistogram</code> <code>addDotPattern</code> <code>addStemLeaf</code> <code>addStemAndLeaf</code> <code>addTriangleCenter</code> <code>addIncircle</code> <code>addCircumcircle</code> <code>addBearing</code> <code>addCompass</code> <code>addPieChart</code> <code>addPie</code> <code>alignPoints</code> <code>distributePoints</code> <code>equalizeSegments</code> <code>insertTemplate</code> <code>addTemplate</code> <code>setView</code> <code>setMeta</code> <code>setLayers</code> <code>movePoint</code> <code>remove</code>。</p>
 
-    <p class="links">
-      <a href="./">← Open app</a>
-      <a href="./#paste-json">Paste JSON</a>
-      <a href="https://github.com/Wilson-1218/Simple-Diagram/blob/main/docs/paper-handoff.md">試卷 handoff（GitHub）</a>
-      <a href="https://github.com/Wilson-1218/Simple-Diagram/blob/main/docs/solver-handoff.md">解題 handoff（GitHub）</a>
-    </p>
-    <p class="note">試卷還原／PDF→電子格式（<strong>Simple Paper</strong>）請讀 <a href="https://github.com/Wilson-1218/Simple-Diagram/blob/main/docs/paper-handoff.md"><code>docs/paper-handoff.md</code></a>（GitHub）。解題／上層 agent（Simple Solution，暫緩）見 <a href="https://github.com/Wilson-1218/Simple-Diagram/blob/main/docs/solver-handoff.md"><code>docs/solver-handoff.md</code></a>；本頁只講 ops。<br />
-      <span class="en">Paper／PDF→electronic exam agents: read <code>docs/paper-handoff.md</code>. Solution agents (paused): <code>docs/solver-handoff.md</code> — this page stays ops-focused.</span></p>
+<h2 id="s2">2. 座標系、視窗與全域設定</h2>
+<ul>
+<li>世界座標，<strong>+y 向下</strong>。建議 x ≈ 100–600、y ≈ 100–500。預設視窗 <code>{x:400,y:300,scale:2}</code>。</li>
+<li><code>style</code>：<code>solid</code> 實線｜<code>dashed</code> 短虛線／隱藏棱｜<code>dotted</code> 細點線／構造線｜<code>dashdot</code> 點劃線／平面邊界。</li>
+<li><code>setView</code>：<code>x</code>, <code>y</code> 為視窗中心，<code>scale</code> &gt; 0。</li>
+<li><code>setMeta</code>：<code>autoScaleText:false</code> 停用大跨度自動放大字級（省略或 true 則放大）。<code>hideExportPoints</code> 預設 true：匯出隱藏一般小黑點，只留 <code>showDot:true</code> 或 <code>marker</code> 為 <code>x</code>｜<code>foot</code>。另可設 <code>name</code> <code>gridSnap</code> <code>gridMode</code>（square｜triangle）<code>labelFontSize</code> <code>rightAngleSize</code> <code>layers</code> <code>nextLetter</code>。</li>
+<li><code>role:"question"|"solution"</code> 或 <code>solution:true</code>：詳解紅 <code>#dc2626</code>，由 <code>solutionShow</code> 控制。幾何、記號、填色、曲線與複合 op 可加 <code>role</code>、<code>color</code>（明確色優先）與正整數 <code>solutionStep</code>；複合 op 會傳給展開出的點、線與記號。</li>
+<li><code>setLayers</code>：<code>gridShow</code> <code>coordsShow</code> <code>coordsLock</code> <code>helpersShow</code> <code>helpersLock</code>（記號層，預設 true）<code>solutionShow</code>（預設 true；false 只是不畫 role 為 solution 的元素）<code>solutionMaxStep</code>（只顯示無步數或步數 ≤ 該值者；省略則全畫）。可平鋪，或放在 <code>layers</code>。</li>
+</ul>
 
-    <h2>0. 目錄 / Contents</h2>
-    <ol class="toc">
-      <li>產出什麼</li>
-      <li>座標與視窗</li>
-      <li>標籤 ox/oy</li>
-      <li>基本幾何</li>
-      <li>構造（中點／比例／交點／垂足／三角形中心／方位／圓餅）</li>
-      <li>圓件／切線</li>
-      <li>記號</li>
-      <li>填色 addFill</li>
-      <li>addShape</li>
-      <li><strong>座標圖 addCoordPlot</strong>（交點與曲線間面積 §10.8）</li>
-      <li>對齊／圖層／視圖</li>
-      <li>模板／macros</li>
-      <li>範例</li>
-      <li>規則</li>
-    </ol>
+<h2 id="s3">3. 標籤、自由文字與 LaTeX</h2>
+<p><code>addLabel</code> 必填 <code>pointId</code> <code>text</code>；可選 <code>ox</code> <code>oy</code> <code>size</code> <code>offsetDist</code> <code>id</code>。未給 ox、oy（或 auto 且兩軸都不是數字）時，沿最大外角平分線偏移，距離預設 16；點在圓周上則沿向外法線，留在圓外。任一軸給了數字就固定：缺的 ox 為 0、oy 為 −14，之後加線也不改。每點一個標籤，後寫覆蓋。</p>
+<p><code>addPoint</code> <code>addPlotPoint</code> <code>addMidpoint</code> <code>addRatioPoint</code> <code>addIntersection</code> <code>addFoot</code> <code>addTriangleCenter</code> 可帶 <code>label</code>（true＝點 id）與 <code>labelOx</code> <code>labelOy</code>。省略偏移走上面的自動規則。<code>addFoot</code> 省略偏移時，字母放在底邊遠離高線的一側（距離 16），避開直角記號；別名 ox／oy，寫了 labelOx 就不用 ox。<code>showDot:false</code> 或 <code>marker:"none"</code> 不畫點但不是 hidden，標籤仍在。<code>hidden:true</code> 且 label 為非空字串：只藏點、仍建標籤；label 省略、false 或 true 則不建。<code>addIntersection</code> 有 <code>id2</code> 時只標穩定序的第一點。</p>
+<p><code>addText</code>（<code>addCaption</code>）必填 <code>x</code> <code>y</code> <code>text</code>；可選 <code>size</code> <code>align</code>（center｜left｜right，預設 center）<code>bold</code>（預設 false）<code>rotate</code>（順時針度數，−90 為由下往上）。省略或 0 為水平字。不綁 pointId。</p>
+<p>輕量數學適用於 addLabel、addText、<code>axisLabelX</code>、<code>axisLabelY</code>、曲線 label、<code>addAngleArc.text</code>、<code>addBoxWhisker.ticks[].label</code>：</p>
+<ul>
+<li><code>$...$</code> 只解析內部，外面的英文保持正體。沒有 $ 但含 _、^、√ 或 \ 時整段解析。</li>
+<li>根號：<code>\sqrt{...}</code>、<code>√{...}</code>、<code>√(...)</code>、<code>√y</code>、<code>√65</code>。畫成無縫相連的 5 點向量根號加頂部橫線；被開方項含上標（如 <code>\sqrt{x^2+1}</code>）時頂線自動抬高。</li>
+<li>上下標：<code>_1</code> <code>_{12}</code> <code>^2</code> <code>^{n}</code>。</li>
+<li>正體函數 <code>\log</code> <code>\ln</code> <code>\sin</code> <code>\cos</code> <code>\tan</code>。符號 <code>\pi</code> <code>\theta</code> <code>\alpha</code> <code>\beta</code> <code>\gamma</code> <code>\Delta</code> <code>\triangle</code> <code>\angle</code> <code>\perp</code> <code>\parallel</code> <code>\cong</code> <code>\sim</code> <code>\times</code> <code>\div</code> <code>\pm</code> <code>\le</code> <code>\ge</code> <code>\ne</code> <code>\approx</code> <code>\circ</code>。</li>
+<li>數學模式裡只有長度 1 的英文字母（x, y, a, L）斜體；長度 ≥ 2（cm, sin, log, Extended）正體。沒有這些符號的文字保持原樣。</li>
+</ul>
 
-    <h2>1. 產出什麼 / What to output</h2>
-    <ul>
-      <li><strong>Ops 陣列</strong>（推薦）：<code>[{ "op": "addPoint", … }, …]</code></li>
-      <li>或 <code>{ "ops": [ … ] }</code></li>
-      <li>或完整圖檔（含 <code>formatVersion</code>、<code>points</code>…）</li>
-    </ul>
-    <p class="note">編輯器：<strong>Json ▾ → 複製目前 JSON</strong> 方便 AI 來回；貼上時可勾「追加至現有圖形／Append to current canvas」（預設關閉＝取代）。<strong>匯出 ▾ → 複製白底 PNG</strong>（Ctrl+Shift+C）。<br />
-      <span class="en">Editor: Json ▾ → Copy JSON; Paste JSON can Append (default off = Replace). Export ▾ → Copy PNG (White BG).</span></p>
-    <p class="note">複製白底 PNG 與下載 PNG 共用同一條離屏畫布。目標寬或高超過 <code>4096</code>，或寬×高超過 <code>12_000_000</code> 時，把繪製比例乘上 <code>min(4096/寬, 4096/高, sqrt(12_000_000/(寬×高)))</code>（輸出邊距是固定像素，必要時再乘一次），使畫布同時落在兩邊限制內。目標已經放得下就不改比例。SVG 匯出不套這個上限。並排大圖（世界跨度約 1600×1000，再乘匯出比例或 <code>devicePixelRatio</code>）仍可匯出與複製。<br />
-      <span class="en">Copy-white PNG and download PNG share one offscreen canvas. If either side exceeds 4096 or the area exceeds 12,000,000, the render scale is reduced by that factor so the canvas stays inside both limits. A target that already fits is unchanged. SVG export is not capped.</span></p>
-    <p class="note">不要模擬 UI 點擊。順序：點／線／圓 → 記號／填色／曲線。之後的 op 只能引用已有 id。<br />
-      <span class="en">No UI clicking. Points → edges → circles → marks/fills/curves.</span></p>
-    <p class="note">已知 ops（64，含別名）：<code>addPoint</code> <code>addPlotPoint</code> <code>addSegment</code> <code>addLabel</code> <code>addText</code>/<code>addCaption</code> <code>addCircle</code> <code>addEllipse</code> <code>addSector</code> <code>addFill</code> <code>addShape</code> <code>add3DPolyhedron</code> <code>addFoot</code> <code>addMidpoint</code> <code>addRatioPoint</code> <code>addIntersection</code> <code>addTangent</code> <code>addRadius</code> <code>addDiameter</code> <code>addChord</code> <code>addRightAngle</code> <code>addAngleArc</code>/<code>addArc</code> <code>addReflex</code> <code>addParallelMark</code>/<code>addParallel</code> <code>addEqualMark</code>/<code>addEqual</code> <code>addLengthLabel</code>/<code>addLength</code> <code>addMidTick</code> <code>addCoordPlot</code> <code>addCurve</code> <code>addCurveIntersection</code>/<code>addPlotIntersection</code> <code>addAreaBetweenCurves</code> <code>addFeasibleRegion</code> <code>addBoxWhisker</code>/<code>addBoxPlot</code> <code>addBarChart</code>/<code>addBar</code> <code>addCumulativeFrequency</code>/<code>addOgive</code> <code>addHistogram</code> <code>addDotPattern</code> <code>addStemLeaf</code>/<code>addStemAndLeaf</code> <code>addTriangleCenter</code>/<code>addIncircle</code>/<code>addCircumcircle</code> <code>addBearing</code>/<code>addCompass</code> <code>addPieChart</code>/<code>addPie</code> <code>alignPoints</code> <code>distributePoints</code> <code>equalizeSegments</code> <code>insertTemplate</code>/<code>addTemplate</code> <code>setView</code> <code>setMeta</code> <code>setLayers</code> <code>movePoint</code> <code>remove</code></p>
-    <p class="note"><strong>UI ↔ op</strong>：工具列 <strong>⊥ 座標</strong>＝<code>addCoordPlot</code>（＋<code>addCurve</code>）。沒有 <code>addCoordMark</code> 這類 op 名。<br />
-      <span class="en">Rail tool <strong>⊥ 座標 / Axes</strong> maps to <code>addCoordPlot</code> (+ <code>addCurve</code>). There is no <code>addCoordMark</code>.</span></p>
+<h2 id="s4">4. 基本幾何</h2>
+<ul>
+<li><code>addPoint</code>：x,y，或 <code>circleId</code>（<code>onCircle</code>）。圓周用 <code>deg</code>（預設 0＝正東）或 <code>angle</code>（弧度）；+y 向下，<code>deg:-90</code> 在正上方。可選 id、marker（x｜foot｜none）、showDot:false、hidden、label。找不到圓則警告並跳過。有 u／v 時走 §10，不必再給 x,y。</li>
+<li><code>addPlotPoint</code>：必填 u,v（mathX, mathY）。見 §10。</li>
+<li><code>addSegment</code>：a, b。可選 id、style。</li>
+<li><code>addCircle</code>：centerId, throughId。半徑＝兩點距離。可選 id、style。</li>
+<li><code>addEllipse</code>：centerId, rxId, ryId。style 為 solid／dashed／dotted 時整圈同一線型。<code>backDashed:true</code> 且 style 為 solid 或省略：前實後虛。軸對齊。</li>
+<li><code>addSector</code>：centerId, startId, endId。<code>mode</code> 預設 arc；sector 含兩半徑。</li>
+<li><code>movePoint</code>：id, x, y。可選 marker。</li>
+<li><code>remove</code>：type, id。type 為 point｜segment｜label｜text｜circle｜ellipse｜sector｜fill｜coordPlot｜boxWhisker｜barChart｜rightAngle｜angleArc｜midTick｜parallelMark｜equalMark｜lengthLabel。</li>
+</ul>
 
-    <h2>2. 座標與視窗 / Coordinates &amp; view</h2>
-    <ul>
-      <li>世界座標；<strong>+y 向下</strong></li>
-      <li>建議圖形落在 <strong>x ≈ 100–600</strong>，<strong>y ≈ 100–500</strong>（預設 <code>view {x:400,y:300,scale:2}</code>）</li>
-      <li>線段 <code>style</code>：<code>solid</code>｜<code>dashed</code>（隱藏邊）｜<code>dotted</code>（構造）｜<code>dashdot</code></li>
-      <li><code>setView</code>：<code>x</code>, <code>y</code>（視窗中心世界座標）, <code>scale</code> &gt; 0</li>
-      <li><code>documentToSvg</code>：世界跨度 <code>max(寬, 高) &gt; 420</code> 時，預設字級 14、刻度字、以及省略尺寸的直角標記（預設 10）乘上 <code>max(1, 跨度 / 340)</code>。呼叫端寫了 <code>size</code>／<code>fontSize</code> 就維持原值。<code>setMeta</code> 的 <code>autoScaleText:false</code>（或 <code>documentToSvg</code> 同名選項）時不乘這段係數，即使跨度大於 420。省略或 <code>true</code> 維持上述縮放</li>
-    </ul>
+<h2 id="s5">5. 宣告式幾何構造</h2>
+<p>用這些 op，不要手算圓周點或交點。水平／鉛垂沒有同名 op：用同 y 或同 x 的 addPoint＋addSegment。邊過短或三點共線只警告並跳過；點 id 不存在會報錯。</p>
+<ul>
+<li><code>addMidpoint</code>：a+b 或 segmentId。可選 id、marker、showDot、hidden、label。<code>markEqual</code> 預設 false；true 時兩段子線段加等號，<code>equalGroup</code> 預設 0。style 用於子線段。</li>
+<li><code>addRatioPoint</code>：a+b 或 segmentId（a→b）。<code>m</code>+<code>n</code>：P=(nA+mB)/(m+n)，m+n≠0；或 <code>t</code>：P=A+t(B−A)。都有時 t 優先。預設 t=0.5，可在線段外。</li>
+<li><code>addIntersection</code>：of1, of2，各為線段／圓 id，或 <code>{"type":"line","a":"A","b":"C"}</code>。兩交點可給 id2（序：x 升，幾乎同 x 再 y 升）。<code>extendLines</code> 預設 true；false 則交點須在線段上。無 id2 時：avoidPointId 取較遠，nearPointId 取較近，或 pick：left／right／top｜above／bottom｜below／0｜first／1｜second。支援線×線、線×圓、圓×圓。無交點則跳過。</li>
+<li><code>addFoot</code>：pointId，加 segmentId 或 a／b。footId／id。<code>drawSegment</code> 預設 true。style、label／labelText、偏移見 §3。marker 預設 foot，false 關閉。</li>
+<li><code>addTriangleCenter</code>：a, b, c，以及 kind：incentre｜incenter｜circumcentre｜circumcenter｜centroid｜orthocentre｜orthocenter。<code>addIncircle</code> 預設內心並畫圓，<code>addCircumcircle</code> 預設外心並畫圓；其餘 drawCircle 預設 false。可選 id、hidden、label、circleId、circleStyle、marker、showDot。內心 <code>markTouchPoints:true</code> 或 touchIds 留下三切點，否則垂足隱藏。外心圓過頂點 a，共線不建。重心共線仍建。垂心共線則跳過。</li>
+<li><code>addBearing</code>（addCompass）：必填 at（pointId）。northLen 預設 56，向北（−y）。northLabel 預設 "N"，false 或空字串不標。showCross 預設 false。有 to 才畫方位弧；from 預設 N，亦可 S｜E｜W。text 如 "52°"。mode：acute（預設，劣角）｜cw（別名 "true"，從正北順時針；&gt;180° 為優角）。arcSize 預設 16，且 ≤ northLen×0.30。</li>
+</ul>
 
-    <h2>3. 標籤／自由文字 / Labels &amp; free text</h2>
-    <p><code>addLabel</code>：必填 <code>pointId</code>, <code>text</code>；可選 <code>ox</code>, <code>oy</code>, <code>size</code>, <code>id</code>, <code>offsetDist</code>, <code>auto</code>／<code>autoOffset</code>。</p>
-    <ul>
-      <li><code>ox</code>/<code>oy</code> = 相對該點的<strong>世界座標偏移</strong>（與 x/y 同單位；+y 向下）</li>
-      <li>兩邊都沒給數字，或設 <code>auto:true</code>／<code>autoOffset:true</code>（而且 ox、oy 都不是數字）時，不使用固定 <code>(0,-14)</code>。距離 <code>dist = offsetDist ?? 16</code>。<code>ox = round(dist·cos θ)</code>，<code>oy = round(dist·sin θ)</code>。</li>
-      <li>方向：每條<strong>以該點為端點</strong>的線段，角度是從本點指向另一端的 <code>atan2(dy, dx)</code>。≥2 條取最大角隙（多邊形外角）再平分；角隙一樣大時取較向上（−y）的平分線，再取較向右。恰好 1 條取反方向（<code>θ+π</code>）。沒有線段、也不在圓上：維持 <code>(0, -14)</code>。</li>
-      <li>點在圓上（到圓心距離 ≈ 半徑，容差 <code>max(1e-3, 1e-6·r)</code>）時，圓心→點的向外法線是優先方向，讓標籤留在圓外。沒有線段時就沿這條法線（多圓取單位向量平均；互相抵消則用第一個）。有線段時，只有算出的方向朝圓內才改用法線。橢圓與扇形不算圓。</li>
-      <li>任一軸是數字（含 <code>0</code>）：結果上記 <code>_autoOffset:false</code>，該數字原樣保留，之後加線段也不改。沒給的那一軸仍用舊預設（ox→<code>0</code>、oy→<code>-14</code>）。沒有數字偏移時記 <code>_autoOffset:true</code>，並寫可存檔的 <code>autoOffset:true</code>。<code>_autoOffset</code> 不進 JSON；載入後由 <code>autoOffset</code> 重建再重算。<code>applyOps</code> 結束時，以及有新線段接到該點時，重算自動標籤。明確數字經存檔再載入不變。</li>
-      <li>每點一個標籤（後寫覆蓋）</li>
-    </ul>
-    <p><code>addPoint</code>、<code>addPlotPoint</code>、<code>addMidpoint</code>、<code>addRatioPoint</code>、<code>addIntersection</code>、<code>addTriangleCenter</code>：<code>label:true</code>（文字＝點 id）或 <code>label</code> 為非空字串，會順便建立 <code>addLabel</code>。可選 <code>labelOx</code>／<code>labelOy</code>；省略則走自動偏移。<code>showDot:false</code> 或 <code>marker:"none"</code> 不畫圓點，點本身不是 <code>hidden</code>，標籤照常建立（畫布與 <code>documentToSvg</code> 都不畫該標記）。<code>hidden:true</code> 且 <code>label</code> 是非空字串：只藏點，仍建立 <code>addLabel</code>。<code>hidden:true</code> 且 label 省略、<code>false</code> 或 <code>label:true</code>，維持不建標籤。<code>mathPoints</code> 與可行區域自動頂點仍是無標籤的隱藏點。<code>addTriangleCenter</code> 既有的數字 <code>ox</code>／<code>oy</code> 仍算明確偏移。<code>addIntersection</code> 同時給 <code>id2</code> 時只標第一個點（穩定序的第一個）。</p>
-    <p><code>addFoot</code>：<code>label:true</code>、<code>label</code> 為非空字串，或設了 <code>labelText</code>，會建立<strong>一個</strong> <code>addLabel</code>，不必再呼叫第二次。<code>labelOx</code>／<code>labelOy</code>（別名 <code>ox</code>／<code>oy</code>；有寫 <code>labelOx</code> 就不用 <code>ox</code>）傳給該標籤。任一軸是數字（含 <code>0</code>）就凍結另一軸，與 <code>addLabel</code> 相同：沒給的 ox 是 <code>0</code>、oy 是 <code>-14</code>，不再沿垂線重算。兩邊都省略時，標籤放在從 <code>pointId</code> 穿過 <code>footId</code>、垂直於底邊、遠離高線的一側，距離 16。字母（例如 <code>N</code>）在底邊的另一側，與直角標記分開。畫布與 <code>documentToSvg</code> 都用這個偏移。</p>
-    <p><code>addText</code>（別名 <code>addCaption</code>）：必填 <code>x</code>, <code>y</code>, <code>text</code>；可選 <code>id</code>, <code>size</code>, <code>align</code>（<code>center</code>｜<code>left</code>｜<code>right</code>，預設 center）, <code>bold</code>（預設 false）, <code>rotate</code>（度，<strong>順時針為正</strong>）。<code>rotate:-90</code> 是由下往上的直立字，與棒形圖 y 軸標題同一方向。省略或 <code>0</code>：不寫入 <code>rotate</code>，水平文字與自動 viewBox 與現在相同。非 0：畫布 <code>ctx.rotate(deg * π/180)</code>，SVG <code>transform="rotate(deg, x, y)"</code> 繞 <code>(x, y)</code>。旋轉後的文字外框納入 <code>documentToSvg</code> 自動 viewBox，留白仍至少 16px。純文字與含 <code>^</code>／<code>_</code> 的數學文字都套這個旋轉。載入圖檔時 normalize 保留非 0 的 <code>rotate</code>，不會把它拿掉。</p>
-    <p class="note"><strong>輕量數學文字</strong>（<code>addLabel</code>、<code>addText</code>、座標軸名 <code>axisLabelX</code>/<code>axisLabelY</code>、曲線 <code>label</code>）：成對 <code>$...$</code> 只解析裡面。<code>\sqrt{...}</code> 與 <code>√{...}</code> 去掉花括號，被開方項可以含 <code>x^2 + 1</code>。沒有 <code>$</code> 時，字串含 <code>_</code>、<code>^</code>、<code>√</code> 或 <code>\</code> 仍整段解析（舊 JSON）。<code>_5</code>／<code>_{16}</code> 下標，<code>^2</code>／<code>^{n}</code> 上標。<code>\log</code> <code>\ln</code> <code>\sin</code> <code>\cos</code> <code>\tan</code> 以及 <code>\pi</code> <code>\theta</code> <code>\alpha</code> <code>\le</code> <code>\times</code> 等換成符號。只有長度 1 的英文字母斜體；<code>cm</code>、<code>sin</code>、<code>log</code>、Extended 正體。有被開方項的 <code>√</code> 與 <code>\sqrt{...}</code> 畫成一筆 5 點向量（勾與頂線相連），不上字型 √。被開方項含上標時頂線是 <code>baseCy − fs×0.78</code>，否則是 <code>baseCy − fs×0.54</code>。不把 <code>^</code> 算進寬度。白邊先畫完，再畫黑字。沒有這些符號的純文字（含中文、<code>"P"</code>、單字 <code>y</code>）維持原本樣式與位置。<br />
-      <span class="en">Paired $...$ is math; \sqrt{...} and √{...} strip braces. Without dollars, _ ^ √ or \ still parses. Only one letter is italic. A radical with a radicand is one 5-point path; a superscript lifts the bar to baseCy − fs×0.78. Plain text, including a one-character y, stays put.</span></p>
-    <ul>
-      <li>自由文字，<strong>不</strong>綁 <code>pointId</code>；存於 <code>texts[]</code>；可選取／拖曳／刪除／匯出（含光暈）</li>
-      <li><span class="en">Free-floating caption — not bound to a point; select/drag/delete/export/halo work.</span></li>
-    </ul>
+<h2 id="s6">6. 圓件與切線</h2>
+<p>都要已有 circleId。方向用點 id，或 angle（弧度）／deg（度）；預設 0＝正 x。</p>
+<ul>
+<li><code>addTangent</code>：touchId｜pointId｜angle｜deg。halfLen 預設 40，或 length 全長。可選 aId、bId、style、showDot、marker、hidden。<code>order</code> 預設 leftToRight：aId 較小 x（近鉛垂則較小 y）。ccw 沿切向、不交換。省略 showDot 與 marker 時兩端不畫黑點；showDot:true 即使 hideExportPoints 仍畫；marker x／foot 仍畫。座標不變。</li>
+<li><code>addRadius</code>：throughId，或 angle／deg（缺則建圓周點）。</li>
+<li><code>addDiameter</code>：angle／deg／throughId，並建兩端。</li>
+<li><code>addChord</code>：startId+endId（或 a／b），或 angle0／angle1，或 deg0／deg1。</li>
+</ul>
 
-    <h2>4. 基本幾何 / Core geometry</h2>
-    <table>
-      <thead><tr><th>op</th><th>必填</th><th>可選 / tip</th></tr></thead>
-      <tbody>
-        <tr><td><code>addPoint</code></td><td><code>x</code>, <code>y</code>，或 <code>circleId</code>（別名 <code>onCircle</code>）</td><td><code>id</code>, <code>marker</code>（<code>"x"</code>｜<code>"foot"</code>｜<code>"none"</code>）, <code>showDot:false</code>（同 <code>marker:"none"</code>：不畫點，但不是 hidden，標籤照常；畫布與 SVG 都不畫標記）, <code>hidden?: boolean</code>（預設 false；true → 點仍在 <code>doc.points</code> 供幾何，畫布／SVG／PNG <strong>不</strong>畫點標記。若 <code>label</code> 是非空字串，仍建立 <code>addLabel</code>；label 省略、<code>false</code> 或 <code>label:true</code> 則不加標籤）。圓周點：<code>deg</code>（度）或 <code>angle</code>（弧度）；兩者都省略時 <code>deg</code> 為 0（正東）。<code>x = cx + r·cos θ</code>，<code>y = cy + r·sin θ</code>。畫布 +y 向下，0° 朝 +x，正角為頁面順時針，所以 <code>deg:0</code> 在圓心右側、<code>deg:-90</code> 在正上方。不必再給 x,y。找不到圓：<code>console.warn</code> 並跳過，不 throw。<code>label</code>：<code>true</code>（文字＝點 id）或非空字串，會建 <code>addLabel</code>（見 §3）；<code>labelOx</code>／<code>labelOy</code> 省略則自動外偏（在圓上時沿向外法線）。亦可改用 <code>addPlotPoint</code> 的數學座標欄位（<code>plotId</code>, <code>u</code>/<code>v</code> 或 <code>mathX</code>/<code>mathY</code>, <code>projectX</code>/<code>projectY</code>…）；有 u/v 時以座標圖換算，不必再給 x,y。數學座標上的 <code>ox</code>/<code>oy</code> 仍是標籤偏移</td></tr>
-        <tr><td><code>addPlotPoint</code></td><td><code>u</code>, <code>v</code>（別名 <code>mathX</code>, <code>mathY</code>）</td><td>見 §10.6。省略 <code>plotId</code> 用最後一個座標圖。找不到圖：<code>console.warn</code> 並跳過，不拋錯</td></tr>
-        <tr><td><code>addSegment</code></td><td><code>a</code>, <code>b</code>（點 id）</td><td><code>id</code>, <code>style</code></td></tr>
-        <tr><td><code>addCircle</code></td><td><code>centerId</code>, <code>throughId</code></td><td><code>id</code>, <code>style</code> — 半徑＝兩點距離</td></tr>
-        <tr><td><code>addEllipse</code></td><td><code>centerId</code>, <code>rxId</code>, <code>ryId</code></td><td><code>style</code>：<code>solid</code>｜<code>dashed</code>｜<code>dotted</code> 畫<strong>整圈</strong>（前弧與後弧同一線型），畫布與 <code>documentToSvg</code> 都是。圓錐底坐在半球裡要用整圈，不要只虛後半。<code>backDashed:true</code> 且 <code>style</code> 為 <code>solid</code>（或省略）仍是 3D 前實後虛。軸對齊</td></tr>
-        <tr><td><code>addSector</code></td><td><code>centerId</code>, <code>startId</code>, <code>endId</code></td><td><code>mode</code>：<code>"arc"</code>（預設）｜<code>"sector"</code>（含兩半徑）</td></tr>
-        <tr><td><code>movePoint</code></td><td><code>id</code>, <code>x</code>, <code>y</code></td><td><code>marker</code></td></tr>
-        <tr><td><code>remove</code></td><td><code>type</code>, <code>id</code></td><td>type：<code>point</code>｜<code>segment</code>｜<code>label</code>｜<code>text</code>｜<code>circle</code>｜<code>ellipse</code>｜<code>sector</code>｜<code>fill</code>｜<code>coordPlot</code>｜<code>boxWhisker</code>｜<code>barChart</code>｜<code>rightAngle</code>｜<code>angleArc</code>｜<code>midTick</code>｜<code>parallelMark</code>｜<code>equalMark</code>｜<code>lengthLabel</code></td></tr>
-      </tbody>
-    </table>
+<h2 id="s7">7. 幾何記號</h2>
+<p>arm1／arm2 是角兩邊上的點 id，不是線段 id。</p>
+<ul>
+<li><code>addRightAngle</code>：vertex, arm1, arm2。size。mode 預設 2d（紙上小方塊）；3d 或 skew:true 為沿兩臂的平行四邊形，邊長＝ size 世界單位。</li>
+<li><code>addAngleArc</code>（addArc）：同上。size 預設 18。未強制時半徑 ≤ 較短臂的 30%（至少 10）；clamp:false 或 forceRadius:true 才保留更大值。文字在半徑外約 11，可加 textRadiusOffset、textOx、textOy；掃角 &lt;25° 且有文字時外推。group 0 單弧／1 雙弧。text 可含數學（§3）。reflex。</li>
+<li><code>addReflex</code>：同角弧，強制優角。</li>
+<li><code>addParallelMark</code>（addParallel）、<code>addEqualMark</code>（addEqual）：segmentId。group、side（±1）。平行記號 group 為 0 或 1。</li>
+<li><code>addLengthLabel</code>（addLength）：segmentId。text、side（±1 或 above｜below｜left｜right）、style（text｜dim｜arcs｜ends）、stroke（弧線線型，預設 dotted）、orient（tilt｜horizontal）、size。</li>
+<li><code>addMidTick</code>：segmentId。可選 pointId（比例分點短劃）。</li>
+</ul>
 
-    <h2>5. 構造 / Construction</h2>
-    <p class="note"><strong>優先用宣告式構造 op</strong>（<code>addMidpoint</code>／<code>addRatioPoint</code>／<code>addIntersection</code>／<code>addFoot</code>），勿手算座標再 <code>addPoint</code>。圓周上的點必須用 <code>addPoint</code> 的 <code>circleId</code>+<code>deg</code>（或 <code>angle</code>）、<code>addRadius</code>／<code>addChord</code>，或 <code>addIntersection</code>。不要手算 <code>(x, y)</code>。<br />
-      <span class="en">Prefer these construction ops over hand-calculated coordinates. A point on a circle uses addPoint circleId+deg, addRadius/addChord, or addIntersection — never a hand-computed (x, y).</span></p>
-    <table>
-      <thead><tr><th>op</th><th>必填</th><th>可選 / tip</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><code>addMidpoint</code></td>
-          <td><code>a</code>+<code>b</code> <em>或</em> <code>segmentId</code></td>
-          <td><code>id</code>, <code>marker</code>（同 addPoint，含 <code>"none"</code>）, <code>showDot:false</code>, <code>hidden?: boolean</code>（同 addPoint：true 且 label 為非空字串仍建標籤；省略或 false 不加標籤）, <code>label</code>／<code>labelOx</code>／<code>labelOy</code>（見 §3）, <code>markEqual</code>（預設 false；true → 建／標子線段 (a,id)+(id,b) 的 <code>addEqualMark</code>）, <code>equalGroup</code>（預設 0）, <code>style</code>（子線段）</td>
-        </tr>
-        <tr>
-          <td><code>addRatioPoint</code></td>
-          <td><code>a</code>+<code>b</code> <em>或</em> <code>segmentId</code>（方向 a→b）</td>
-          <td><code>id</code>, <code>marker</code>, <code>showDot:false</code>, <code>hidden?: boolean</code>（同 addPoint：非空字串 label 仍建標籤）, <code>label</code>／<code>labelOx</code>／<code>labelOy</code>（見 §3）；比例：<code>m</code>+<code>n</code>（P=(nA+mB)/(m+n)，m+n≠0）<em>或</em> <code>t</code>（P=A+t(B−A)）；兩者皆有時 <strong>t 優先</strong>；預設 t=0.5（可延伸線外）</td>
-        </tr>
-        <tr>
-          <td><code>addIntersection</code></td>
-          <td><code>of1</code>, <code>of2</code></td>
-          <td>各為既有線段／圓 id，或內嵌 <code>{"type":"line","a":"A","b":"C"}</code>。<code>id</code>；兩交點時可 <code>id2</code>（穩定序：x 升，|Δx|≤1e-4 再 y 升）。<code>extendLines</code> 預設 true（無限線）；false → 交點須在線段 [0,1]。消歧（兩點且無 id2）：(1) <code>avoidPointId</code> 取較遠 (2) <code>nearPointId</code> 取較近 (3) <code>pick</code>：left／right／top｜above／bottom｜below／0｜first／1｜second（+y 向下）。支援 line×line、line×circle、circle×circle。無交點 → <code>console.warn</code> 並略過（不 throw）。<code>hidden?: boolean</code>（同 addPoint：非空字串 label 仍建標籤）。<code>showDot:false</code> 或 <code>marker:"none"</code> 不畫點。<code>label</code>／<code>labelOx</code>／<code>labelOy</code>（見 §3；有 <code>id2</code> 時只標穩定序的第一個點）</td>
-        </tr>
-        <tr>
-          <td><code>addFoot</code></td>
-          <td><code>pointId</code> +（<code>segmentId</code> <em>或</em> <code>a</code>/<code>b</code>）</td>
-          <td><code>footId</code>/<code>id</code>, <code>drawSegment</code>（預設 true＝畫高）, <code>style</code>, <code>label</code>/<code>labelText</code>, <code>labelOx</code>/<code>labelOy</code>（別名 <code>ox</code>/<code>oy</code>；見 §3。兩邊都省略時，標籤在垂足外側、離高線的一側，距離 16；只給一軸則凍結另一軸，不重算）, <code>marker</code>（預設 <code>"foot"</code>；<code>false</code> 關閉）</td>
-        </tr>
-      </tbody>
-    </table>
-    <p class="note">例：</p>
+<h3 id="s71">7.1 統計圖表與點陣</h3>
+<p>以下七個 op 只在本節。不要用矩形和線段拼盒鬚圖或棒圖。</p>
+<ul>
+<li><code>addPieChart</code>（addPie）：x,y 或 centerId，以及 slices（≥2）。r 預設 95。startDeg 預設 0（正東，−90 為北）。clockwise 預設 true。每塊 angle（度）或 value（按總和成 360°）；都有 angle 就用 angle。大於 180° 拆成兩段劣弧，外框一整圓。label 在角平分線，labelRadiusRatio 預設 0.62。angleText（angleLabel）在內側；rightAngle 加直角。pattern：hatch｜solid，opacity。未設比例且同時有類別與角文時：類別約 0.68r（扇角 &lt;45° 約 1.16r，並按左右半邊對齊），角文約 0.36r。subLabel 或 label 含換行則分兩行、留在餅內。keepLabelsInside 強制留內。arcSize 可按塊覆寫。staggerArcs 時奇數塊弧半徑 +5。idPrefix 另加圓心 {prefix}O 與邊界 {prefix}0…；已占用的 id 不改名。</li>
+<li><code>addBoxWhisker</code>（addBoxPlot）：水平必填 y,min,q1,median,q3,max；垂直再加 orientation:"v" 與 x。五數與刻度都是世界座標。outliers[]。ticks[]：數字只畫刻度，或 {pos,label?}／{x|y,label?}，標籤在軸外，可含數學（§3）。boxHeight。cap 是端帽半長；capHeight 是全長，有寫就蓋過 cap，0 不畫。showCaps:false 不畫。都省略時全長＝ 0.55×boxHeight。axisArrows：both（預設）｜right｜none。guideStyle：dashed（預設）｜dotted｜solid｜none，導引只接到數線。tickGridStyle 預設 none；設了則每刻度一條背景線，上端用 tickGridTop 或 tickGridExtend。showAxis、axisY／axisX、axisMin／axisMax、axisLabel（別名 xLabel／yLabel，空白不畫）。</li>
+<li><code>addBarChart</code>（addBar）：x, y（資料區左下）, categories[], values[] 或 heights[]。plotW／plotH、yMin／yMax、yStep。yTicks 是陣列就原樣用，含 []（不畫刻度）；省略才依範圍生成。xLabel、yLabel（沿軸直寫）、yLabelMode rotate｜stack、barPattern hatch｜solid、showGrid、title。boxed 預設 false（只畫 L 形軸）；true 再加頂邊與右邊。</li>
+<li><code>addCumulativeFrequency</code>（addOgive）：x, y（左下）, boundaries, values（等長）。smooth:true 才是 S 形，預設折線。showGrid。projections:[{y,xLabel?,yLabel?,role?,solutionStep?}] 從該 y 虛線接到曲線再落到 x 軸。落到已有刻度上不疊字；role 為 solution 時該刻度改詳解紅。</li>
+<li><code>addHistogram</code>：x, y, values，以及 boundaries（比 values 多 1）或等長 centers。柱與柱相接。showFrequencyPolygon 連柱頂中點並落到兩端 x 軸。barPattern hatch｜solid。</li>
+<li><code>addDotPattern</code>：x, y, patterns。patterns 為 [[col,row],…]（第三項 "solution"）、{rows,align?,solution?}，或 {kind:"triangular"|"square"|"hexagonal",count,solution?}。rows[0] 是頂列。verticalAlign：省略或 center（頂列對在 y，箭頭與省略號在全域中線）｜top｜bottom（末列齊底；省略 arrowAlign 時箭頭貼在底列上方）｜middle（各組垂直中心與箭頭、省略號同高）。centerRows:true 且 center 時同樣置中。arrowAlign bottom｜middle。arrowYOffset。arrowGap 預設 20，arrowWidth 預設 27，arrowStyle line｜block。trailingArrow 預設 true（末組與句尾省略號之間再一箭）。dotRadius 預設 4.5。dotFill、dotStroke。點可 role:"solution"。</li>
+<li><code>addStemLeaf</code>（addStemAndLeaf）：x, y（表頭左上）, rows:[{stem,leaves}]，leaves 可空。stemHeader 預設 "Stem (tens)"，leafHeader 預設 "Leaf (units)"，rowGap 32，leafGap 26，fontSize 14。兩條表頭底線加一條直分隔。莖在左、右對齊；葉在右、固定間距成直行。</li>
+</ul>
+
+<h2 id="s8">8. 區域填色</h2>
+<p><code>addFill</code>：color 預設 #666666（hatch 預設 #111111），opacity 預設 0.2（hatch 預設 1），pattern 預設 solid、或 hatch，hatchSpacing。白挖空用 color #ffffff 且 opacity 1；兩弧加一邊請用 pathFill，不要用白蓋。</p>
+<ul>
+<li><code>polygon</code>（預設）：pointIds ≥3，或 points。mathPoints:[[u,v],…] 加可選 plotId，換成世界頂點再填；自動頂點預設隱藏。</li>
+<li><code>sector</code>：centerId, startId, endId。可選 circleId。</li>
+<li><code>segment</code>：startId, endId，加 circleId 或 centerId。弓形。</li>
+<li><code>polyArc</code>：pointIds ≥2，加 centerId, startId, endId。折線加弧閉合。</li>
+<li><code>pathFill</code>：edges ≥2。<code>{type:"line",a,b}</code> 或 <code>{type:"arc",centerId,from,to,circleId?}</code>。兩弧加弦可亂序，會閉合。每條弧用自己的半徑，沿有號劣弧走。邊不得自交。</li>
+<li><code>betweenCurves</code>：curve1。與 addAreaBetweenCurves 相同（§10）。</li>
+</ul>
+<p>addFill 帶 inequalities 時等於 addFeasibleRegion，預設斜線。沒有 inequalities 仍是頂點填色。</p>
+
+<h2 id="s9">9. 平面／立體圖形與 3D 多面體</h2>
+<p><code>addShape</code> 必填 kind, x, y，以及 w 或 size（&gt;0）。平面的 x,y 是第一角或圓心，w 是寬；立體的 x,y 是放置偏移，w 是縮放寬。h：平面高，省略＝w；立體視覺高度，省略則 x、y 同一縮放、維持既有比例。可選 style、label／labels、idPrefix。</p>
+<p>平面：square rect rhombus parallelogram trapezoid kite equilateral iso rightTri isoRight pentagon hexagon circle semicircle hemisphere sphere。立體：cube cuboid rectPrism frustum tetra pyramid triPrism cylinder cone。prism→rectPrism；right／rightTriangle→rightTri。</p>
+<ul>
+<li>rightTri：直角在 (x,y)，水平腿 w、向下腿 h。circle、hemisphere、sphere：心在 (x,y)，半徑是 w（不是 w/2）。</li>
+<li>hemisphere：opening 預設 up（碗），down 為穹。includeBaseCenter 加緣心 O 或 {prefix}O。waterLevel（0&lt;t&lt;1）從最低點向上畫水平橢圓。role solution 與 solutionStep 寫到可見的心、緣、水位與字母。</li>
+<li>sphere：外圓加赤道，前實後虛。labels:false 略過 O。可 role solution。</li>
+<li>立體自動標 A…，隱藏邊為虛線。labels:false 或 label:false 略過字母。idPrefix "K" → 頂點 K0…、線段 Ks0…。</li>
+<li>pyramid／cone 可 apexOffset:[dx,dy] 平移 V。includeBaseCenter 加底心 O（有前綴為 KO）。drawHeight 從底心到 V 畫點線。</li>
+<li>cylinder／cone 的 waterLevel：0 在較低的底，1 在上底或頂點。該高度的橢圓前實後虛。</li>
+</ul>
+<p>頂點由 0 起，對齊 K0…（較小的畫面 y 較高）。cuboid／cube：底 ABCD、頂 EFGH。rectPrism：ABCDEF（E 在 A 上、F 在 B 上）。frustum：下 ABCD、上 EFGH。tetra：A 在上，BCD 為底。pyramid：底 ABCD、頂 V。triPrism：前 ABC、後 DEF。cylinder：下心 O、右、下、左，上心 O′、右、下、左，只標 O 與 O′。cone：底心 O、右、下、左、頂 V。</p>
+<p>字母別名：畫面是 A…、V，id 仍是 K0…。之後可用 KA、KC、KV（角錐／長方體的 C＝K2，角錐 V＝K4）。該字母還不是已有點時，裸字母也指向這個圖形；呼叫端已建的點不換。畫出的 labels 以畫面字母為準；labels:false 仍用模板字母。多個圖形的裸字母以後放的為準；前綴各自獨立。真正的點 id（如 KO）優先於別名。</p>
+<p><code>add3DPolyhedron</code>：vertices 為名字→[x,y,z]，faces 為名字陣列。旋轉前 +X 右、+Y 上、+Z 朝觀察者。yawDeg 繞 Y 預設 35，pitchDeg 再繞 X 預設 20，scale 預設 40，origin:[ox,oy] 為投影原點。順時針或逆時針都可以。至少屬於一個正面的邊（含輪廓）實線；只屬背面的邊虛線。idPrefix "K" → KA、KB… 與 Ks0…。labels:false 不標字母。</p>
+
+<h2 id="s10">10. 函數座標圖、可行區域與曲線交點／面積</h2>
+<p>先 addCoordPlot，再 addCurve。數學 y 向上，世界 +y 向下：<code>x=ox+u·xUnitPx</code>，<code>y=oy−v·yUnitPx</code>（無分軸時用 unitPx）。</p>
+<ul>
+<li>必填 ox, oy。unitPx 預設 40。xUnitPx、yUnitPx 可不同。xmin…ymax 預設 −2…6。xStep、yStep 預設 1。</li>
+<li>xTicks／yTicks 給了就只畫這些：數字或 {pos,label}（pos 也接受 x／y）。原點已標 O 時，位置 0 且標籤為 0 的文字略過，刻度線仍在。</li>
+<li>axisLabelX／Y 省略才是 "x"／"y"；"" 或 false 隱藏。單字 y 在箭尖旁；較長的 axisLabelY 放在箭尖左側。可含數學（§3）。axisLabelXPos：below（預設）｜right。</li>
+<li>showOrigin、showTicks、showTickLabels 預設 true。showTickLabels:false 隱藏預設刻度與數字，不影響明確 ticks。xAngleUnit：rad（預設）｜deg，只作用於 sin／cos／tan。angleAxisOn 預設 false。curves 可在建立時帶入。id 給 addCurve.plotId。feasibleRegion 一個物件，feasibleRegions 為陣列；省略不畫，同時給則都畫。</li>
+</ul>
+<p>曲線 type 與 params 預設：line m−1 c4（y=mx+c）；vline x:0；quad a1 b0 c0；log（log10）a1 base10；ln a1；exp a1 b＝e；sin／cos／tan 為 A·f(Bx+C)+D，預設 A1 B1 C0 D0。每條可選 domain:[uMin,uMax]、style（預設 solid）、color、id。圓的 circleForm 預設 general（D,E,F：x²+y²+Dx+Ey+F=0），或 standard／center（h,k,r）。</p>
+<p>label：show 預設 false。kind formula（預設）或 custom；寫了 text／customText 且沒寫 kind 就當 custom。formulaMode algebraic｜numeric。省略 t 或 t:"auto" 時避開軸與交點；只有數字 t（0–1）停在該比例。n 為法向偏移。</p>
+<p><code>addCurve</code> 必填 plotId；type 預設 line。可選 params、label、domain、style、id。</p>
+<p><code>addPlotPoint</code> 依比例建成世界點。projectX／projectY 畫到軸的落腳線，projectStyle 預設 dashed，可加 xTickLabel／yTickLabel。該處已有相同刻度且沒有 forceTickLabel 時不疊第二個數字。找不到圖則跳過。mathPoints 的自動頂點預設隱藏；自己建的點可見，除非該 op 寫 hidden。</p>
+<p><code>addFeasibleRegion</code>（或圖上的 feasibleRegion，或帶 inequalities 的 addFill）必填 inequalities。省略 plotId 用最後一圖；找不到圖、解不出的一條、或空交集：警告並不加填色。</p>
+<ul>
+<li>字串如 <code>y &lt;= 2x+1</code>、<code>x+y &lt;= 5</code>、<code>y &lt;= (3/2)x+3</code>、<code>x &gt;= 0</code>。接受 &lt;= &gt;= &lt; &gt; ≤ ≥；* 可省；分數寫 3/2 或 (3/2)。</li>
+<li>物件 <code>{"a":1,"b":1,"op":"&lt;=","c":5,"drawLine":true,"style":"solid","label":"L_1"}</code> 即 ax+by op c。或 <code>{"expr":"y &lt;= 2x+1","label":"L_1"}</code>。係數與 expr 同時有時用係數。</li>
+<li>pattern 預設 hatch，亦可 solid。hatchSpacing 繪製預設 8。color、opacity、label（在形心，可含數學）。drawBoundaries 預設 false；true 或該條 drawLine 時為非軸邊界加曲線（不加 x=0、y=0）。閉不等式實線；嚴格不等式仍按閉區域填色，邊界改虛線。鉛直邊界為 type vline。domainClip:[uMin,uMax,vMin,vMax]，顛倒端點會對調。</li>
+</ul>
+<p><code>addCurveIntersection</code>（addPlotIntersection）把根做成座標點。<code>addAreaBetweenCurves</code> 或 addFill kind <code>betweenCurves</code> 填兩曲線之間。找不到圖、曲線或根就跳過。圓等非函數不求交點。</p>
+<ul>
+<li>curve1／of1、curve2／of2：曲線 id、索引、"xAxis"（y=0）、"yAxis"（x=0），或內聯 {type,params}（只求解，不加進圖）。面積的 curve2 省略＝ xAxis；面積的數字（含 0）或 {y:2} 是水平線 y＝該數。交點 op 的數字仍是曲線索引。</li>
+<li>domain 預設為視窗與兩曲線 domain 的交集。id 是第一個根；多根只給 id 時用 pick（預設 left＝最小 u；另有 right／first／second／top／bottom）或 nearU（有數字則優先）。id2／ids 按 u 升序對其餘根（幾乎同 u 再比 v）。label、偏移、hidden、投影、role 傳到每個選中的根。</li>
+<li>面積寫了 domain:[a,b] 就塗該段。省略時至少要 2 個交點，否則跳過；正好兩個塗最左到最右，更多則每段相鄰區間各一塊。預設斜線。label 在形心。role／color 傳到點、填色與形心文字。</li>
+</ul>
+
+<h2 id="s11">11. 對齊、圖層與 DSE 題庫模板</h2>
+<ul>
+<li><code>alignPoints</code>：pointIds ≥2。axis：left｜center｜right｜top｜middle｜bottom。</li>
+<li><code>distributePoints</code>：pointIds ≥3。axis：x｜y。</li>
+<li><code>equalizeSegments</code>：segmentIds ≥2。可選 length，否則用中位長。</li>
+<li><code>setLayers</code>：旗標見 §2。solutionShow 預設 true；solutionMaxStep 只顯示到該步。</li>
+<li><code>insertTemplate</code>（addTemplate）必填 id。可選 dx, dy, scale, cellSize。基礎形狀：rightTri isoTri genTri parallelogram trapezoid pentagon，以及 rectPrism frustum tetra pyramid triPrism cuboid cube cylinder cone。</li>
+<li>id 也可為 2012–2018 DSE 題號（149 題），如 <code>2018-P2-Q41</code>、<code>dse-2018-p2-q41</code>、<code>2017_P1_Q19</code>。大小寫與 _／- 不分。dx／dy 平移該題的世界座標、文字與圖表原點；省略則用題庫原座標。</li>
+</ul>
+
+<h2 id="s12">12. 核心規則與精選範例</h2>
+<ul>
+<li>只輸出本頁的 op。貼上的是 ops 陣列，不是 macro 名。</li>
+<li>先建被引用的 id。交點、垂足、圓周點、三角形中心用 §5，不要手算。</li>
+<li>完整圖檔要有 points 等陣列。省略可選欄位就用該欄預設，其餘幾何不變。</li>
+</ul>
 <pre>[
-  { "op": "addPoint", "id": "A", "x": 100, "y": 200 },
-  { "op": "addPoint", "id": "B", "x": 400, "y": 200 },
-  { "op": "addSegment", "id": "AB", "a": "A", "b": "B" },
-  { "op": "addMidpoint", "id": "M", "segmentId": "AB", "markEqual": true, "equalGroup": 0 },
-  { "op": "addRatioPoint", "id": "G", "a": "A", "b": "M", "m": 2, "n": 1 },
-  { "op": "addPoint", "id": "C", "x": 250, "y": 80 },
-  { "op": "addSegment", "id": "BC", "a": "B", "b": "C" },
-  { "op": "addCircle", "id": "c1", "centerId": "A", "throughId": "B" },
-  { "op": "addIntersection", "id": "D", "of1": "BC", "of2": "c1", "avoidPointId": "B" }
+  {"op":"addPoint","id":"A","x":180,"y":360,"label":"A"},
+  {"op":"addPoint","id":"B","x":380,"y":360,"label":"B"},
+  {"op":"addPoint","id":"C","x":180,"y":200,"label":"C"},
+  {"op":"addSegment","a":"A","b":"B"},
+  {"op":"addSegment","a":"B","b":"C"},
+  {"op":"addSegment","a":"C","b":"A"},
+  {"op":"addRightAngle","vertex":"A","arm1":"B","arm2":"C"},
+  {"op":"addCoordPlot","id":"plot1","ox":280,"oy":340,"unitPx":36,
+    "curves":[{"type":"line","params":{"m":-0.5,"c":3},"label":{"show":true,"text":"L_1"}}]},
+  {"op":"insertTemplate","id":"2018-P2-Q41","dx":40,"dy":20}
 ]</pre>
-    <p class="warn">仍為 UI-only（無同名 JSON op）：水平 <code>horizontal</code>、鉛垂 <code>perpendicular</code> — 用 <code>addPoint</code>+<code>addSegment</code>（同 y／同 x）。工具列中點／比例／交點已有對應 JSON op，勿再手算。<br />
-      <strong>不是</strong> UI-only：<strong>⊥ 座標</strong> → 用 <code>addCoordPlot</code> / <code>addCurve</code>（見 §10）。勿臆造 <code>addCoord</code>／<code>addCoordMark</code>。</p>
-
-    <h3>5.1 三角形中心、方位角、圓餅圖</h3>
-    <p>三個 op 都展開成既有的點、線、圓、填色、角弧與文字。沒有新欄位時，舊圖與舊 op 不變。退化（邊長過短或三點共線）只 <code>console.warn</code> 並跳過，不 throw。找不到的點 id 仍 throw。</p>
-    <p><code>addTriangleCenter</code>（別名 <code>addIncircle</code>、<code>addCircumcircle</code>）。必填 <code>a</code>、<code>b</code>、<code>c</code>（頂點 id；<code>addShape</code> 的 <code>KA</code> 與裸字母照舊解析）。<code>kind</code>：<code>incentre</code>｜<code>incenter</code>（<code>addIncircle</code> 預設）｜<code>circumcentre</code>｜<code>circumcenter</code>（<code>addCircumcircle</code> 預設）｜<code>centroid</code>｜<code>orthocentre</code>｜<code>orthocenter</code>。<code>addTriangleCenter</code> 本身必填 <code>kind</code>。</p>
-    <ul>
-      <li>內心 I = (a·A + b·B + c·C) / (a+b+c)，a=|BC|、b=|AC|、c=|AB|。畫圓時半徑是 I 到直線 AB 的距離，圓通過該垂足。<code>markTouchPoints:true</code> 或 <code>touchIds:["idAB","idBC","idCA"]</code>（僅內心）會留下 AB、BC、CA 上的可見切點；否則垂足 <code>hidden:true</code>。</li>
-      <li>外心用垂直平分線交點；畫圓時圓通過頂點 <code>a</code>。共線則跳過，不建圓、也不建外心。</li>
-      <li>重心是三頂點平均，共線仍建立。垂心是 A 高（⊥ BC）與 B 高（⊥ CA）的交點；共線則跳過。</li>
-      <li>可選中心 <code>id</code>、<code>hidden</code>、<code>label</code>（<code>true</code>＝文字為點 id，或非空字串；<code>hidden:true</code> 不加標籤）、<code>labelOx</code>／<code>labelOy</code>，以及既有的 <code>ox</code>／<code>oy</code>（數字＝明確偏移，見 §3）。<code>drawCircle</code> 在兩個別名預設 true，其餘預設 false。<code>circleId</code>、<code>circleStyle</code> 只在有畫圓時使用。</li>
-      <li>可選 <code>marker</code>（<code>"x"</code>｜<code>"foot"</code>｜<code>"none"</code>）與 <code>showDot</code>（<code>false</code> 同 <code>marker:"none"</code>）。只寫在建立的中心點上（內心、外心、重心、垂心），畫布與 <code>documentToSvg</code> 依此畫標記。<code>marker:"x"</code> 在該點畫 ×。省略 <code>marker</code> 與 <code>showDot</code> 仍是圓點，座標、點 id 與切點都不改。切點不套用這個標記。<code>hideExportPoints</code>（預設開）只藏預設小圓點；點不是 <code>hidden</code> 且 <code>marker</code> 為 <code>"x"</code> 或 <code>"foot"</code> 時，畫布與 <code>documentToSvg</code> 仍畫 ×。</li>
-    </ul>
-    <p><code>addBearing</code>（別名 <code>addCompass</code>）。必填 <code>at</code>（別名 <code>pointId</code>）。<code>northLen</code> 預設 56，向北（−y）到隱藏箭尖；實線北段，箭尖另有兩小段實線箭頭。<code>northLabel</code> 預設 <code>"N"</code>；<code>false</code> 或 <code>""</code> 不標。<code>showCross</code> 預設 false：在 <code>at</code> 加向東、向西、向南的短虛線刻度。<code>to</code> 才畫方位弧。<code>from</code> 預設 <code>"N"</code>，亦可 <code>"S"</code>｜<code>"E"</code>｜<code>"W"</code>。<code>text</code> 例如 <code>"52°"</code>。<code>mode</code>：<code>"acute"</code>（預設，from 軸與 at→to 的劣角；N 52° E、S 38° W）｜<code>"cw"</code>（別名 <code>"true"</code>：一律從正北順時針量到 at→to；大於 180° 則 <code>reflex:true</code>）。<code>arcSize</code> 預設 16，且不會大於 <code>northLen × 0.30</code>（預設北長 56 時為 16）。見 §7。</p>
-    <p><code>addPieChart</code>（別名 <code>addPie</code>）。必填 <code>x</code>、<code>y</code> 或 <code>centerId</code>，以及 <code>slices</code>（長度 ≥ 2）。<code>r</code> 預設 95。<code>startDeg</code> 預設 0（正東）；−90 是正北。<code>clockwise</code> 預設 true。<code>idPrefix</code> 可選。每一塊用 <code>angle</code>（度，原樣使用）或 <code>value</code>（依總和正規化成 360°）；每一塊都有 <code>angle</code> 時不當成 value。大於 180° 的塊，以及逆時針正好 180° 的塊，拆成兩份劣弧填色（既有扇形填色仍走劣弧）。整圓用一個 <code>addCircle</code> 當外框。<code>label</code> 放在角平分線上，半徑比例 <code>labelRadiusRatio</code> 預設 0.62，經 <code>addText</code>（沿用既有光暈）。同一塊同時有 <code>label</code> 與 <code>angleText</code>（別名 <code>angleLabel</code>，寫入仍是 <code>angleText</code>）或 <code>rightAngle:true</code>，而且 op 與該塊都沒有設定 <code>labelRadiusRatio</code> 時：類別標在外圈約 <code>0.68r</code>；扇角小於 45° 則把類別標推到餅外約 <code>1.16r</code>，並依左右半邊設 <code>text-anchor</code>（右半 <code>left</code>、左半 <code>right</code>）。角文放在內圈約 <code>0.36r</code>，離開圓心小弧。明確的 <code>labelRadiusRatio</code>（op 或該塊）仍只決定類別標半徑，不套這組內外分裂。只有類別、沒有角文時維持 <code>0.62</code>。<code>angleText</code>／<code>angleLabel</code> 在圓心加 <code>addAngleArc</code>（超過 180° 為優角）；圓心弧 <code>size</code>＝<code>round(max(12, min(16, r × 0.19)))</code>，可用 <code>arcSize</code> 覆蓋。<code>rightAngle:true</code> 為該塊加 <code>addRightAngle</code>。可選 <code>pattern</code>（<code>hatch</code>｜<code>solid</code>）與 <code>opacity</code>；未指定時實心用一組淺色、透明度 0.55。省略下列新欄位時，點 id、座標、扇形與文字位置與 v13.5.55 相同。<code>subLabel</code>（或 <code>label</code> 含換行，例如 <code>"Others\n46%"</code>）把類別分成兩行，都在角平分線、<code>labelRadiusRatio</code>（預設 <code>0.62r</code>）上，行距約 18；這種標籤預設留在餅內，不會被推到 <code>1.16r</code>。<code>keepLabelsInside:true</code> 則強制每一個類別標都留在餅內（小於 45° 的內外分裂改停在 <code>0.68r</code>、置中）。每一塊的 <code>arcSize</code> 蓋過整餅的 <code>arcSize</code>。<code>staggerArcs:true</code> 時偶數塊用該 <code>arcSize</code>、奇數塊用 <code>arcSize+5</code>；扇角小於 50° 且有 <code>angleText</code> 時，角文改放在約 <code>0.38r</code>–<code>0.42r</code>，避開圓心弧。這些旗標沒設就不改舊的角文位置。<code>idPrefix</code> 非空時，另加別名 <code>{idPrefix}O</code>（圓心）與 <code>{idPrefix}0</code>…<code>{idPrefix}{n-1}</code>（依序的相異邊界點；整圓時 n 等於塊數）。該 id 已經是點，或已被別名占用，就跳過，不改名、不移動既有點。之後 <code>addAngleArc</code> 可用這些別名。</p>
-<pre>[
-  { "op": "addIncircle", "a": "A", "b": "B", "c": "C", "id": "I", "markTouchPoints": true },
-  { "op": "addBearing", "at": "P", "to": "Q", "from": "N", "text": "52°", "mode": "acute" },
-  { "op": "addPieChart", "x": 420, "y": 240, "slices": [
-      { "angle": 90, "label": "Q1", "rightAngle": true },
-      { "angle": 270, "label": "rest" }
-  ] }
-]</pre>
-
-    <h2>6. 圓件／切線 / Circle parts</h2>
-    <p>皆需已有 <code>circleId</code>。方向可用點 id，或 <code>angle</code>（弧度）／<code>deg</code>（度）；預設角 0＝正 x。</p>
-    <table>
-      <thead><tr><th>op</th><th>必填</th><th>方向／尺寸</th></tr></thead>
-      <tbody>
-        <tr><td><code>addTangent</code></td><td><code>circleId</code></td><td><code>touchId</code>｜<code>pointId</code>｜<code>angle</code>｜<code>deg</code>；長度 <code>halfLen</code>（半長，預設 40）或 <code>length</code>（全長）；可選 <code>aId</code>, <code>bId</code>, <code>style</code>, <code>order</code>, <code>showDot</code>, <code>marker</code>（<code>"x"</code>｜<code>"foot"</code>｜<code>"none"</code>）, <code>hidden</code>。省略 <code>showDot</code> 與 <code>marker</code> 時，<code>aId</code>/<code>bId</code> 記 <code>marker:"none"</code>，不畫黑圓點（座標不變）。<code>showDot:true</code> 即使 <code>hideExportPoints</code> 仍畫圓點。<code>marker:"x"</code>／<code>"foot"</code> 仍畫 ×</td></tr>
-        <tr><td><code>addRadius</code></td><td><code>circleId</code></td><td><code>throughId</code> 或 <code>angle</code>/<code>deg</code>（缺則建圓周點）</td></tr>
-        <tr><td><code>addDiameter</code></td><td><code>circleId</code></td><td>方向 <code>angle</code>/<code>deg</code>/<code>throughId</code>；建兩端點</td></tr>
-        <tr><td><code>addChord</code></td><td><code>circleId</code></td><td>兩端：<code>startId</code>+<code>endId</code>（或 <code>a</code>/<code>b</code>），或 <code>angle0</code>/<code>angle1</code>，或 <code>deg0</code>/<code>deg1</code></td></tr>
-      </tbody>
-    </table>
-    <p class="note"><strong>addTangent 端點空間對應</strong>（預設 <code>order:"leftToRight"</code>）：<code>aId</code>＝左側（較小 x），<code>bId</code>＝右側（較大 x）；若切線近鉛垂（|Δx|≤1e-3），則 <code>aId</code>＝上方（較小 y）、<code>bId</code>＝下方。例：圓底切點的水平切線 → a 在左、b 在右（再接直角／弧時用 a／b 不會左右顛倒）。可選 <code>order:"ccw"</code> 改為沿幾何切向（−sin θ, cos θ）不交換。<span class="en">Default leftToRight: aId left / bId right; nearly vertical → aId above.</span></p>
-
-    <h2>7. 記號 / Marks</h2>
-    <table>
-      <thead><tr><th>op</th><th>必填</th><th>可選</th></tr></thead>
-      <tbody>
-        <tr><td><code>addRightAngle</code></td><td><code>vertex</code>, <code>arm1</code>, <code>arm2</code>（點 id）</td><td><code>size</code>；<code>mode</code> <code>"2d"</code>（預設，紙上小方標記）｜<code>"3d"</code>；<code>skew:true</code> 等同 <code>mode:"3d"</code>（沿兩臂的平行四邊形，邊長＝<code>size</code> 世界單位）</td></tr>
-        <tr><td><code>addAngleArc</code>＝<code>addArc</code></td><td>同上</td><td><code>size</code> 預設 18（世界單位半徑）。未強制放大時 <code>effectiveR = min(r, max(10, minArmLen × 0.30))</code>；<code>clamp:false</code> 或 <code>forceRadius:true</code> 才保留大於夾限的半徑。文字在 <code>effectiveR + 11</code>（再加 <code>textRadiusOffset</code>）；掃角小於 25° 且有文字時，再把文字沿平分線外推，使字心離開兩臂。雙弧第二圈在 <code>effectiveR + 5</code>。<code>group</code>（0 單／1 雙）, <code>text</code>, <code>reflex</code>；可選 <code>textRadiusOffset</code>, <code>textOx</code>, <code>textOy</code></td></tr>
-        <tr><td><code>addReflex</code></td><td>同角弧</td><td>強制 <code>reflex:true</code>（優角）</td></tr>
-        <tr><td><code>addParallelMark</code>＝<code>addParallel</code></td><td><code>segmentId</code></td><td><code>group</code> 0/1, <code>side</code> ±1</td></tr>
-        <tr><td><code>addEqualMark</code>＝<code>addEqual</code></td><td><code>segmentId</code></td><td><code>group</code>, <code>side</code></td></tr>
-        <tr><td><code>addLengthLabel</code>＝<code>addLength</code></td><td><code>segmentId</code></td><td><code>text</code>, <code>side</code>（±1 或 <code>above</code>｜<code>below</code>｜<code>left</code>｜<code>right</code>）, <code>style</code>（text｜dim｜arcs｜ends）, <code>stroke</code>（arcs：solid｜dashed｜dotted，預設 dotted）, <code>orient</code>（tilt｜horizontal）, <code>size</code></td></tr>
-        <tr><td><code>addMidTick</code></td><td><code>segmentId</code></td><td><code>pointId</code>（比例分點短劃）</td></tr>
-        <tr><td><code>addBearing</code>＝<code>addCompass</code></td><td><code>at</code>（別名 <code>pointId</code>）</td><td>北向箭、方位弧與圓餅圖的參數見 §5.1。<code>mode:"cw"</code>（別名 <code>"true"</code>）大於 180° 時角弧為優角</td></tr>
-        <tr><td><code>addBoxWhisker</code>＝<code>addBoxPlot</code></td><td>水平：<code>y,min,q1,median,q3,max</code>；垂直另加 <code>orientation:"v"</code>＋<code>x</code></td><td><code>outliers[]</code>, <code>ticks[]</code>（數字＝僅刻度；或 <code>{pos,label?}</code>／<code>{x|y,label?}</code>；標籤畫在軸外側；<code>min/q1/median/q3/max</code> 皆為世界座標）, <code>boxHeight</code>, <code>cap</code>（端帽半長，舊欄位）, <code>capHeight</code>（端帽全長；<code>0</code> 不畫端帽，<strong>不會</strong>退回 <code>0.55 × boxHeight</code>；有寫就蓋過 <code>cap</code>；兩者都省略時全長仍是 <code>0.55 × boxHeight</code>）, <code>showCaps:false</code>（不畫端帽，即使 <code>capHeight</code> 為正）, <code>axisArrows</code>（<code>"both"</code> 預設｜<code>"right"</code>｜<code>"none"</code>）, <code>guideStyle</code>（<code>"dashed"</code> 預設｜<code>"dotted"</code>｜<code>"solid"</code>｜<code>"none"</code>；導引仍只向下接到數線）, <code>tickGridStyle</code>（<code>"none"</code> 預設，不畫、舊圖不變｜<code>"dotted"</code>｜<code>"dashed"</code>｜<code>"solid"</code>：每個刻度一條背景線，畫在盒與鬚之下；水平圖是鉛垂線，預設從 <code>y - boxHeight*0.95</code> 到 <code>axisY</code>。<code>tickGridTop</code> 是該端的世界座標，優先於 <code>tickGridExtend</code>；<code>tickGridExtend</code> 是從中線量起的距離，省略則為 <code>boxHeight*0.95</code>。導引仍只向下）, <code>showAxis</code>, <code>axisY</code>/<code>axisX</code>, <code>axisMin</code>/<code>axisMax</code>（數線兩端；省略則涵蓋鬚、離群值與刻度）, <code>axisLabel</code>（別名 <code>xLabel</code>／<code>yLabel</code>）</td></tr>
-        <tr><td><code>addBarChart</code>＝<code>addBar</code></td><td><code>x</code>, <code>y</code>（資料區左下）, <code>categories[]</code>, <code>values[]</code>｜<code>heights[]</code></td><td><code>plotW</code>/<code>plotH</code>, <code>yMin</code>/<code>yMax</code>, <code>yTicks</code>/<code>yStep</code>（<code>yTicks</code> 是陣列就原樣採用，含 <code>[]</code>：不畫刻度線、也不畫數字。只有省略、<code>null</code> 或 <code>undefined</code> 才依 <code>yMin</code>/<code>yMax</code>/<code>yStep</code> 生成。畫布與 <code>documentToSvg</code> 相同）, <code>xLabel</code>, <code>yLabel</code>（沿軸直寫）, <code>yLabelMode</code> <code>rotate</code>｜<code>stack</code>, <code>barPattern</code> <code>hatch</code>｜<code>solid</code>, <code>showGrid</code>, <code>title</code>（省略或空白不畫；非空字串置中於 <code>(x + plotW/2, y - plotH - 26)</code>）, <code>boxed</code>（預設 <code>false</code>，只畫 L 形軸；<code>true</code> 再加頂邊 <code>(x, y-plotH)–(x+plotW, y-plotH)</code> 與右邊落到 <code>(x+plotW, y)</code>）</td></tr>
-        <tr><td><code>addCumulativeFrequency</code>＝<code>addOgive</code></td><td><code>x</code>, <code>y</code>（圖左下角）, <code>boundaries</code>, <code>values</code>（等長）</td><td><code>smooth:true</code> 才畫 S 形，預設折線。<code>showGrid</code> 橫線線寬是主軸的 0.42 倍、細虛線。投影 y 若落在已有 y 刻度上，不疊黑字與紅字；<code>role:"solution"</code> 時把該刻度改成詳解紅。<code>projections:[{y,xLabel?,yLabel?,role?,solutionStep?}]</code> 從該 y 畫虛線水平到曲線再垂直落到 x 軸。存在 <code>barCharts</code>，<code>kind:"ogive"</code>。SVG 匯出時文字、點半徑乘上 export <code>scale</code></td></tr>
-        <tr><td><code>addHistogram</code></td><td><code>x</code>, <code>y</code>, <code>values</code>，以及 <code>boundaries</code>（比 values 多 1）或等長 <code>centers</code></td><td>柱與柱零間距。<code>showFrequencyPolygon:true</code> 連柱頂中點並落到兩端 x 軸。<code>barPattern</code> <code>hatch</code>｜<code>solid</code>。<code>kind:"histogram"</code></td></tr>
-        <tr><td><code>addDotPattern</code></td><td><code>x</code>, <code>y</code>, <code>patterns</code></td><td><code>patterns</code> 可以是 <code>[[col,row],…]</code>（第三項 <code>"solution"</code>）、<code>{rows,align?,solution?}</code> 或 <code>{kind:"triangular"|"square"|"hexagonal",count,solution?}</code>。<code>rows[0]</code> 是最上一列，最後一項是最下一列（+y 向下）。<code>verticalAlign</code>：省略或 <code>"center"</code> 維持 v13.5.62（各組頂列對在 <code>y</code>，箭頭與省略號在全域 <code>midY</code>；列數相同的 <code>"center"</code> 座標不變）｜<code>"top"</code>（各組頂列對齊，箭頭仍在 <code>midY</code>）｜<code>"bottom"</code>（各組最後一列落在同一條 <code>baseY</code>）｜<code>"middle"</code>（各組第一列下移 <code>(maxRows − groupRows) / 2</code> 列，使每組垂直中心、箭頭與句尾省略號同在 <code>midY</code>。最多 7 列時，3 列的組下移 2、5 列下移 1、7 列下移 0。<code>rows[0]</code> 仍是該組最上一列）。<code>centerRows:true</code> 且 <code>verticalAlign:"center"</code> 時做同樣的置中。<code>"top"</code>、<code>"bottom"</code> 與列數相同的 <code>"center"</code> 座標與 v13.5.62 相同。<code>verticalAlign:"bottom"</code> 且省略 <code>arrowAlign</code> 時，箭頭與省略號改在 <code>arrowY = baseY − 0.25 × pitchY</code>（<code>pitchY</code> 即 <code>dotGap</code>），貼在底列上方，不再浮在只有一列的組的頭頂。<code>arrowAlign</code>：<code>"bottom"</code>（這條 <code>arrowY</code>）｜<code>"middle"</code>（舊的全域 <code>midY</code>）。<code>arrowYOffset</code> 再加到 <code>arrowY</code>。<code>arrowGap</code> 預設 20：箭兩側、點的墨水邊緣到箭身的留白（實距至少 18）。<code>arrowWidth</code> 預設 27。<code>arrowStyle</code>：<code>"line"</code>（預設，線箭）｜<code>"block"</code>（七頂點空心塊箭多邊形）。<code>trailingArrow</code> 預設 <code>true</code>：最後一組與句尾省略號之間再畫一隻同樣留白的箭（DSE 2012 卷二 Q12 那種）；<code>false</code> 則最後一組之後不畫箭（v13.5.53／54）。省略號之後不再多畫一隻指向空白的箭。<code>dotRadius</code> 省略為 4.5。預設填色仍是實心墨水。可選 <code>dotFill</code>（例如 <code>"#bdbdbd"</code>）與 <code>dotStroke</code>（例如 <code>"#111111"</code>），畫布與 SVG 都畫。新點可帶 <code>role:"solution"</code>。<code>kind:"dots"</code></td></tr>
-        <tr><td><code>addStemLeaf</code>＝<code>addStemAndLeaf</code></td><td><code>x</code>, <code>y</code>（表頭左上）, <code>rows</code>（<code>[{stem, leaves}]</code>，<code>leaves</code> 可為空陣列或空字串）</td><td><code>stemHeader</code> 預設 <code>"Stem (tens)"</code>，<code>leafHeader</code> 預設 <code>"Leaf (units)"</code>，<code>rowGap</code> 預設 32，<code>leafGap</code> 預設 26，<code>fontSize</code> 預設 14。畫兩條與表頭同寬的底線，以及一條從表頭穿到最後一列之下的垂直分隔線。莖在分隔線左側右對齊。葉在分隔線右側，以固定 <code>leafGap</code> 對齊成直行。存在 <code>barCharts</code>，<code>kind:"stemLeaf"</code>。畫布與 <code>documentToSvg</code> 都畫，並納入自動 viewBox（留白至少 16px）</td></tr>
-      </tbody>
-    </table>
-    <p class="note"><code>arm1</code>/<code>arm2</code> 是角兩邊上的<strong>點</strong> id，不是線段 id。<br />
-      <strong>addLengthLabel <code>side</code></strong>：存檔仍為 ±1。字串依 a→b 法線 <code>(−dy, dx)</code>（side +1）對應世界方向：水平線 a→右 時 <code>below</code>＝+1、<code>above</code>＝−1；鉛垂線 a→下 時 <code>left</code>＝+1、<code>right</code>＝−1。角標／長度標／點標文字有紙白光暈（screen 用畫布底色）。<br />
-      <strong>addBoxWhisker <code>ticks</code></strong>：純數字陣列＝只畫刻度；物件可帶標籤，例 <code>ticks: [{ "pos": 150, "label": "10" }, { "pos": 200, "label": "20" }]</code>。標籤在水平軸下方／垂直軸左側。五數摘要 <code>min/q1/median/q3/max</code> 與 <code>pos</code> 皆為<strong>世界座標</strong>（不是資料刻度自動對應）。<br />
-      <strong>addBoxWhisker <code>axisLabel</code></strong>：可選字串，別名 <code>xLabel</code>、<code>yLabel</code>（同時給時用 <code>axisLabel</code>，否則 <code>xLabel</code>，否則 <code>yLabel</code>）。空白字串不畫，也不必另呼叫 <code>addText</code>。水平盒鬚：數線涵蓋 <code>[axisMin, axisMax]</code>（省略則含鬚、離群值與刻度）。<code>axisArrows</code> 預設 <code>"both"</code>（兩端都有箭頭）；<code>"right"</code> 只留數值增大那一端（水平為右箭）；<code>"none"</code> 不畫箭。文字 <code>align:"left"</code> 放在右端外側，並垂直置中於數線 <code>axisY</code>。五數導引只從盒底或鬚端向下接到數線，不會伸到盒頂之上。<code>guideStyle</code> 預設 <code>"dashed"</code>，也可 <code>"dotted"</code>、<code>"solid"</code>、<code>"none"</code>。<code>tickGridStyle</code> 預設 <code>"none"</code>（不畫刻度背景線）。設成 <code>"dotted"</code>、<code>"dashed"</code> 或 <code>"solid"</code> 時，每個刻度畫一條在盒與鬚之下的背景線，預設上到 <code>y − boxHeight×0.95</code>、下到數線；<code>tickGridTop</code>／<code>tickGridExtend</code> 可改上端。導引仍然只向下。<code>tickGridStyle:"dotted"</code> 是緊密點線，畫布 <code>setLineDash([2, 2])</code> 與 SVG <code>stroke-dasharray="2 2"</code> 相同，不是長虛線；刻度背景線的筆畫不會把五數導引改成實線。<code>axisArrows:"none"</code> 與 <code>guideStyle:"none"</code> 在畫布和 <code>documentToSvg</code> 都不畫箭、也不畫五數導引。端帽：<code>cap</code> 仍是半長；<code>capHeight</code> 是全長，有寫就蓋過 <code>cap</code>。<code>capHeight:0</code> 或 <code>showCaps:false</code> 不畫端帽（0 不會退回 <code>0.55 × boxHeight</code>；<code>showCaps:false</code> 即使 <code>capHeight</code> 為正也不畫）。兩者都省略時全長仍是 <code>0.55 × boxHeight</code>。垂直盒鬚：文字置中於數線頂端上方。<code>documentToSvg</code> 的 viewBox／自動邊界含整條數線、箭頭、整段盒與鬚，以及軸標題文字寬，左右留白仍至少 16px。<br />
-      <span class="en"><code>addBoxWhisker</code>: dedicated boxplot — do not assemble from rects/segments. Tick positions are caller-supplied only; optional <code>{pos,label}</code>. <code>addBarChart</code>: dedicated bars + vertical axis title — do not fake with rects or horizontal y-title. Length <code>side</code> accepts above/below/left/right mapped via a→b normal (−dy,dx).</span><br />
-      <strong>role／color</strong>：<code>addPoint</code>、<code>addPlotPoint</code>、<code>addSegment</code>、<code>addCircle</code>、<code>addEllipse</code>、<code>addSector</code>、<code>addLabel</code>、<code>addText</code>、<code>addRightAngle</code>、<code>addAngleArc</code>、<code>addReflex</code>、<code>addParallelMark</code>、<code>addEqualMark</code>、<code>addLengthLabel</code>、<code>addFoot</code>、<code>addMidpoint</code>、<code>addRatioPoint</code>、<code>addIntersection</code>、<code>addTangent</code>、<code>addRadius</code>、<code>addDiameter</code>、<code>addChord</code>、<code>addCurve</code>、<code>addFill</code>、<code>addCurveIntersection</code>、<code>addAreaBetweenCurves</code>、<code>addBearing</code> 可選 <code>role:"question"|"solution"</code>（預設 question，省略則不寫入）或 <code>solution:true</code>，以及 <code>color</code>。複合 op（垂足、內心、方位、圓餅、中點、比例點、交點、切線、半徑、直徑、弦、曲線交點、兩曲線間面積）會把 <code>role:"solution"</code> 與明確 <code>color</code> 傳給展開出的點、線段與記號。未指定顏色的解答元素：淺色畫布與白紙 SVG／PNG 用 <code>#dc2626</code>，暗色畫布用 <code>#f87171</code>；實心填色為該紅、透明度 0.25，斜線填色為紅色筆畫。明確 <code>color</code> 一律優先。見 §11 <code>solutionShow</code>。</p>
-
-    <h2>8. 填色 / <code>addFill</code></h2>
-    <p>可選：<code>color</code>（預設 <code>#666666</code>；hatch 預設 <code>#111111</code>）, <code>opacity</code>（預設 0.2；hatch 預設 1）, <code>pattern</code>：<code>solid</code>（預設）｜<code>hatch</code>（同向斜短線，考試棒陰影）, <code>hatchSpacing</code>。白色挖空：<code>color:"#ffffff", opacity:1</code>（僅其他複合遮罩；<strong>兩弧＋一邊請用 pathFill</strong>）。暗色畫布上，未指定或預設深色 hatch（<code>#111111</code>/<code>#000000</code>）會以淺 slate（如 <code>#94a3b8</code>）顯示；白紙 SVG／PNG 匯出仍用 <code>#111111</code>。</p>
-    <table>
-      <thead><tr><th>kind</th><th>必填</th><th>tip</th></tr></thead>
-      <tbody>
-        <tr><td><code>polygon</code>（預設）</td><td><code>pointIds</code> ≥3</td><td>亦接受 <code>points</code>。或 <code>mathPoints:[[u,v],…]</code>＋可選 <code>plotId</code>（預設最後一個座標圖），依該圖比例換成世界頂點後成為一般多邊形填色（自動頂點預設 <code>hidden:true</code>，見 §10.6；<code>pattern</code> 仍可用 <code>hatch</code> 或實心／透明度）</td></tr>
-        <tr><td><code>sector</code></td><td><code>centerId</code>, <code>startId</code>, <code>endId</code></td><td>可選 <code>circleId</code></td></tr>
-        <tr><td><code>segment</code></td><td><code>startId</code>, <code>endId</code> + (<code>circleId</code>|<code>centerId</code>)</td><td>弓形</td></tr>
-        <tr><td><code>polyArc</code></td><td><code>pointIds</code> ≥2 + <code>centerId</code>, <code>startId</code>, <code>endId</code></td><td>折線＋弧閉合</td></tr>
-        <tr><td><code>pathFill</code></td><td><code>edges</code> ≥2</td><td><code>{type:"line",a,b}</code> 或 <code>{type:"arc",centerId,from,to,circleId?}</code>；兩弧＋弦可亂序，會自動接封閉。每條弧用自己的半徑 <code>hypot(from−center)</code>，沿有號劣弧 <code>dTheta ∈ (-π, π]</code> 取樣（<code>a0+(i/steps)·dTheta</code>，<code>steps=max(16, ceil(|dTheta|·r/4))</code>）。<code>dTheta&lt;0</code>（例如 A 在 +36° 到 B 在 −36°）仍繞左側圓心、中點在 0°，不把取樣鏡射到弦的另一側。SVG <code>A</code>：<code>dTheta&lt;0</code> 時 <code>sweep=0</code>，<code>dTheta≥0</code> 時 <code>sweep=1</code>。邊不得自交</td></tr>
-        <tr><td><code>betweenCurves</code></td><td><code>curve1</code></td><td>與 <code>addAreaBetweenCurves</code> 相同（見 §10.8）。沒有這個 <code>kind</code> 時，填色仍走原來的頂點／不等式</td></tr>
-      </tbody>
-    </table>
-    <pre><code>{ "op": "addFill", "kind": "pathFill", "opacity": 0.2, "edges": [
-  { "type": "line", "a": "A", "b": "C" },
-  { "type": "arc", "centerId": "O2", "from": "C", "to": "B" },
-  { "type": "arc", "centerId": "O1", "from": "B", "to": "A" }
-] }</code></pre>
-    <p class="note"><strong>pathFill</strong>：每條弧邊按該邊半徑走有號劣弧；反向內弧（from 的角度大於 to）中點在 0°、圓心留在原側，不要固定 <code>sweep=1</code>。整圈路徑的邊<strong>不可自交</strong>（否則填色／匯出可能錯）。兩弧＋弦可亂序。<br />
-      <span class="en">Each pathFill arc uses its own radius and the signed minor dTheta. A reverse inner arc keeps the center and passes through angle 0; SVG sweep is 0 when dTheta is negative and 1 otherwise. Edges must not self-intersect.</span></p>
-    <p><strong>可行區域</strong>：<code>addFill</code> 若帶 <code>inequalities</code>（該陣列必填）與可選 <code>plotId</code>，行為與 <code>addFeasibleRegion</code> 相同，預設 <code>pattern:"hatch"</code>。沒有 <code>inequalities</code> 時仍是原來的 <code>pointIds</code>／<code>mathPoints</code> 填色。參數與例子見 §10.7。</p>
-    <p><strong>兩曲線之間</strong>：<code>kind:"betweenCurves"</code> 與 <code>addAreaBetweenCurves</code> 相同。見 §10.8。</p>
-    <p><strong>三種統計圖</strong>（參數表在 §7）：<code>addCumulativeFrequency</code>（別名 <code>addOgive</code>）、<code>addHistogram</code>、<code>addDotPattern</code>。直方圖 <code>barPattern:"hatch"</code> 用與這裡相同的斜線；<code>smooth:true</code> 的累積頻數才是 S 形。三者都接受 <code>role:"solution"</code>。</p>
-
-    <h2>9. <code>addShape</code></h2>
-    <p>一次放平面／立體圖形（UI「圖形」拖放的 JSON 版）。</p>
-    <table>
-      <thead><tr><th>欄位</th><th>說明</th></tr></thead>
-      <tbody>
-        <tr><td><code>kind</code></td><td>見下</td></tr>
-        <tr><td><code>x</code>, <code>y</code></td><td>必填。平面＝第一角／原點；立體＝放置偏移</td></tr>
-        <tr><td><code>w</code> 或 <code>size</code></td><td>必填 &gt;0。平面＝寬；立體＝縮放寬度</td></tr>
-        <tr><td><code>h</code></td><td>平面高（可選＝w）。立體＝視覺高度（包圍盒高）；<strong>省略則維持現有比例</strong>（與只給 <code>w</code> 時的頂點相同）</td></tr>
-        <tr><td><code>style</code>, <code>label</code>/<code>labels</code>, <code>idPrefix</code></td><td>可選</td></tr>
-      </tbody>
-    </table>
-    <p><strong>平面</strong>：<code>square</code> <code>rect</code> <code>rhombus</code> <code>parallelogram</code> <code>trapezoid</code> <code>kite</code> <code>equilateral</code> <code>iso</code> <code>rightTri</code> <code>isoRight</code> <code>pentagon</code> <code>hexagon</code> <code>circle</code> <code>semicircle</code> <code>hemisphere</code> <code>sphere</code></p>
-    <p><strong>立體</strong>：<code>cube</code> <code>cuboid</code> <code>rectPrism</code> <code>frustum</code> <code>tetra</code> <code>pyramid</code> <code>triPrism</code> <code>cylinder</code> <code>cone</code></p>
-    <ul>
-      <li><code>rightTri</code>：直角在 <code>(x,y)</code>，水平腿 <code>w</code>、向下腿 <code>h</code></li>
-      <li><code>circle</code>：心 <code>(x,y)</code>，半徑點 <code>(x+w,y)</code>（半徑是 <code>w</code>，不是 <code>w/2</code>）</li>
-      <li><code>hemisphere</code>：心在 <code>(x,y)</code>，半徑同樣是 <code>w</code>。預設 <code>opening:"up"</code> 是碗（上緣水平橢圓、下半圓）。<code>opening:"down"</code> 是穹。<code>includeBaseCenter:true</code> 在緣心加點，id 為 <code>O</code> 或 <code>{prefix}O</code>。<code>waterLevel</code>（<code>0 &lt; t &lt; 1</code>）從最低點往上，畫水平截面橢圓（前實後虛）。<code>role:"solution"</code> 與 <code>solutionStep</code> 會寫到可見的心、緣、水位橢圓與字母上。其他 <code>addShape</code> 種類仍不傳 <code>role</code>。</li>
-      <li><code>sphere</code>：心 <code>O</code> 在 <code>(x,y)</code>，半徑 <code>w</code>。外圓加水平赤道橢圓；赤道前一半實線、後一半虛線（<code>backDashed</code> 預設 true）。<code>labels:false</code> 略過字母 O。同樣接受 <code>role:"solution"</code>。</li>
-      <li>別名：<code>prism</code>→<code>rectPrism</code>；<code>right</code>/<code>rightTriangle</code>→<code>rightTri</code></li>
-      <li><strong>立體</strong>會自動建立頂點標籤（A…），並用虛線表示隱藏邊。省略 <code>label</code>／<code>labels</code> 時仍標字母。<code>idPrefix</code>（如 <code>"K"</code>）把頂點 id 改成 <code>K0</code>…、線段 id 改成 <code>Ks0</code>…（與平面形相同）。<code>labels:false</code> 或 <code>label:false</code> 略過頂點字母（兩者任一為 false 即略過）。</li>
-      <li><code>h</code>：所有立體 kinds 的視覺高度。省略時 x／y 用同一個縮放，頂點與 v13.5.40 相同。</li>
-      <li><code>pyramid</code>／<code>cone</code> 可選 <code>apexOffset:[dx,dy]</code>（世界單位）平移頂點 V，使它不必在底心正上方（例如移到某一底邊頂點上方，做成直角側棱）。</li>
-      <li><code>includeBaseCenter:true</code>（預設 false）在底心加點，id 為 <code>O</code>，有 <code>idPrefix</code> 時為 <code>{prefix}O</code>（<code>K</code> → <code>KO</code>）。<code>drawHeight:true</code> 從該點到 V 畫點線。</li>
-      <li><code>cylinder</code>／<code>cone</code> 可選 <code>waterLevel</code>（<code>0 &lt; waterLevel &lt; 1</code>）。0 在較低的底、1 在圓柱上底或圓錐頂點；該高度的局部半徑畫水平橢圓，後一半虛線、前一半實線。</li>
-    </ul>
-    <p class="note"><span class="en">Solids auto-create vertex letters + hidden (dashed) edges. <code>idPrefix</code> prefixes vertex ids (<code>K0</code>…) and segment ids (<code>Ks0</code>…). Omit <code>h</code> to keep today's proportions. <code>apexOffset</code>, <code>includeBaseCenter</code> (<code>KO</code>), <code>drawHeight</code>, and <code>waterLevel</code> are optional.</span></p>
-
-    <h3>9.1 立體頂點順序（引擎實際命名）</h3>
-    <p>索引 0 起，與 <code>idPrefix</code> 的 <code>K0</code>… 對齊。畫布 +y 向下，所以模板裡較小的格子 y 在圖上較高。</p>
-    <table>
-      <thead><tr><th>kind</th><th>順序</th></tr></thead>
-      <tbody>
-        <tr><td><code>cuboid</code>／<code>cube</code></td><td>底 A,B,C,D，頂 E,F,G,H</td></tr>
-        <tr><td><code>rectPrism</code></td><td>A,B,C,D,E,F（六頂點草圖：A–D 一面，E 在 A 之上、F 在 B 之上）</td></tr>
-        <tr><td><code>frustum</code></td><td>下底 A,B,C,D，上底 E,F,G,H</td></tr>
-        <tr><td><code>tetra</code></td><td>A 為上方頂點，B,C,D 為底</td></tr>
-        <tr><td><code>pyramid</code></td><td>底 A,B,C,D，頂點 V</td></tr>
-        <tr><td><code>triPrism</code></td><td>前三角 A,B,C，後三角 D,E,F</td></tr>
-        <tr><td><code>cylinder</code></td><td>下橢圓心 O、右緣、下緣、左緣，上橢圓心 O′、右緣、下緣、左緣（只標 O 與 O′）</td></tr>
-        <tr><td><code>cone</code></td><td>底心 O、右緣、下緣、左緣、頂點 V</td></tr>
-      </tbody>
-    </table>
-    <p><strong>字母別名</strong>：標籤是 A、B、C…、V，點 id 仍是 <code>K0</code>…。之後的 <code>addSegment</code>、<code>addRightAngle</code> 等接受 <code>{idPrefix}{字母}</code>（<code>KA</code>、<code>KC</code>、<code>KV</code>），對到該字母的頂點（角錐／長方體的 C 是 <code>K2</code>，角錐的 V 是 <code>K4</code>）。那個字母還不是已有點 id 時，裸字母 <code>A</code>…<code>V</code> 也對到這個圖形的頂點。呼叫端已經建立的點不會被換掉：先有點 <code>C</code> 時，<code>C</code> 仍是那個點，<code>KC</code> 仍是 C 頂點。有畫出的 <code>labels</code> 覆寫時，別名跟畫面上的字母；<code>labels:false</code> 時仍用模板字母。多個圖形共用同一個裸字母時，後放的圖形生效；前綴別名（<code>KC</code>／<code>LC</code>）各自對到自己的頂點。真正的點 id（例如底心 <code>KO</code>）永遠優先於同名別名。</p>
-    <p class="note"><span class="en"><code>idPrefix:"K"</code> keeps ids <code>K0</code>…. Later ops may pass <code>KC</code> or, when no point <code>C</code> exists, bare <code>C</code>. A caller-created point is never replaced. Shown label letters win; with <code>labels:false</code> the template letters (A…H, V) still alias.</span></p>
-
-    <h3>9.2 <code>addRightAngle</code> 的 3D 標記</h3>
-    <p>預設 <code>mode:"2d"</code>（可省略）：沿兩臂方向的紙上記號，邊長跟匯出墨水（約數毫米），與以往相同。<code>mode:"3d"</code> 或 <code>skew:true</code>：取 <code>(arm1−vertex)</code>、<code>(arm2−vertex)</code> 的單位向量，邊長 <code>size</code>（世界單位），畫出經過 <code>vertex + s·u1</code>、<code>vertex + s·u1 + s·u2</code>、<code>vertex + s·u2</code> 的平行四邊形。兩臂在畫面上不垂直時，這是斜的平行四邊形，不是那枚較小的 2D 方標記。</p>
-
-    <h3>9.3 <code>add3DPolyhedron</code></h3>
-    <p>用面的外向法線決定實線／虛線，<strong>不要</strong>套用角錐模板那組寫死的隱藏邊。3D 軸：+X 右、+Y 上、+Z 朝觀察者（旋轉前）。<code>yawDeg</code> 繞 Y（預設 35），<code>pitchDeg</code> 再繞 X（預設 20，正值把 +Y 傾向觀察者）。<code>scale</code> 預設 40。<code>origin:[ox,oy]</code> 是投影後原點的世界座標。面可以順時針或逆時針。引擎用 Newell 算法線後，取全體頂點形心 G 與面心 Fc；若 <code>(Fc − G) · n &lt; 0</code> 就把 <code>n</code> 翻成朝外，所以不要求呼叫端把面收成逆時針。旋轉後，這條朝外法線的視空間 Z &gt; 0 為正面。至少屬於一個正面的邊（含輪廓）為 <code>solid</code>；只屬於背面的邊為 <code>dashed</code>。</p>
-    <p><code>idPrefix:"K"</code> 時頂點 id 為 <code>KA</code>、<code>KB</code>…（前綴接上頂點名字），線段 <code>Ks0</code>…。<code>labels:false</code> 略過字母；省略則標頂點名字。</p>
-<pre>[
-  {
-    "op": "add3DPolyhedron",
-    "origin": [280, 320],
-    "scale": 36,
-    "yawDeg": 32,
-    "pitchDeg": 18,
-    "idPrefix": "K",
-    "vertices": {
-      "A": [0, 0, 0], "B": [2, 0, 0], "C": [2, 0, 2], "D": [0, 0, 2],
-      "V": [0, 2, 0]
-    },
-    "faces": [
-      ["A", "D", "C", "B"],
-      ["A", "B", "V"],
-      ["B", "C", "V"],
-      ["C", "D", "V"],
-      ["D", "A", "V"]
-    ]
-  }
-]</pre>
-    <p class="note"><span class="en">Irregular pyramids (apex not above the base center) use the same normal test — there is no hard-coded hidden-edge pattern. Clockwise and counterclockwise faces are both corrected to outward normals. An edge on at least one front face, including the silhouette, is solid; a back-only edge stays dashed.</span></p>
-
-    <h3>9.4 圓柱／圓錐水位</h3>
-<pre>[
-  { "op": "addShape", "kind": "cylinder", "x": 200, "y": 240, "w": 120, "h": 160, "waterLevel": 0.5 },
-  { "op": "addShape", "kind": "cone", "x": 420, "y": 240, "w": 120, "apexOffset": [36, 0], "waterLevel": 0.5, "includeBaseCenter": true, "drawHeight": true, "idPrefix": "K" }
-]</pre>
-
-    <h2>10. 座標圖 / Coordinate plots ★</h2>
-    <p><strong>When</strong>：畫函數／圓／三角曲線。先 <code>addCoordPlot</code>，再可 <code>addCurve</code> 追加。<br />
-      UI 工具列 <strong>⊥ 座標</strong> 開的就是這組 op（不是獨立的「座標記號」op）。</p>
-    <p class="note"><strong>盒鬚圖</strong>請用 <code>addBoxWhisker</code>（§7 表），不要用 rect／segment 拼裝；軸刻度 <code>ticks[]</code> 必須由呼叫端給定位置。<br />
-      <strong>棒形圖</strong>請用 <code>addBarChart</code>；縱軸標題用 <code>yLabel</code>（會直寫），斜線填色用 <code>barPattern:"hatch"</code> 或 <code>addFill</code> 的 <code>pattern:"hatch"</code>。<br />
-      <strong>累積頻數</strong> <code>addCumulativeFrequency</code>（別名 <code>addOgive</code>）：<code>x</code>, <code>y</code> 是圖左下角，<code>boundaries</code> 與 <code>values</code> 等長。<code>smooth:true</code> 才畫 S 形，預設折線。<code>projections:[{y,xLabel?,yLabel?,role?}]</code> 從該 y 畫虛線水平到曲線再垂直落到 x 軸；<code>role:"solution"</code> 用詳解紅。<br />
-      <strong>直方圖</strong> <code>addHistogram</code>：連續 <code>boundaries</code>（比 <code>values</code> 多 1）或等長的 <code>centers</code>。柱與柱零間距。<code>showFrequencyPolygon:true</code> 連柱頂中點並落到兩端 x 軸。<code>barPattern</code> <code>hatch</code>｜<code>solid</code>。<br />
-      <strong>點陣</strong> <code>addDotPattern</code>：<code>patterns</code> 可以是 <code>[[col,row],…]</code>、<code>{rows:[1,3,3],align?}</code> 或 <code>{kind:"triangular"|"square"|"hexagonal",count}</code>。<code>rows[0]</code> 是頂列。某一點可帶 <code>role:"solution"</code>。垂直對齊、箭頭與填色見 §7。<br />
-      <strong>莖葉圖</strong> <code>addStemLeaf</code>（別名 <code>addStemAndLeaf</code>）：見 §7。存在 <code>barCharts</code>，<code>kind:"stemLeaf"</code>。<br />
-      這些圖存在 <code>barCharts</code>，用 <code>kind</code> 區分（<code>ogive</code>／<code>histogram</code>／<code>dots</code>／<code>stemLeaf</code>），沒有新的頂層鍵。<br />
-      正式卷匯出：<code>documentToSvg</code>／CLI 會畫出 <code>coordPlots</code>（軸／刻度／曲線），勿再手繪軸假裝。</p>
-
-    <h3>10.1 <code>addCoordPlot</code></h3>
-    <table>
-      <thead><tr><th>欄位</th><th>必填？</th><th>預設 / 說明</th></tr></thead>
-      <tbody>
-        <tr><td><code>ox</code>, <code>oy</code></td><td>必填</td><td>原點在<strong>世界座標</strong>的位置（建議落在畫面內，如 280, 320）</td></tr>
-        <tr><td><code>unitPx</code></td><td>可選</td><td>每單位像素，預設 <code>40</code>。未給 <code>xUnitPx</code>/<code>yUnitPx</code> 時兩軸都用它</td></tr>
-        <tr><td><code>xUnitPx</code> <code>yUnitPx</code></td><td>可選</td><td>兩軸可不同比例。世界座標：<code>x = ox + u·xUnitPx</code>，<code>y = oy − v·yUnitPx</code></td></tr>
-        <tr><td><code>xStep</code> <code>yStep</code></td><td>可選</td><td>預設 <code>1</code>。一般整數刻度開啟時，每隔 N 單位畫一格（<code>2</code> 會略過奇數）</td></tr>
-        <tr><td><code>xTicks</code> <code>yTicks</code></td><td>可選</td><td>給了就<strong>只</strong>畫這些刻度與標籤（該軸不再畫預設整數）。數字陣列 <code>[-4, 3]</code>，或 <code>[{ "pos": -4, "label": "-4" }, { "pos": 2.5, "label": "a" }]</code>（<code>pos</code> 也接受 <code>x</code>/<code>y</code>）。即使 <code>showTickLabels: false</code> 仍畫明確刻度與標籤。原點字母 <code>O</code> 已畫時（<code>showOrigin</code> 不是 <code>false</code>），<code>|pos| &lt; 1e-9</code> 且標籤是預設或明確的 <code>"0"</code> 只略過該<strong>文字</strong>（刻度線仍在），避免「O0」。自訂且不是 <code>"0"</code> 的文字仍畫。<code>showOrigin: false</code> 仍畫 <code>"0"</code>。非零刻度不略過。y 軸刻度文字（預設整數、明確 <code>yTicks</code>、以及 <code>addPlotPoint</code> 的 <code>yTickLabel</code>）右對齊，右緣在 <code>x = ox − 8</code>，白底光暈；一位、兩位與負號都在刻度短線左側約 4px，不壓短線、也不壓過軸的截距</td></tr>
-        <tr><td><code>xmin</code> <code>xmax</code> <code>ymin</code> <code>ymax</code></td><td>可選</td><td>預設 −2…6 / −2…6（數學座標；y 向上為正於軸上）</td></tr>
-        <tr><td><code>axisLabelX</code> <code>axisLabelY</code></td><td>可選</td><td>只有省略、<code>undefined</code> 或 <code>null</code> 才用預設 <code>"x"</code> / <code>"y"</code>。明確的 <code>""</code>、只含空白、或 <code>false</code> 會藏起該軸名，不會退回 <code>"x"</code>／<code>"y"</code>。單字 <code>axisLabelY</code>（如 <code>"y"</code>）仍在箭尖右上 <code>(+4, −2)</code>、左對齊。多於一個字（<code>"√y"</code>、<code>"log_9 y"</code>）改右對齊，右緣在箭尖左側 10px、下方 6px，並與向上箭的左翼保持至少 5px</td></tr>
-        <tr><td><code>axisLabelXPos</code></td><td>可選</td><td><code>"below"</code>（預設，軸名在 +x 箭尖右下方，與 v13.5.55 相同）｜<code>"right"</code>（軸名在箭尖右側 <code>xmaxPx+18</code>、<code>oy</code>，垂直置中於軸上）</td></tr>
-        <tr><td><code>showOrigin</code></td><td>可選</td><td>預設 true</td></tr>
-        <tr><td><code>showTicks</code></td><td>可選</td><td>預設 true — 刻度線（UI「顯示軸上刻度與數值」關時一併關）</td></tr>
-        <tr><td><code>showTickLabels</code></td><td>可選</td><td>預設 true — 軸上數字；設 <code>false</code> 時繪製／匯出亦隱藏<strong>預設</strong>刻度線（軸線與 O 仍在）。<code>xTicks</code>/<code>yTicks</code> 不受此開關影響</td></tr>
-        <tr><td><code>xAngleUnit</code></td><td>可選</td><td><code>"rad"</code>（預設）｜<code>"deg"</code> — 影響 sin/cos/tan 的 x</td></tr>
-        <tr><td><code>angleAxisOn</code></td><td>可選</td><td>預設 false — 角度軸刻度模式</td></tr>
-        <tr><td><code>curves</code></td><td>可選</td><td>建立時一併加入的曲線陣列</td></tr>
-        <tr><td><code>feasibleRegion</code></td><td>可選</td><td>一個可行區域物件（見 §10.7）。省略則座標圖與以前相同</td></tr>
-        <tr><td><code>feasibleRegions</code></td><td>可選</td><td>可行區域物件陣列。與 <code>feasibleRegion</code> 同時給時兩個都畫</td></tr>
-        <tr><td><code>id</code></td><td>可選</td><td>之後 <code>addCurve.plotId</code> 用</td></tr>
-      </tbody>
-    </table>
-    <p class="note">Plot 數學 y 向上；世界畫布仍 +y 向下 — 引擎會轉換。把 <code>ox,oy</code> 放在建議世界範圍內。</p>
-
-    <h3>10.2 曲線 <code>type</code> 與 <code>params</code></h3>
-    <table>
-      <thead><tr><th>type</th><th>params（預設）</th><th>公式意涵</th></tr></thead>
-      <tbody>
-        <tr><td><code>line</code></td><td><code>m:-1</code>, <code>c:4</code></td><td>y = mx + c</td></tr>
-        <tr><td><code>vline</code></td><td><code>x:0</code></td><td>鉛直線 x = k（可行區域的垂直邊界）</td></tr>
-        <tr><td><code>quad</code></td><td><code>a:1</code>, <code>b:0</code>, <code>c:0</code></td><td>y = ax² + bx + c</td></tr>
-        <tr><td><code>log</code>（別名 <code>log10</code>）</td><td><code>a:1</code>, <code>base:10</code></td><td>y = a·log_base(x)</td></tr>
-        <tr><td><code>ln</code></td><td><code>a:1</code></td><td>y = a·ln(x)</td></tr>
-        <tr><td><code>exp</code></td><td><code>a:1</code>, <code>b:e</code></td><td>y = a·bˣ</td></tr>
-        <tr><td><code>circle</code></td><td>見下</td><td>圓</td></tr>
-        <tr><td><code>sin</code> <code>cos</code> <code>tan</code></td><td><code>A:1</code>, <code>B:1</code>, <code>C:0</code>, <code>D:0</code></td><td>y = A·f(Bx+C)+D；x 單位見 <code>xAngleUnit</code></td></tr>
-        <tr><td>每條曲線可選 <code>domain</code></td><td><code>[uMin, uMax]</code></td><td>只畫 <code>uMin ≤ x ≤ uMax</code>。省略則維持原本的視窗範圍</td></tr>
-        <tr><td>每條曲線可選 <code>style</code></td><td><code>solid</code>（預設）｜<code>dashed</code>｜<code>dotted</code></td><td>寫進曲線並匯出（虛線帶 stroke-dasharray）</td></tr>
-        <tr><td>每條曲線可選 <code>color</code></td><td>省略</td><td>沒有 <code>color</code> 時，淺色畫布與白紙 SVG／PNG 用 <code>#111111</code>，暗色畫布用淺色筆畫（<code>#e6e8eb</code>）。缺標籤或只有一條曲線也不會變成白色</td></tr>
-      </tbody>
-    </table>
-    <p><strong>circle params</strong>：</p>
-    <ul>
-      <li><code>circleForm</code>：<code>"general"</code>（預設）｜<code>"standard"</code>｜<code>"center"</code></li>
-      <li>general：<code>D</code>, <code>E</code>, <code>F</code>（x²+y²+Dx+Ey+F=0）；預設 D0 E0 F−4</li>
-      <li>center／standard：<code>h</code>, <code>k</code>, <code>r</code>（或 <code>r2</code>）</li>
-    </ul>
-
-    <h3>10.3 曲線標籤 <code>label</code></h3>
-    <table>
-      <thead><tr><th>欄位</th><th>說明</th></tr></thead>
-      <tbody>
-        <tr><td><code>show</code></td><td>bool，預設 false</td></tr>
-        <tr><td><code>kind</code></td><td><code>"formula"</code>（預設）｜<code>"custom"</code>。未寫 <code>kind</code> 但給了 <code>text</code> 或 <code>customText</code> 時視為 <code>"custom"</code>。寫明 <code>kind:"formula"</code> 仍用公式</td></tr>
-        <tr><td><code>formulaMode</code></td><td><code>"algebraic"</code>｜<code>"numeric"</code></td></tr>
-        <tr><td><code>customText</code>／<code>text</code></td><td><code>text</code> 是 <code>customText</code> 的別名。可含 <code>_</code>／<code>^</code>（<code>L_1</code> → L 下標 1）</td></tr>
-        <tr><td><code>t</code>, <code>n</code></td><td>沿曲線位置／法向偏移（明確的數字 t∈[0,1]，n∈[−6,6]）。省略 <code>t</code>，或 <code>t:"auto"</code>，<strong>不是</strong>舊的預設 0.55：在可見窗 <code>[xmin,xmax]×[ymin,ymax]</code> 取樣，避開 x 軸（<code>|v|≈0</code>）、y 軸（<code>|u|≈0</code>）與曲線交點，再沿法線偏移，使標籤不壓在軸或曲線上。只有呼叫端明確寫了數字 <code>t</code> 才跳過避讓、停在該比例。只給 <code>{show:true, text}</code> 時，引擎不會把缺省的 0.55 寫進 <code>t</code>。試卷若把函數名釘在曲線末端，請寫數字 <code>t</code>（例如 <code>0.92</code>）或改用 <code>addText</code>。<code>t:"auto"</code> 可能把標籤放到軸的另一側</td></tr>
-      </tbody>
-    </table>
-
-    <h3>10.4 <code>addCurve</code></h3>
-    <p>必填 <code>plotId</code>；可選 <code>type</code>（預設 <code>line</code>）, <code>params</code>, <code>label</code>, <code>domain</code>, <code>style</code>, <code>id</code>。</p>
-
-    <h3>10.6 數學座標點、投影與區域填色</h3>
-    <p><code>addPlotPoint</code> 讀座標圖的 <code>ox</code>/<code>oy</code>/<code>unitPx</code>（及 <code>xUnitPx</code>/<code>yUnitPx</code>），在世界座標建立普通點 <code>id</code>，之後 <code>addSegment</code>／<code>addFill</code>／<code>addIntersection</code> 可直接用它。<code>addPoint</code> 帶同樣的 <code>u</code>/<code>v</code>（或 <code>mathX</code>/<code>mathY</code>）時行為相同。<code>label</code> 的 <code>ox</code>/<code>oy</code> 是標籤偏移，不是圖的原點。</p>
-    <ul>
-      <li><code>projectX: true</code>：從點到 x 軸 <code>(u, 0)</code> 的線段，線型 <code>projectStyle</code>（預設 <code>dashed</code>，亦可 <code>dotted</code>／<code>solid</code>）。<code>xTickLabel</code> 放在軸外側的落腳處。</li>
-      <li><code>projectY: true</code>：到 y 軸 <code>(0, v)</code> 的水平線段，可加 <code>yTickLabel</code>。文字右對齊，右緣在 <code>ox − 8</code>，白底光暈，與軸上 y 刻度同一條直線。</li>
-      <li>若該軸<strong>已經畫出</strong>同一位置的刻度標籤（<code>|pos − u| &lt; 1e-3</code> 或 <code>|pos − v| &lt; 1e-3</code>，含預設整數刻度），而且沒有 <code>forceTickLabel: true</code>，只畫投影線，不再疊第二個刻度文字（避免兩個顏色的同一個數字）。<code>forceTickLabel: true</code> 仍建立投影刻度文字。沒畫出來的刻度（例如 <code>showTickLabels: false</code> 時的預設整數，或被原點略過的 <code>"0"</code>）不算已顯示。<code>addCurveIntersection</code>／<code>addPlotIntersection</code> 經 <code>addPlotPoint</code>，規則相同。沒有座標圖、或沒有撞上：與以前相同，不拋錯。</li>
-      <li>投影線段與刻度文字會寫進圖檔，畫布／SVG／PNG 與儲存後再打開都還在。落腳點為隱藏點（不畫圓點）。</li>
-      <li>找不到座標圖：<code>console.warn</code> 並跳過，不拋錯。</li>
-    </ul>
-<pre>[
-  {
-    "op": "addCoordPlot",
-    "id": "plot1",
-    "ox": 280, "oy": 340, "unitPx": 40,
-    "xUnitPx": 36, "yUnitPx": 28,
-    "xmin": -4, "xmax": 6, "ymin": -2, "ymax": 6,
-    "xStep": 2, "yStep": 1,
-    "xTicks": [-4, { "pos": 2.5, "label": "a" }],
-    "yTicks": [{ "pos": 3, "label": "k" }],
-    "axisLabelX": "log_5 x",
-    "curves": [
-      { "type": "line", "params": { "m": 1, "c": 0 },
-        "domain": [0, 4], "style": "dashed",
-        "label": { "show": true, "kind": "custom", "customText": "y = x^2" } }
-    ]
-  },
-  {
-    "op": "addPlotPoint",
-    "id": "P",
-    "plotId": "plot1",
-    "u": 1, "v": 3,
-    "label": "P(1, 3)",
-    "ox": 18, "oy": -10,
-    "projectX": true, "projectY": true,
-    "projectStyle": "dashed",
-    "xTickLabel": "1", "yTickLabel": "3",
-    "forceTickLabel": true
-  },
-  {
-    "op": "addFill",
-    "kind": "polygon",
-    "plotId": "plot1",
-    "mathPoints": [[0, 0], [0, 3], [2, 6], [5, 0]],
-    "pattern": "hatch",
-    "opacity": 1
-  }
-]</pre>
-    <p><code>mathPoints</code> 自動產生的填色頂點預設 <code>hidden:true</code>，暗色畫布不會在角上畫白點；填色本身仍在。呼叫端自己建立的點（<code>pointIds</code>／<code>addPoint</code>／<code>addPlotPoint</code>）維持可見，除非該 op 自己寫了 <code>hidden:true</code>。</p>
-    <p class="note"><code>showTickLabels: false</code> 時預設整數刻度消失，但上面的 <code>xTicks</code>/<code>yTicks</code> 仍會畫出。省略新欄位的舊圖，刻度與比例與以前相同。</p>
-
-    <h3>10.7 可行區域 / Feasible region</h3>
-    <p><code>addFeasibleRegion</code>，或 <code>addCoordPlot</code> 的 <code>feasibleRegion</code>／<code>feasibleRegions</code>，或 <code>addFill</code> 帶 <code>inequalities</code>。必填 <code>inequalities</code>。省略 <code>plotId</code> 用最後一個座標圖；找不到圖：<code>console.warn</code> 並跳過，不拋錯。省略這些欄位時，舊座標圖與舊填色不變。</p>
-    <table>
-      <thead><tr><th>欄位</th><th>預設</th><th>說明</th></tr></thead>
-      <tbody>
-        <tr><td><code>inequalities</code></td><td>必填</td><td>字串或物件陣列。解不出的那一條 <code>console.warn</code> 並跳過</td></tr>
-        <tr><td><code>plotId</code></td><td>最後一個座標圖</td><td>掛在哪張圖上</td></tr>
-        <tr><td><code>pattern</code></td><td><code>"hatch"</code></td><td>亦可 <code>"solid"</code></td></tr>
-        <tr><td><code>hatchSpacing</code></td><td><code>8</code></td><td>省略時不寫入填色，繪製仍用 8</td></tr>
-        <tr><td><code>color</code>, <code>opacity</code></td><td>同 hatch／solid 填色</td><td>hatch 預設 <code>#111111</code>、不透明</td></tr>
-        <tr><td><code>label</code></td><td>省略</td><td>例如 <code>"R"</code>。面積形心、世界座標、置中粗體 <code>addText</code>（既有光暈）。含 <code>_</code>／<code>^</code> 走輕量數學文字</td></tr>
-        <tr><td><code>drawBoundaries</code></td><td><code>false</code></td><td><code>true</code> 時為每條非軸邊界加曲線</td></tr>
-        <tr><td><code>domainClip</code></td><td><code>[xmin,xmax,ymin,ymax]</code></td><td><code>[uMin,uMax,vMin,vMax]</code>。顛倒的端點會對調</td></tr>
-      </tbody>
-    </table>
-    <p>每條不等式正規化成半平面 <code>A u + B v ≤ C</code>（<code>&gt;=</code>／<code>&gt;</code> 變號）。字串接受 <code>&lt;= &gt;= &lt; &gt; ≤ ≥</code>、斜率式與一般式；<code>*</code> 可省略；分數寫 <code>3/2</code> 或 <code>(3/2)</code>。例：<code>y &lt;= 2x + 1</code>、<code>y &gt;= -0.5x + 3</code>、<code>y &lt; 1.5*x - 2</code>、<code>x + y &lt;= 5</code>、<code>3x - 2y &gt;= -6</code>、<code>2x + 3y - 12 &lt;= 0</code>、<code>x &gt;= 0</code>、<code>y &gt; 1</code>、<code>y &lt;= (3/2)x + 3</code>、<code>y &lt;= 3/2 x + 3</code>。</p>
-    <p>物件：<code>{ "a": 1, "b": 1, "op": "&lt;=", "c": 5, "drawLine"?: true, "style"?: "solid"|"dashed", "label"?: "L_1" }</code> 表示 <code>a x + b y op c</code>。或 <code>{ "expr": "y &lt;= 2x + 1", "label": "L_1" }</code>。係數與 <code>expr</code> 同時有時用係數。</p>
-    <p>從 <code>domainClip</code> 的軸對齊矩形開始，Sutherland–Hodgman 逐條裁切。頂點 ≥ 3 且面積 &gt; 1e-6 才做成一般多邊形填色。這些自動頂點與 <code>mathPoints</code> 一樣預設 <code>hidden:true</code>（不畫圓點，填色仍在）。世界座標 <code>x = ox + u·xUnitPx</code>、<code>y = oy − v·yUnitPx</code>（沒有分軸比例就用 <code>unitPx</code>）。空交集：警告且不加填色。嚴格 <code>&lt;</code> <code>&gt;</code> 仍按閉半平面裁，邊界改虛線。</p>
-    <p><code>drawBoundaries: true</code>，或該條 <code>drawLine: true</code>，會加一條座標曲線，但<strong>不</strong>加軸線 x=0 或 y=0。<code>&lt;= &gt;= ≤ ≥</code> 實線；<code>&lt;</code> <code>&gt;</code> 虛線；寫了 <code>style</code> 就用它。斜線是 <code>type:"line"</code>；鉛直線（如 <code>x &lt;= 4</code>）是 <code>type:"vline"</code>、<code>params.x</code>。每條 <code>label</code>（如 <code>"L_1"</code>）成為曲線自訂文字，下標可用。曲線畫滿座標圖視窗。</p>
-<pre>{
-  "op": "addCoordPlot",
-  "id": "plot1",
-  "ox": 260, "oy": 360, "unitPx": 36,
-  "xmin": -1, "xmax": 6, "ymin": -1, "ymax": 7,
-  "feasibleRegion": {
-    "inequalities": ["y &lt;= 1.5x + 3", "2x + 3y &lt;= 22", "y &gt;= 0"],
-    "pattern": "hatch",
-    "hatchSpacing": 8,
-    "label": "R",
-    "drawBoundaries": true
-  }
-}</pre>
-    <p class="note"><span class="en"><code>addFeasibleRegion</code> / <code>addFill</code> with <code>inequalities</code> clip half-planes to a hatch polygon on the coord plot. Omit the field and the previous plot is unchanged. Strict inequalities stay closed for the fill and draw a dashed boundary. Axis lines x=0 and y=0 are not added as curves.</span></p>
-
-    <h3>10.8 曲線交點與曲線間面積 / Intersections and area</h3>
-    <p><code>addCurveIntersection</code>（別名 <code>addPlotIntersection</code>）把根做成 <code>addPlotPoint</code>。<code>addAreaBetweenCurves</code>，或 <code>addFill</code> 的 <code>kind:"betweenCurves"</code>，在兩條圖形之間做填色。省略 <code>plotId</code> 用最後一個座標圖。找不到圖、找不到曲線、沒有根：<code>console.warn</code> 並跳過，不拋錯。不呼叫這兩個 op、也不寫 <code>kind:"betweenCurves"</code> 時，舊座標圖與舊填色不變。</p>
-    <p><code>curve1</code>／<code>of1</code>、<code>curve2</code>／<code>of2</code> 可以是曲線 id、曲線索引、<code>"xAxis"</code>（y=0）、<code>"yAxis"</code>（x=0），或內聯曲線 <code>{ "type": "line", "params": { "m": 1, "c": 1 } }</code>。內聯曲線只用來求解，不會加進座標圖。<code>addAreaBetweenCurves</code> 的 <code>curve1</code> 必填；<code>curve2</code> 省略則是 <code>"xAxis"</code>。面積的 <code>curve2</code> 若是數字（含 <code>0</code>）表示水平線 y＝該數；也可以是 <code>{ "y": 2 }</code> 這類水平線物件。交點 op 的數字仍是曲線索引，不是水平線。</p>
-    <table>
-      <thead><tr><th>欄位</th><th>預設</th><th>說明</th></tr></thead>
-      <tbody>
-        <tr><td><code>domain</code></td><td>視窗 <code>[xmin,xmax]</code> 與兩條曲線 <code>domain</code> 的交集</td><td>交點只在這段找。顛倒的端點會對調。對數從 <code>1e-4</code> 起算</td></tr>
-        <tr><td><code>id</code></td><td>自動</td><td>選中的第一個根。多個根但只給 <code>id</code> 時，用 <code>pick</code> 或 <code>nearU</code> 選一個</td></tr>
-        <tr><td><code>id2</code>／<code>ids</code></td><td>省略</td><td>其餘的根。<code>ids:["P","Q",…]</code> 依 u 升序對上；若 <code>|u1−u2|≤1e-4</code> 再依 v 升序。多出來的根不命名就略過</td></tr>
-        <tr><td><code>pick</code></td><td><code>"left"</code></td><td><code>"left"</code>／<code>"first"</code>／<code>0</code> 最小 u；<code>"right"</code>／<code>"last"</code>；<code>"second"</code>／<code>1</code>；<code>"top"</code> 最大 v；<code>"bottom"</code> 最小 v。超出範圍就警告並跳過</td></tr>
-        <tr><td><code>nearU</code></td><td>省略</td><td>有數字時優先於 <code>pick</code>，取 u 最接近的根</td></tr>
-        <tr><td>點的外觀</td><td>同 <code>addPlotPoint</code></td><td><code>label</code>、<code>ox</code>、<code>oy</code>、<code>hidden</code>、<code>projectX</code>、<code>projectY</code>、<code>projectStyle</code>、<code>xTickLabel</code>、<code>yTickLabel</code>、<code>forceTickLabel</code>、<code>role</code>、<code>color</code> 會傳到每一個選中的根。投影刻度與軸上已顯示的刻度重疊時，規則同 §10.6</td></tr>
-      </tbody>
-    </table>
-    <p>直線、鉛直線、二次曲線用差的多項式代數求解（二次方程，必要時再拋光）。<code>sin</code>／<code>cos</code>／<code>tan</code>／<code>exp</code>／<code>log</code>／<code>ln</code> 在定義域上約 400 段取樣，變號則二分，並以牛頓把 <code>|f1−f2|</code> 收到 <code>1e-7</code> 以內。<code>tan</code> 跨過漸近線的正負號跳動不是根，會丟掉。圓這類非函數曲線不求，警告並跳過。</p>
-    <p>面積：寫了 <code>domain:[a,b]</code> 就在該段（再與視窗、曲線定義域求交）取 80 個步（落在 64–96），沿曲線 1 過去、沿曲線 2 回來，閉合成多邊形。頂點 <code>hidden:true</code>。省略 <code>domain</code> 時先求交點，至少要 2 個，否則警告並跳過；正好兩個就塗最左到最右，多於兩個就為每一段相鄰閉區間各塗一塊（中間再穿過的地方各自成區）。預設 <code>pattern:"hatch"</code>；省略 <code>hatchSpacing</code> 不寫入填色，繪製仍用 8。也可 <code>"solid"</code>、<code>opacity</code>、<code>color</code>、<code>role</code>。<code>label</code>（例如 <code>"R"</code>）放在面積形心，置中粗體 <code>addText</code>，沿用既有光暈。<code>role</code>／<code>color</code> 會傳到點、填色與形心文字。</p>
-<pre>[
-  { "op": "addCoordPlot", "id": "plot1", "ox": 280, "oy": 340, "unitPx": 40,
-    "xmin": -3, "xmax": 3, "ymin": -1, "ymax": 6,
-    "curves": [
-      { "id": "para", "type": "quad", "params": { "a": 1, "b": 0, "c": 0 } },
-      { "id": "ln", "type": "line", "params": { "m": 0, "c": 4 } }
-    ] },
-  { "op": "addCurveIntersection", "curve1": "para", "curve2": "ln",
-    "ids": ["P", "Q"], "role": "solution" },
-  { "op": "addAreaBetweenCurves", "curve1": "para", "curve2": "ln",
-    "label": "R", "role": "solution" }
-]</pre>
-    <p class="note"><span class="en"><code>addCurveIntersection</code> / <code>addPlotIntersection</code> places roots as plot points (u order; v breaks a 1e-4 tie). <code>addAreaBetweenCurves</code> and <code>addFill</code> <code>kind:"betweenCurves"</code> hatch between the graphs. Omit the ops and the previous plot and fills stay as they were. No plot or no roots: <code>console.warn</code> and skip.</span></p>
-
-    <h3>10.5 最小座標例</h3>
-<pre>[
-  {
-    "op": "addCoordPlot",
-    "id": "plot1",
-    "ox": 280, "oy": 340, "unitPx": 36,
-    "xmin": -1, "xmax": 6, "ymin": -2, "ymax": 4,
-    "showTickLabels": true,
-    "xAngleUnit": "rad",
-    "curves": [
-      { "type": "line", "params": { "m": -0.5, "c": 3 },
-        "label": { "show": true, "kind": "formula", "formulaMode": "algebraic" } },
-      { "type": "quad", "params": { "a": 0.2, "b": -1, "c": 1 } }
-    ]
-  },
-  { "op": "addCurve", "plotId": "plot1", "type": "sin",
-    "params": { "A": 1, "B": 1, "C": 0, "D": 0 } },
-  { "op": "setView", "x": 200, "y": 160, "scale": 1.6 }
-]</pre>
-<pre>[
-  {
-    "op": "addCoordPlot",
-    "id": "pAng",
-    "ox": 300, "oy": 320, "unitPx": 28,
-    "xmin": -1, "xmax": 7, "ymin": -2, "ymax": 2,
-    "xAngleUnit": "deg",
-    "angleAxisOn": true,
-    "showTickLabels": false,
-    "curves": [
-      { "type": "sin", "params": { "A": 1, "B": 1, "C": 0, "D": 0 },
-        "label": { "show": true, "kind": "custom", "customText": "y=sin x" } }
-    ]
-  }
-]</pre>
-
-    <h2>11. 對齊／圖層／meta</h2>
-    <table>
-      <thead><tr><th>op</th><th>參數</th></tr></thead>
-      <tbody>
-        <tr><td><code>alignPoints</code></td><td><code>pointIds</code> ≥2；<code>axis</code>：<code>left</code>｜<code>center</code>｜<code>right</code>｜<code>top</code>｜<code>middle</code>｜<code>bottom</code></td></tr>
-        <tr><td><code>distributePoints</code></td><td><code>pointIds</code> ≥3；<code>axis</code>：<code>x</code>｜<code>y</code></td></tr>
-        <tr><td><code>equalizeSegments</code></td><td><code>segmentIds</code> ≥2；可選 <code>length</code>（否則用中位長）</td></tr>
-        <tr><td><code>setLayers</code></td><td><code>gridShow</code>, <code>coordsShow</code>, <code>coordsLock</code>, <code>helpersShow</code>, <code>helpersLock</code>, <code>solutionShow</code>（bool，預設 true；false 隱藏每一個 <code>role==="solution"</code>，元素仍留在文件），<code>solutionMaxStep</code>（正整數，寫在 <code>doc.layers</code>，與 <code>solutionShow</code> 同一個物件）；或包在 <code>layers</code>。<code>gridLock</code> 仍可寫入檔案但 UI 不再暴露（無畫布行為）</td></tr>
-        <tr><td><code>setMeta</code></td><td><code>gridSnap</code>, <code>gridMode</code>（<code>square</code>｜<code>triangle</code>）, <code>name</code>, <code>labelFontSize</code>, <code>rightAngleSize</code>, <code>autoScaleText</code>（<code>false</code> 時預設字級 14 與省略尺寸的直角標記不再乘跨度／340；省略或 <code>true</code> 維持 v13.5.53）, <code>hideExportPoints</code>, <code>layers</code>, <code>nextLetter</code>, …</td></tr>
-      </tbody>
-    </table>
-    <p class="note">App「圖層 ▾」：網格＝開關＋格種（聯動 <code>gridSnap</code>/<code>gridShow</code>）；下列為<strong>座標</strong>／<strong>記號</strong>顯示＋鎖定，以及<strong>解答</strong>顯示（無鎖定）。helpers＝記號／標籤層，預設 <code>helpersLock:true</code>；座標鎖定＝不可選取／拖移座標圖。<code>layers.solutionShow</code> 缺鍵視為 true。</p>
-    <p>凡是已經接受 <code>role:"solution"</code> 的 op，都可以再加正整數 <code>solutionStep</code>。會把 <code>role</code> 傳給子元素的複合 op（<code>addFoot</code>、<code>addLengthLabel</code>、<code>addAngleArc</code>、<code>addRightAngle</code>、<code>addPlotPoint</code>、累積頻數的 <code>projections</code>，以及中點、交點等）也會把 <code>solutionStep</code> 傳下去。<code>setLayers({ solutionShow:true, solutionMaxStep:1 })</code> 仍顯示沒有 <code>solutionStep</code>、或 <code>solutionStep ≤ 1</code> 的詳解，並隱藏 step 大於 1 的詳解。<code>solutionMaxStep</code> 留在 <code>doc.layers</code>。省略或 null 表示 <code>solutionShow</code> 為真時畫出全部詳解。</p>
-    <p><code>documentToSvg</code>：有 id 才寫 <code>data-id</code>；<code>role</code> 是 solution 才寫 <code>data-role="solution"</code>；有正整數 <code>solutionStep</code> 才寫 <code>data-step</code>。不要空屬性。上述複合 op 在 <code>role:"solution"</code> 且 <code>solutionStep:2</code> 時，對應的線、記號或投影會同時帶這三個屬性。</p>
-
-    <h2>12. 模板與 macros</h2>
-    <h3>12.1 <code>insertTemplate</code>＝<code>addTemplate</code></h3>
-    <p>必填 <code>id</code>；可選 <code>dx</code>, <code>dy</code>, <code>scale</code>, <code>cellSize</code>。</p>
-    <ul>
-      <li><strong>Templates 選單（桌面）</strong>：📚 DSE 題庫（2012–2018，搜尋＋年份＋Paper 1/2，點列取代並自動置中，<code>+ 追加</code> 疊上）與 ⭐ 我的模板（原有自存與「存成模板」）</li>
-      <li><strong>insertTemplate id</strong>：幾何目錄（皆 <code>ui:false</code>）<code>rightTri</code> <code>isoTri</code> <code>genTri</code> <code>parallelogram</code> <code>trapezoid</code> <code>pentagon</code> + 全部固體 id；另可填 DSE 題號，例如 <code>2018-P2-Q41</code>、<code>dse-2018-p2-q41</code>、<code>2017_P1_Q19</code>。<code>dx</code>/<code>dy</code> 平移該題世界座標。大小寫與 <code>_</code>/<code>-</code> 不分</li>
-    </ul>
-
-    <h3>12.2 Macros（MCP <code>run_macro</code>／CLI；回傳 ops 可貼上）</h3>
-    <table>
-      <thead><tr><th>macro</th><th>主要 params</th></tr></thead>
-      <tbody>
-        <tr><td><code>drawRightTriangle</code></td><td><code>a</code>, <code>b</code>（腿長）, <code>origin:{x,y}</code>, <code>labels</code>, <code>style</code></td></tr>
-        <tr><td><code>drawFrustum</code></td><td><code>dx</code>, <code>dy</code>, <code>scale</code></td></tr>
-        <tr><td><code>drawCircleWithTangent</code></td><td><code>r</code>, <code>cx</code>/<code>cy</code> 或 <code>origin</code>, <code>halfLen</code></td></tr>
-        <tr><td><code>drawCuboid</code> / <code>drawCube</code></td><td><code>size</code> 或 <code>scale</code>, <code>dx</code>, <code>dy</code></td></tr>
-      </tbody>
-    </table>
-    <p class="note">瀏覽器「貼上 JSON」吃的是 <strong>ops 陣列</strong>，不是 macro 名。本機 MCP 可用 <code>run_macro</code>；或把 macro 展開後的 ops 貼上。</p>
-
-    <h2>13. 範例 / Examples</h2>
-    <h3>13.0 最小 <code>addShape</code>（立體）</h3>
-    <p class="note">一筆建立方體線框：<code>x,y</code>＝放置偏移，<code>w</code>＝縮放寬。立體 <code>h</code> 可選，省略則維持預設比例。</p>
-<pre>[
-  { "op": "addShape", "kind": "cube", "x": 200, "y": 200, "w": 100 }
-]</pre>
-
-    <h3>13.1 最小直角三角形</h3>
-<pre>[
-  { "op": "addPoint", "id": "A", "x": 180, "y": 360 },
-  { "op": "addPoint", "id": "B", "x": 380, "y": 360 },
-  { "op": "addPoint", "id": "C", "x": 180, "y": 200 },
-  { "op": "addSegment", "id": "AB", "a": "A", "b": "B" },
-  { "op": "addSegment", "id": "BC", "a": "B", "b": "C" },
-  { "op": "addSegment", "id": "CA", "a": "C", "b": "A" },
-  { "op": "addRightAngle", "vertex": "A", "arm1": "B", "arm2": "C" },
-  { "op": "addLabel", "pointId": "A", "text": "A", "ox": -16, "oy": 14 },
-  { "op": "addLabel", "pointId": "B", "text": "B", "ox": 14, "oy": 14 },
-  { "op": "addLabel", "pointId": "C", "text": "C", "ox": -16, "oy": -14 },
-  { "op": "addFill", "kind": "polygon", "pointIds": ["A","B","C"], "opacity": 0.15 }
-]</pre>
-
-    <h3>13.2 扇形填色＋角弧</h3>
-<pre>[
-  { "op": "addPoint", "id": "O", "x": 320, "y": 300 },
-  { "op": "addPoint", "id": "A", "x": 460, "y": 300 },
-  { "op": "addPoint", "id": "B", "x": 400, "y": 180 },
-  { "op": "addCircle", "id": "c1", "centerId": "O", "throughId": "A" },
-  { "op": "addSegment", "a": "O", "b": "A" },
-  { "op": "addSegment", "a": "O", "b": "B" },
-  { "op": "addAngleArc", "vertex": "O", "arm1": "A", "arm2": "B", "text": "θ" },
-  { "op": "addFill", "kind": "sector", "centerId": "O", "startId": "A", "endId": "B", "opacity": 0.2 },
-  { "op": "addLabel", "pointId": "O", "text": "O", "ox": -14, "oy": 12 }
-]</pre>
-
-    <h3>13.3 垂足</h3>
-<pre>[
-  { "op": "addPoint", "id": "A", "x": 200, "y": 360 },
-  { "op": "addPoint", "id": "B", "x": 420, "y": 360 },
-  { "op": "addPoint", "id": "P", "x": 300, "y": 200 },
-  { "op": "addSegment", "id": "AB", "a": "A", "b": "B" },
-  { "op": "addFoot", "pointId": "P", "segmentId": "AB", "footId": "H", "label": true }
-]</pre>
-
-    <h3>13.4 函數圖＋幾何填色 / Plot + filled region</h3>
-    <p class="note">拋物線 <code>y=0.25x²−x+2</code>；內接矩形數學座標 (1,0)–(3,1.25)。世界點：<code>worldX = ox + u·unitPx</code>，<code>worldY = oy − v·unitPx</code>。</p>
-<pre>[
-  {
-    "op": "addCoordPlot",
-    "id": "plot1",
-    "ox": 300, "oy": 360, "unitPx": 40,
-    "xmin": -1, "xmax": 5, "ymin": -1, "ymax": 5,
-    "curves": [
-      { "type": "quad", "params": { "a": 0.25, "b": -1, "c": 2 },
-        "label": { "show": true, "kind": "formula", "formulaMode": "algebraic" } }
-    ]
-  },
-  { "op": "addPoint", "id": "A", "x": 340, "y": 360 },
-  { "op": "addPoint", "id": "B", "x": 420, "y": 360 },
-  { "op": "addPoint", "id": "C", "x": 420, "y": 310 },
-  { "op": "addPoint", "id": "D", "x": 340, "y": 310 },
-  { "op": "addSegment", "a": "A", "b": "B" },
-  { "op": "addSegment", "a": "B", "b": "C" },
-  { "op": "addSegment", "a": "C", "b": "D" },
-  { "op": "addSegment", "a": "D", "b": "A" },
-  { "op": "addFill", "kind": "polygon", "pointIds": ["A","B","C","D"], "opacity": 0.2 },
-  { "op": "setView", "x": 220, "y": 180, "scale": 1.5 }
-]</pre>
-
-    <h2>14. 規則 / Rules</h2>
-    <ul>
-      <li>只輸出 JSON（可包 markdown 程式碼塊；App 會剝掉）</li>
-      <li>id 唯一；數字用有限 number（勿字串）</li>
-      <li>無 stroke-width 欄位 — 只用 <code>style</code> 虛實</li>
-      <li>完整圖檔需含 <code>points</code> 等陣列（同「儲存」）</li>
-    </ul>
-
-    <p class="links" style="margin-top:1.5rem">
-      <a href="./">App</a>
-      <a href="https://github.com/Wilson-1218/Simple-Diagram">GitHub</a>
-    </p>
-    <p class="note"><span class="en">Optional positive <code>solutionStep</code> on ops that already take <code>role:"solution"</code>. <code>solutionMaxStep</code> lives on <code>doc.layers</code>. SVG <code>data-id</code>, <code>data-role="solution"</code>, and <code>data-step</code> are omitted when empty. A shown curve label with omitted <code>t</code> or <code>t:"auto"</code> avoids the axes and intersections; that omitted t is not the old 0.55 default. An explicit numeric <code>t</code> keeps the old placement. Hemisphere and sphere use radius <code>w</code> and accept <code>role:"solution"</code>.</span></p>
-    <p class="note">Simple Diagram · Wilson Li · MIT · guide v13.5.70 · params from <code>src/diagram/ops.mjs</code></p>
-  </main>
+<p>Simple Diagram · Wilson Li · MIT</p>
+</main>
 </body>
 </html>
