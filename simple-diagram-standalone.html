@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261129-release-v13.5.67" />
-  <title>Simple Diagram · v13.5.67</title>
+  <meta name="simple-diagram-build" content="20261129-release-v13.5.68" />
+  <title>Simple Diagram · v13.5.68</title>
   <style>
 :root {
   --bg: #e8e6e1;
@@ -2114,7 +2114,7 @@ body.dark-canvas .coord-curve-row {
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.5.67</span>
+            <span class="brand-sub">v13.5.68</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -3618,7 +3618,7 @@ square:4</textarea>
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.67",
+      title_doc: "Simple Diagram · v13.5.68",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -3971,7 +3971,7 @@ square:4</textarea>
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.67",
+      title_doc: "Simple Diagram · v13.5.68",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -11281,89 +11281,320 @@ square:4</textarea>
   }
 
   // Keep in sync with src/diagram/math-text.mjs (app.js is not a module).
-  const MATH_FUNCS = ["log", "sin", "cos", "tan", "ln"];
+  const LATEX_SYMBOLS = [
+    ["\\parallel", "∥"],
+    ["\\triangle", "△"],
+    ["\\approx", "≈"],
+    ["\\theta", "θ"],
+    ["\\alpha", "α"],
+    ["\\gamma", "γ"],
+    ["\\Delta", "Δ"],
+    ["\\angle", "∠"],
+    ["\\times", "×"],
+    ["\\perp", "⊥"],
+    ["\\cong", "≅"],
+    ["\\cdot", "·"],
+    ["\\circ", "°"],
+    ["\\beta", "β"],
+    ["\\leq", "≤"],
+    ["\\geq", "≥"],
+    ["\\neq", "≠"],
+    ["\\div", "÷"],
+    ["\\sim", "∼"],
+    ["\\pi", "π"],
+    ["\\pm", "±"],
+    ["\\le", "≤"],
+    ["\\ge", "≥"],
+    ["\\ne", "≠"],
+  ];
+  const LATEX_FUNCS = ["\\tan", "\\sin", "\\cos", "\\log", "\\ln"];
 
   function mathTextHasScript(text) {
     const s = text == null ? "" : String(text);
-    return s.includes("_") || s.includes("^") || s.includes("√");
+    let dollars = 0;
+    for (const ch of s) if (ch === "$") dollars += 1;
+    if (dollars >= 2) return true;
+    return s.includes("_") || s.includes("^") || s.includes("√") || s.includes("\\");
   }
 
-  function mathMergeRun(runs, run) {
-    if (!run.text) return;
+  function estimateCharWidth(ch, fontSize, bold = false) {
+    const fs = Number(fontSize) || 0;
+    const b = bold ? 1.06 : 1;
+    if (ch === " ") return fs * 0.25 * b;
+    if ("ilI1.,:;|!'`".includes(ch)) return fs * 0.28 * b;
+    if ("()[]{}ftj-".includes(ch)) return fs * 0.34 * b;
+    if ("rsvxyzacegknopqu".includes(ch)) return fs * 0.46 * b;
+    if ("bdfhLPTFZEJS023456789".includes(ch)) return fs * 0.5 * b;
+    if ("mwMWAQGODHNRU+=<>~^".includes(ch)) return fs * 0.68 * b;
+    if (ch === "√") return fs * 0.56 * b;
+    if (ch.charCodeAt(0) > 0x2e80) return fs * 1;
+    return fs * 0.5 * b;
+  }
+
+  function estimateRunWidth(text, fontSize, bold = false) {
+    let w = 0;
+    for (const ch of String(text || "")) w += estimateCharWidth(ch, fontSize, bold);
+    return w;
+  }
+
+  function mathShiftOf(dyEm) {
+    if (dyEm < -1e-9) return "sup";
+    if (dyEm > 1e-9) return "sub";
+    return null;
+  }
+
+  function mathMakeRun(text, scale, dyEm, italic) {
+    const em = Number(dyEm) || 0;
+    return { text: String(text), italic: !!italic, shift: mathShiftOf(em), scale, dyEm: em };
+  }
+
+  function mathCanMerge(a, b) {
+    if (!a || !b || !b.text) return false;
+    if (a.isRadicalSign || b.isRadicalSign) return false;
+    if (a.italic !== b.italic || a.shift !== b.shift) return false;
+    if (a.scale !== b.scale || a.dyEm !== b.dyEm) return false;
+    if (a.radicandOf !== b.radicandOf) return false;
+    if (!!a.fromOutside !== !!b.fromOutside) return false;
+    return true;
+  }
+
+  function mathPushRun(runs, run) {
+    if (!run || !run.text) return;
     const prev = runs[runs.length - 1];
-    const radical = (run && String(run.text).includes("√")) || (prev && String(prev.text).includes("√"));
-    if (prev && !radical && prev.italic === run.italic && prev.shift === run.shift) {
+    if (mathCanMerge(prev, run)) {
       prev.text += run.text;
       return;
     }
-    runs.push({ text: run.text, italic: !!run.italic, shift: run.shift || null });
+    runs.push(run);
   }
 
-  function mathAppendStyled(runs, fragment, shift) {
-    const s = String(fragment);
-    let i = 0;
-    while (i < s.length) {
-      let fn = null;
-      for (const name of MATH_FUNCS) {
-        if (!s.startsWith(name, i)) continue;
-        const next = s[i + name.length];
-        if (next && /[A-Za-z]/.test(next)) continue;
-        fn = name;
-        break;
-      }
-      if (fn) {
-        mathMergeRun(runs, { text: fn, italic: false, shift });
-        i += fn.length;
-        continue;
-      }
-      const ch = s[i];
-      mathMergeRun(runs, { text: ch, italic: /[A-Za-z]/.test(ch), shift });
-      i += 1;
+  function mathStampRadicand(run, id) {
+    if (run.radicandOf == null) run.radicandOf = id;
+    else if (run.radicandOf !== id) {
+      if (!run.radicandIds) run.radicandIds = [run.radicandOf];
+      if (!run.radicandIds.includes(id)) run.radicandIds.push(id);
     }
   }
 
-  function parseMathRuns(text) {
-    const s = text == null ? "" : String(text);
-    if (!s.includes("_") && !s.includes("^") && !s.includes("√")) return null;
+  function mathReadDelimited(s, i, open, close) {
+    let depth = 0;
+    for (let j = i; j < s.length; j++) {
+      if (s[j] === open) depth += 1;
+      else if (s[j] === close) {
+        depth -= 1;
+        if (depth === 0) return { inner: s.slice(i + 1, j), next: j + 1, closed: true };
+      }
+    }
+    return { inner: s.slice(i + 1), next: s.length, closed: false };
+  }
+
+  function expandLatexMath(s) {
+    let out = "";
+    let i = 0;
+    const src = String(s || "");
+    while (i < src.length) {
+      if (src[i] !== "\\") {
+        out += src[i];
+        i += 1;
+        continue;
+      }
+      if (src.startsWith("\\sqrt", i)) {
+        i += 5;
+        if (src[i] === " ") i += 1;
+        out += "√";
+        continue;
+      }
+      let symbol = null;
+      let symbolLen = 0;
+      for (const [cmd, glyph] of LATEX_SYMBOLS) {
+        if (cmd.length > symbolLen && src.startsWith(cmd, i)) {
+          symbol = glyph;
+          symbolLen = cmd.length;
+        }
+      }
+      if (symbol) {
+        out += symbol;
+        i += symbolLen;
+        continue;
+      }
+      let fn = null;
+      for (const cmd of LATEX_FUNCS) {
+        if (!src.startsWith(cmd, i)) continue;
+        const next = src[i + cmd.length];
+        if (next && /[A-Za-z]/.test(next)) continue;
+        fn = cmd.slice(1);
+        i += cmd.length;
+        break;
+      }
+      if (fn) {
+        out += fn;
+        continue;
+      }
+      out += src[i];
+      i += 1;
+    }
+    return out;
+  }
+
+  function mathTakeScript(s, i, scale, dyEm, nextId) {
+    const kind = s[i];
+    i += 1;
+    let inner = "";
+    if (s[i] === "{") {
+      const g = mathReadDelimited(s, i, "{", "}");
+      inner = g.inner;
+      i = g.next;
+    } else if (i < s.length) {
+      inner = s[i];
+      i += 1;
+    }
     const runs = [];
+    const childId = mathTokenizeInto(runs, inner, scale * 0.72, dyEm + (kind === "^" ? -0.42 : 0.32), nextId);
+    return { runs, next: i, nextId: childId };
+  }
+
+  function mathTokenizeInto(runs, s, scale, dyEm, nextId) {
     let i = 0;
     while (i < s.length) {
       const ch = s[i];
       if (ch === "_" || ch === "^") {
-        const shift = ch === "_" ? "sub" : "sup";
+        const taken = mathTakeScript(s, i, scale, dyEm, nextId);
+        for (const r of taken.runs) mathPushRun(runs, r);
+        nextId = taken.nextId;
+        i = taken.next;
+        continue;
+      }
+      if (ch === "√") {
+        const id = nextId++;
+        mathPushRun(runs, {
+          ...mathMakeRun("√", scale, dyEm, false),
+          isRadicalSign: true,
+          radicalId: id,
+        });
         i += 1;
-        let inner = "";
+        while (s[i] === " ") i += 1;
         if (s[i] === "{") {
-          const end = s.indexOf("}", i + 1);
-          if (end < 0) {
-            inner = s.slice(i + 1);
-            i = s.length;
-          } else {
-            inner = s.slice(i + 1, end);
-            i = end + 1;
+          const g = mathReadDelimited(s, i, "{", "}");
+          const inner = [];
+          nextId = mathTokenizeInto(inner, g.inner, scale, dyEm, nextId);
+          for (const r of inner) {
+            mathStampRadicand(r, id);
+            mathPushRun(runs, r);
           }
-        } else if (i < s.length) {
-          inner = s[i];
-          i += 1;
+          i = g.next;
+          continue;
         }
-        mathAppendStyled(runs, inner, shift);
+        if (s[i] === "(") {
+          const g = mathReadDelimited(s, i, "(", ")");
+          const open = mathMakeRun("(", scale, dyEm, false);
+          mathStampRadicand(open, id);
+          mathPushRun(runs, open);
+          const inner = [];
+          nextId = mathTokenizeInto(inner, g.inner, scale, dyEm, nextId);
+          for (const r of inner) {
+            mathStampRadicand(r, id);
+            mathPushRun(runs, r);
+          }
+          if (g.closed) {
+            const close = mathMakeRun(")", scale, dyEm, false);
+            mathStampRadicand(close, id);
+            mathPushRun(runs, close);
+          }
+          i = g.next;
+          continue;
+        }
+        if (s[i] && /[0-9]/.test(s[i])) {
+          let j = i + 1;
+          while (j < s.length && /[0-9]/.test(s[j])) j += 1;
+          const r = mathMakeRun(s.slice(i, j), scale, dyEm, false);
+          mathStampRadicand(r, id);
+          mathPushRun(runs, r);
+          i = j;
+          continue;
+        }
+        if (s[i] && /[A-Za-z]/.test(s[i])) {
+          const r = mathMakeRun(s[i], scale, dyEm, true);
+          mathStampRadicand(r, id);
+          mathPushRun(runs, r);
+          i += 1;
+          while (s[i] === "_" || s[i] === "^") {
+            const taken = mathTakeScript(s, i, scale, dyEm, nextId);
+            for (const sr of taken.runs) {
+              mathStampRadicand(sr, id);
+              mathPushRun(runs, sr);
+            }
+            nextId = taken.nextId;
+            i = taken.next;
+          }
+          continue;
+        }
         continue;
       }
-      let fn = null;
-      for (const name of MATH_FUNCS) {
-        if (!s.startsWith(name, i)) continue;
-        const next = s[i + name.length];
-        if (next && /[A-Za-z]/.test(next)) continue;
-        fn = name;
-        break;
-      }
-      if (fn) {
-        mathMergeRun(runs, { text: fn, italic: false, shift: null });
-        i += fn.length;
+      if (/[A-Za-z]/.test(ch)) {
+        let j = i + 1;
+        while (j < s.length && /[A-Za-z]/.test(s[j])) j += 1;
+        const word = s.slice(i, j);
+        mathPushRun(runs, mathMakeRun(word, scale, dyEm, word.length === 1));
+        i = j;
         continue;
       }
-      mathMergeRun(runs, { text: ch, italic: /[A-Za-z]/.test(ch), shift: null });
+      if (/[0-9]/.test(ch)) {
+        let j = i + 1;
+        while (j < s.length && /[0-9]/.test(s[j])) j += 1;
+        mathPushRun(runs, mathMakeRun(s.slice(i, j), scale, dyEm, false));
+        i = j;
+        continue;
+      }
+      mathPushRun(runs, mathMakeRun(ch, scale, dyEm, false));
       i += 1;
+    }
+    return nextId;
+  }
+
+  function mathSplitSegments(s) {
+    let dollars = 0;
+    for (const ch of s) if (ch === "$") dollars += 1;
+    if (dollars >= 2) {
+      const parts = [];
+      let i = 0;
+      while (i < s.length) {
+        const d = s.indexOf("$", i);
+        if (d < 0) {
+          if (i < s.length) parts.push({ inMath: false, text: s.slice(i) });
+          break;
+        }
+        const d2 = s.indexOf("$", d + 1);
+        if (d2 < 0) {
+          parts.push({ inMath: false, text: s.slice(i) });
+          break;
+        }
+        if (d > i) parts.push({ inMath: false, text: s.slice(i, d) });
+        parts.push({ inMath: true, text: s.slice(d + 1, d2) });
+        i = d2 + 1;
+      }
+      return parts;
+    }
+    if (s.includes("_") || s.includes("^") || s.includes("√") || s.includes("\\")) {
+      return [{ inMath: true, text: s }];
+    }
+    return null;
+  }
+
+  function parseMathRuns(text) {
+    const s = text == null ? "" : String(text);
+    const parts = mathSplitSegments(s);
+    if (!parts) return null;
+    const runs = [];
+    let nextId = 1;
+    for (const part of parts) {
+      if (!part.text) continue;
+      if (!part.inMath) {
+        const plain = mathMakeRun(part.text, 1, 0, false);
+        plain.fromOutside = true;
+        mathPushRun(runs, plain);
+        continue;
+      }
+      nextId = mathTokenizeInto(runs, expandLatexMath(part.text), 1, 0, nextId);
     }
     return runs.length ? runs : null;
   }
@@ -11380,19 +11611,93 @@ square:4</textarea>
     return out;
   }
 
+  function svgLockedRuns(runs, anchorY, fontPx) {
+    let out = "";
+    const fs = Number(fontPx) || 0;
+    for (const r of runs) {
+      const bits = [`x="${r.x.toFixed(2)}"`, `y="${(anchorY + (r.dy || 0)).toFixed(2)}"`];
+      const scale = Number(r.scale) > 0 ? Number(r.scale) : 1;
+      if (Math.abs(scale - 1) > 0.001) bits.push(`font-size="${(fs * scale).toFixed(2)}"`);
+      bits.push(`font-style="${r.italic ? "italic" : "normal"}"`);
+      out += `<tspan ${bits.join(" ")}>${escapeXml(r.text)}</tspan>`;
+    }
+    return out;
+  }
+
+  function mathIsRadicand(run, id) {
+    return run.radicandOf === id || (run.radicandIds && run.radicandIds.includes(id));
+  }
+
+  function layoutMathRuns(runs, anchorX, anchorY, fontPx, anchor, baseline, bold) {
+    const fs = Number(fontPx) || 0;
+    const ax = Number(anchorX) || 0;
+    const ay = Number(anchorY) || 0;
+    for (const run of runs) {
+      const scale = Number(run.scale) > 0 ? Number(run.scale) : 1;
+      run.width = estimateRunWidth(run.text, fs * scale, !!bold);
+      run.dy = (Number(run.dyEm) || 0) * fs;
+    }
+    const total = runs.reduce((sum, run) => sum + run.width, 0);
+    const mode = anchor === "end" || anchor === "right" ? "end" : anchor === "start" || anchor === "left" ? "start" : "middle";
+    let cursor = ax;
+    if (mode === "end") cursor = ax - total;
+    else if (mode === "middle") cursor = ax - total / 2;
+    for (const run of runs) {
+      run.x = cursor;
+      cursor += run.width;
+    }
+    const y = baseline === "middle" ? ay - fs * 0.44 : ay - fs * 0.78;
+    const sw = Math.max(1, fs * 0.075);
+    const bars = [];
+    const ids = [];
+    for (const run of runs) {
+      if (run.isRadicalSign && !ids.includes(run.radicalId)) ids.push(run.radicalId);
+    }
+    for (const id of ids) {
+      const sign = runs.find((r) => r.isRadicalSign && r.radicalId === id);
+      const body = runs.filter((r) => mathIsRadicand(r, id));
+      if (!sign || !body.length) continue;
+      const last = body[body.length - 1];
+      bars.push({
+        x0: sign.x + sign.width * 0.85,
+        x1: last.x + last.width + fs * 0.04,
+        y,
+        sw,
+        radicalId: id,
+      });
+    }
+    return { total, bars };
+  }
+
   function svgMathTextTag(text, x, y, fontPx, extraAttrs, anchor, baseline, italicIfPlain) {
     const runs = parseMathRuns(text);
     const style = runs ? "normal" : italicIfPlain ? "italic" : "normal";
-    const inner = runs ? svgMathRuns(runs) : escapeXml(text == null ? "" : String(text));
     const xx = Number(x);
     const yy = Number(y);
+    const fs = Number(fontPx) || 0;
+    const raw = String(extraAttrs || "");
+    const bold = /font-weight="bold"/.test(raw);
+    let useAnchor = anchor;
+    let inner = runs ? svgMathRuns(runs) : escapeXml(text == null ? "" : String(text));
+    let bars = [];
+    let space = "";
+    if (runs) {
+      const placed = runs.map((r) => ({ ...r }));
+      const laid = layoutMathRuns(placed, xx, yy, fs, anchor, baseline, bold);
+      bars = laid.bars;
+      if (bars.length) {
+        inner = svgLockedRuns(placed, yy, fs);
+        useAnchor = "start";
+        space = ' xml:space="preserve"';
+      }
+    }
+    const fontSizeAttr = typeof fontPx === "string" && fontPx ? fontPx : fs.toFixed(2);
     const common =
-      `x="${xx.toFixed(2)}" y="${yy.toFixed(2)}" font-family="STIX Two Text, Times New Roman, serif" font-style="${style}" font-size="${fontPx}" text-anchor="${anchor}" dominant-baseline="${baseline}"`;
+      `x="${xx.toFixed(2)}" y="${yy.toFixed(2)}" font-family="STIX Two Text, Times New Roman, serif" font-style="${style}" font-size="${fontSizeAttr}"${space} text-anchor="${useAnchor}" dominant-baseline="${baseline}"`;
     if (!runs) {
       const extra = extraAttrs ? String(extraAttrs).trim() + " " : "";
       return `<text ${common} ${extra}>${inner}</text>\n`.replace("  ", " ");
     }
-    const raw = String(extraAttrs || "");
     const sw = (raw.match(/stroke-width="([^"]+)"/) || [])[1] || "3.5";
     const fill = (raw.match(/\bfill="([^"]+)"/) || [])[1] || "#111";
     const stroke = (raw.match(/\bstroke="([^"]+)"/) || [])[1] || "#ffffff";
@@ -11403,8 +11708,6 @@ square:4</textarea>
       .replace(/\s*paint-order="[^"]*"/g, "")
       .trim();
     const tail = rest ? " " + rest : "";
-    const fs = Number(fontPx) || 0;
-    const bars = svgRadicalBars(text, xx, yy, fs, anchor, baseline);
     const bar = (color, width) =>
       bars
         .map(
@@ -11419,34 +11722,12 @@ square:4</textarea>
     return out;
   }
 
-  /** Same vinculum as src/diagram/math-text.mjs, using the caption width estimate. */
-  function svgRadicalBars(text, anchorX, anchorY, fontPx, anchor, baseline) {
-    const s = text == null ? "" : String(text);
-    if (!s.includes("√") || !(fontPx > 0)) return [];
-    const width = (t) => (t ? approxCaptionWidth(t, fontPx) : 0);
-    const full = width(s);
-    let left = anchorX;
-    if (anchor === "end") left -= full;
-    else if (anchor === "middle" || !anchor) left -= full / 2;
-    const y = baseline === "middle" ? anchorY - fontPx * 0.44 : anchorY - fontPx * 0.78;
-    const sw = Math.max(1, fontPx * 0.075);
-    const out = [];
-    const re = /√(?:\([^)]*\)|[A-Za-z0-9]+)/g;
-    let m;
-    while ((m = re.exec(s))) {
-      const body = m[0].slice(1);
-      const wRad = width("√");
-      const x0 = left + width(s.slice(0, m.index)) + wRad * 0.82;
-      out.push({ x0, x1: x0 + width(body) + wRad * 0.18, y, sw });
-    }
-    return out;
-  }
-
   function paintMathRuns(c, runs, x, y, fontPx, fill, withHalo, align, baseline, bold) {
+    if (!runs || !runs.length) return;
     const measured = [];
     let total = 0;
     for (const r of runs) {
-      const size = r.shift ? fontPx * 0.72 : fontPx;
+      const size = fontPx * (Number(r.scale) > 0 ? Number(r.scale) : 1);
       const ital = r.italic ? "italic " : "";
       const weight = bold ? "bold " : "";
       c.font = `${weight}${ital}${size}px "STIX Two Text", "Times New Roman", serif`;
@@ -11455,7 +11736,7 @@ square:4</textarea>
       total += w;
     }
     let left = x;
-    if (align === "center") left = x - total / 2;
+    if (align === "center" || align === "middle") left = x - total / 2;
     else if (align === "right" || align === "end") left = x - total;
     const placed = [];
     for (let i = 0; i < runs.length; i++) {
@@ -11465,34 +11746,24 @@ square:4</textarea>
       if (baseline === "top") cy = y + fontPx * 0.5;
       else if (baseline === "bottom") cy = y - fontPx * 0.35;
       else if (baseline === "hanging") cy = y + fontPx * 0.4;
-      if (r.shift === "sub") cy += fontPx * 0.32;
-      else if (r.shift === "sup") cy -= fontPx * 0.42;
+      cy += fontPx * (Number(r.dyEm) || 0);
       placed.push({ r, x: left, y: cy, size, w: measured[i].w });
       left += measured[i].w;
     }
     const bars = [];
-    for (let i = 0; i < placed.length; i++) {
-      if (placed[i].r.text !== "√" || placed[i].r.shift) continue;
-      let j = i + 1;
-      let wBody = 0;
-      let body = "";
-      if (j < placed.length && !placed[j].r.shift && /^\([^)]*\)$/.test(placed[j].r.text)) {
-        body = placed[j].r.text;
-        wBody = placed[j].w;
-      } else {
-        while (j < placed.length && !placed[j].r.shift && /^[A-Za-z0-9]+$/.test(placed[j].r.text)) {
-          body += placed[j].r.text;
-          wBody += placed[j].w;
-          j += 1;
-        }
-      }
-      if (!body) continue;
-      const wRad = placed[i].w;
-      const x0 = placed[i].x + wRad * 0.82;
+    const ids = [];
+    for (const p of placed) {
+      if (p.r.isRadicalSign && !ids.includes(p.r.radicalId)) ids.push(p.r.radicalId);
+    }
+    for (const id of ids) {
+      const sign = placed.find((p) => p.r.isRadicalSign && p.r.radicalId === id);
+      const body = placed.filter((p) => mathIsRadicand(p.r, id));
+      if (!sign || !body.length) continue;
+      const last = body[body.length - 1];
       bars.push({
-        x0,
-        x1: x0 + wBody + wRad * 0.18,
-        y: placed[i].y - fontPx * 0.44,
+        x0: sign.x + sign.w * 0.85,
+        x1: last.x + last.w + fontPx * 0.04,
+        y: sign.y - fontPx * 0.44,
         sw: Math.max(1, fontPx * 0.075),
       });
     }
@@ -16857,7 +17128,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.67",
+      version: "13.5.68",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],

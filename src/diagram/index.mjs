@@ -161,4 +161,13 @@ export {
   CURVE_ROOT_SAMPLES,
   CURVE_AREA_STEPS,
 } from "./curve-intersect.mjs";
-export { parseMathRuns, svgTextInner, svgPaintedText, vinculumSegments } from "./math-text.mjs";
+export {
+  parseMathRuns,
+  svgTextInner,
+  svgPaintedText,
+  vinculumSegments,
+  layoutMathRuns,
+  estimateCharWidth,
+  estimateRunWidth,
+  expandLatexMath,
+} from "./math-text.mjs";
