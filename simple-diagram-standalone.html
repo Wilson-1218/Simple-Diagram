@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261129-release-v13.5.66" />
-  <title>Simple Diagram · v13.5.66</title>
+  <meta name="simple-diagram-build" content="20261129-release-v13.5.67" />
+  <title>Simple Diagram · v13.5.67</title>
   <style>
 :root {
   --bg: #e8e6e1;
@@ -2114,7 +2114,7 @@ body.dark-canvas .coord-curve-row {
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.5.66</span>
+            <span class="brand-sub">v13.5.67</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -3618,7 +3618,7 @@ square:4</textarea>
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.66",
+      title_doc: "Simple Diagram · v13.5.67",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -3971,7 +3971,7 @@ square:4</textarea>
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.66",
+      title_doc: "Simple Diagram · v13.5.67",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -8668,7 +8668,7 @@ square:4</textarea>
     const arrowPx = Number.isFinite(size) && size > 0 ? size : 7;
     const wing = arrowPx * Math.abs(Math.cos(-Math.PI / 2 - 0.82 * Math.PI));
     const clear = Math.round((wing + 5) * 100) / 100;
-    return { anchor: "end", align: "right", dx: -Math.max(9, clear), dy: -2 };
+    return { anchor: "end", align: "right", dx: -Math.max(10, clear), dy: 6 };
   }
 
   /** undefined/null → fallback. false, blank, and whitespace hide the name. */
@@ -11285,13 +11285,14 @@ square:4</textarea>
 
   function mathTextHasScript(text) {
     const s = text == null ? "" : String(text);
-    return s.includes("_") || s.includes("^");
+    return s.includes("_") || s.includes("^") || s.includes("√");
   }
 
   function mathMergeRun(runs, run) {
     if (!run.text) return;
     const prev = runs[runs.length - 1];
-    if (prev && prev.italic === run.italic && prev.shift === run.shift) {
+    const radical = (run && String(run.text).includes("√")) || (prev && String(prev.text).includes("√"));
+    if (prev && !radical && prev.italic === run.italic && prev.shift === run.shift) {
       prev.text += run.text;
       return;
     }
@@ -11323,7 +11324,7 @@ square:4</textarea>
 
   function parseMathRuns(text) {
     const s = text == null ? "" : String(text);
-    if (!mathTextHasScript(s)) return null;
+    if (!s.includes("_") && !s.includes("^") && !s.includes("√")) return null;
     const runs = [];
     let i = 0;
     while (i < s.length) {
@@ -11383,10 +11384,62 @@ square:4</textarea>
     const runs = parseMathRuns(text);
     const style = runs ? "normal" : italicIfPlain ? "italic" : "normal";
     const inner = runs ? svgMathRuns(runs) : escapeXml(text == null ? "" : String(text));
-    const extra = extraAttrs ? String(extraAttrs).trim() + " " : "";
     const xx = Number(x);
     const yy = Number(y);
-    return `<text x="${xx.toFixed(2)}" y="${yy.toFixed(2)}" ${extra}font-family="STIX Two Text, Times New Roman, serif" font-style="${style}" font-size="${fontPx}" text-anchor="${anchor}" dominant-baseline="${baseline}">${inner}</text>\n`;
+    const common =
+      `x="${xx.toFixed(2)}" y="${yy.toFixed(2)}" font-family="STIX Two Text, Times New Roman, serif" font-style="${style}" font-size="${fontPx}" text-anchor="${anchor}" dominant-baseline="${baseline}"`;
+    if (!runs) {
+      const extra = extraAttrs ? String(extraAttrs).trim() + " " : "";
+      return `<text ${common} ${extra}>${inner}</text>\n`.replace("  ", " ");
+    }
+    const raw = String(extraAttrs || "");
+    const sw = (raw.match(/stroke-width="([^"]+)"/) || [])[1] || "3.5";
+    const fill = (raw.match(/\bfill="([^"]+)"/) || [])[1] || "#111";
+    const stroke = (raw.match(/\bstroke="([^"]+)"/) || [])[1] || "#ffffff";
+    const rest = raw
+      .replace(/\s*\bfill="[^"]*"/g, "")
+      .replace(/\s*\bstroke="[^"]*"/g, "")
+      .replace(/\s*stroke-width="[^"]*"/g, "")
+      .replace(/\s*paint-order="[^"]*"/g, "")
+      .trim();
+    const tail = rest ? " " + rest : "";
+    const fs = Number(fontPx) || 0;
+    const bars = svgRadicalBars(text, xx, yy, fs, anchor, baseline);
+    const bar = (color, width) =>
+      bars
+        .map(
+          (b) =>
+            `<line x1="${b.x0.toFixed(2)}" y1="${b.y.toFixed(2)}" x2="${b.x1.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${color}" stroke-width="${Number(width).toFixed(2)}" stroke-linecap="butt" />\n`
+        )
+        .join("");
+    let out = `<text ${common}${tail} fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round">${inner}</text>\n`;
+    out += bar(stroke, sw);
+    out += `<text ${common}${tail} fill="${fill}" stroke="none">${inner}</text>\n`;
+    out += bar(fill, bars.length ? bars[0].sw : 1);
+    return out;
+  }
+
+  /** Same vinculum as src/diagram/math-text.mjs, using the caption width estimate. */
+  function svgRadicalBars(text, anchorX, anchorY, fontPx, anchor, baseline) {
+    const s = text == null ? "" : String(text);
+    if (!s.includes("√") || !(fontPx > 0)) return [];
+    const width = (t) => (t ? approxCaptionWidth(t, fontPx) : 0);
+    const full = width(s);
+    let left = anchorX;
+    if (anchor === "end") left -= full;
+    else if (anchor === "middle" || !anchor) left -= full / 2;
+    const y = baseline === "middle" ? anchorY - fontPx * 0.44 : anchorY - fontPx * 0.78;
+    const sw = Math.max(1, fontPx * 0.075);
+    const out = [];
+    const re = /√(?:\([^)]*\)|[A-Za-z0-9]+)/g;
+    let m;
+    while ((m = re.exec(s))) {
+      const body = m[0].slice(1);
+      const wRad = width("√");
+      const x0 = left + width(s.slice(0, m.index)) + wRad * 0.82;
+      out.push({ x0, x1: x0 + width(body) + wRad * 0.18, y, sw });
+    }
+    return out;
   }
 
   function paintMathRuns(c, runs, x, y, fontPx, fill, withHalo, align, baseline, bold) {
@@ -11404,29 +11457,82 @@ square:4</textarea>
     let left = x;
     if (align === "center") left = x - total / 2;
     else if (align === "right" || align === "end") left = x - total;
+    const placed = [];
     for (let i = 0; i < runs.length; i++) {
       const r = runs[i];
       const size = measured[i].size;
-      const ital = r.italic ? "italic " : "";
-      const weight = bold ? "bold " : "";
-      c.font = `${weight}${ital}${size}px "STIX Two Text", "Times New Roman", serif`;
-      c.textAlign = "left";
-      c.textBaseline = "middle";
       let cy = y;
       if (baseline === "top") cy = y + fontPx * 0.5;
       else if (baseline === "bottom") cy = y - fontPx * 0.35;
       else if (baseline === "hanging") cy = y + fontPx * 0.4;
       if (r.shift === "sub") cy += fontPx * 0.32;
       else if (r.shift === "sup") cy -= fontPx * 0.42;
-      if (withHalo) {
-        c.lineJoin = "round";
-        c.strokeStyle = edHalo();
-        c.lineWidth = Math.max(3.5, size * 0.28);
-        c.strokeText(r.text, left, cy);
-      }
-      c.fillStyle = fill;
-      c.fillText(r.text, left, cy);
+      placed.push({ r, x: left, y: cy, size, w: measured[i].w });
       left += measured[i].w;
+    }
+    const bars = [];
+    for (let i = 0; i < placed.length; i++) {
+      if (placed[i].r.text !== "√" || placed[i].r.shift) continue;
+      let j = i + 1;
+      let wBody = 0;
+      let body = "";
+      if (j < placed.length && !placed[j].r.shift && /^\([^)]*\)$/.test(placed[j].r.text)) {
+        body = placed[j].r.text;
+        wBody = placed[j].w;
+      } else {
+        while (j < placed.length && !placed[j].r.shift && /^[A-Za-z0-9]+$/.test(placed[j].r.text)) {
+          body += placed[j].r.text;
+          wBody += placed[j].w;
+          j += 1;
+        }
+      }
+      if (!body) continue;
+      const wRad = placed[i].w;
+      const x0 = placed[i].x + wRad * 0.82;
+      bars.push({
+        x0,
+        x1: x0 + wBody + wRad * 0.18,
+        y: placed[i].y - fontPx * 0.44,
+        sw: Math.max(1, fontPx * 0.075),
+      });
+    }
+    const setFont = (p) => {
+      const ital = p.r.italic ? "italic " : "";
+      const weight = bold ? "bold " : "";
+      c.font = `${weight}${ital}${p.size}px "STIX Two Text", "Times New Roman", serif`;
+      c.textAlign = "left";
+      c.textBaseline = "middle";
+    };
+    if (withHalo) {
+      c.lineJoin = "round";
+      c.strokeStyle = edHalo();
+      for (const p of placed) {
+        setFont(p);
+        c.lineWidth = Math.max(3.5, p.size * 0.28);
+        c.strokeText(p.r.text, p.x, p.y);
+      }
+      c.lineCap = "butt";
+      for (const b of bars) {
+        c.lineWidth = Math.max(3.5, fontPx * 0.28);
+        c.beginPath();
+        c.moveTo(b.x0, b.y);
+        c.lineTo(b.x1, b.y);
+        c.stroke();
+      }
+    }
+    c.fillStyle = fill;
+    for (const p of placed) {
+      setFont(p);
+      c.fillText(p.r.text, p.x, p.y);
+    }
+    c.strokeStyle = fill;
+    c.lineCap = "butt";
+    for (const b of bars) {
+      c.lineWidth = b.sw;
+      c.beginPath();
+      c.moveTo(b.x0, b.y);
+      c.lineTo(b.x1, b.y);
+      c.stroke();
     }
   }
 
@@ -16751,7 +16857,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.66",
+      version: "13.5.67",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],

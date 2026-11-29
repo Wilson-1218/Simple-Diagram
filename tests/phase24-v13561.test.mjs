@@ -14,8 +14,8 @@ import { APP_VERSION, applyOps, documentToSvg, readableInkScale } from "../src/d
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("APP_VERSION is 13.5.66", () => {
-  assert.equal(APP_VERSION, "13.5.66");
+test("APP_VERSION is 13.5.67", () => {
+  assert.equal(APP_VERSION, "13.5.67");
 });
 
 function figure() {
