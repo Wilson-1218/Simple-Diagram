@@ -8,8 +8,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APP_VERSION, applyOps, documentToSvg, statChartParts } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.71", () => {
-  assert.equal(APP_VERSION, "13.5.71");
+test("APP_VERSION is 13.5.72", () => {
+  assert.equal(APP_VERSION, "13.5.72");
 });
 
 function footDoc(extra = {}) {
