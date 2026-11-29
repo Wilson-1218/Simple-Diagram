@@ -84,16 +84,12 @@ test("documentToSvg stroke/fonts independent of export scale for fixed frame", (
   assert.ok(Math.abs(w4 / w1 - 4) < 0.05, `viewBox ratio ${w4 / w1}`);
   const uu1 = inkUserUnitsPerMm(w1, h1, 54, 40);
   const uu4 = inkUserUnitsPerMm(w4, h4, 54, 40);
-  // Geometry stroke is first on segments; mark strokes are ~0.95× (≥0.37mm).
-  const sw1 = strokeWidths(svg1).find((n) => n > 0) || 0;
-  const sw4 = strokeWidths(svg4).find((n) => n > 0) || 0;
-  const phys1 = sw1 / uu1;
-  const phys4 = sw4 / uu4;
-  assert.ok(phys1 >= 0.39 && phys1 <= 0.45, `scale=1 stroke ${phys1}mm`);
-  assert.ok(phys4 >= 0.39 && phys4 <= 0.45, `scale=4 stroke ${phys4}mm`);
-  assert.ok(Math.abs(phys1 - phys4) < 0.05, `phys stroke drifted ${phys1} vs ${phys4}`);
-  const markPhys1 = Math.min(...strokeWidths(svg1)) / uu1;
-  assert.ok(markPhys1 >= 0.37, `mark stroke ${markPhys1}mm`);
+  // v13.5.75: span ≥ 320 geometry stroke-width is 1.5 at every export scale.
+  const lines1 = [...svg1.matchAll(/<line[^>]*stroke-width="([^"]+)"/g)].map((m) => m[1]);
+  const lines4 = [...svg4.matchAll(/<line[^>]*stroke-width="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(lines1, lines4);
+  assert.equal(lines1[0], "1.500");
+  assert.ok(lines1.includes("1.200"));
   const fs1 = fontSizes(svg1)[0];
   const fs4 = fontSizes(svg4)[0];
   const pt1 = (fs1 / uu1) / (25.4 / 72);
@@ -156,6 +152,6 @@ test("tiny angle arc keeps digits outside the arc", () => {
 });
 
 test("APP_VERSION bumped for small-frame ink", () => {
-  assert.equal(APP_VERSION, "13.5.74");
+  assert.equal(APP_VERSION, "13.5.75");
   assert.equal(DEFAULT_FRAME_HEIGHT_MM, 40);
 });

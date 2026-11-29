@@ -527,7 +527,7 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111") {
   const offMm = style === "text" ? 2.2 : style === "ends" ? 1.6 : 2.8;
   const frame = lengthOffsetFrame(a, b, side, ink.mm(offMm));
   const ang = orient === "horizontal" ? 0 : frame.angle || readableEdgeAngle(frame.dx, frame.dy);
-  const lw = Math.max(ink.markStroke, ink.mm(0.35)).toFixed(2);
+  const lw = Number(ink.markStroke).toFixed(3);
   let out = "";
   let lx = frame.mx;
   let ly = frame.my;
@@ -775,29 +775,32 @@ export function documentToSvg(doc, opts = {}) {
     x: (x - b.minX) * scale,
     y: (y - b.minY) * scale,
   });
-  // autoScaleText false keeps canvas 1:1 (strokeScale 1). Small-span thinning
-  // applies only on the physical-frame path, and never to fonts.
+  // opts.scale enlarges coordinates, the viewBox, and the outer width/height.
+  // Geometry stroke-width and stroke-dasharray stay at the scale=1 value:
+  // main 1.5 × spanNorm, aux 1.2 × spanNorm. spanNorm is max(0.48, span/320)
+  // below 320 and 1 otherwise, including when autoScaleText is false.
+  // Fonts, point radius, and millimetre offsets still follow the ink budget.
   let ink = autoScale ? resolveInkBudget(w, h, opts) : canvasMatchInk(scale * strokeScale);
-  const spanStroke =
-    autoScale && opts.normalizeStroke !== false ? smallSpanStrokeScale(geometrySpan(doc)) : 1;
-  if (spanStroke !== 1) {
-    const dashOf = ink.dash.bind(ink);
-    ink = {
-      ...ink,
-      stroke: ink.stroke * spanStroke,
-      markStroke: ink.markStroke * spanStroke,
-      dash(style) {
-        return dashOf(style).map((d) => d * spanStroke);
-      },
-    };
-  }
+  const spanNorm = opts.normalizeStroke !== false ? smallSpanStrokeScale(geometrySpan(doc)) : 1;
+  const mainStrokeW = +(1.5 * spanNorm).toFixed(3);
+  const auxStrokeW = +(1.2 * spanNorm).toFixed(3);
+  const dashUnit = mainStrokeW / DEFAULT_MIN_STROKE_MM;
+  ink = {
+    ...ink,
+    stroke: mainStrokeW,
+    markStroke: auxStrokeW,
+    dash(style) {
+      const mm = STYLE_DASH_MM[style] || [];
+      return mm.map((d) => d * dashUnit);
+    },
+  };
   const pts = pointMap(doc);
   const layers = doc.layers || {};
   const helpersShow = layers.helpersShow !== false;
   const shown = (el) => elementShown(el, layers);
   const strokeOf = (el, fallback = "#111") => elementStroke(el, { fallback });
-  const sw = ink.stroke.toFixed(2);
-  const markLw = ink.markStroke.toFixed(2);
+  const sw = ink.stroke.toFixed(3);
+  const markLw = ink.markStroke.toFixed(3);
 
   let body = "";
   let defs = "";
@@ -1485,7 +1488,7 @@ export function documentToSvg(doc, opts = {}) {
     const s = toS(p.x, p.y);
     if (cross) {
       const r = 5 * scale * 0.7;
-      const swx = (1.2 * scale * 0.7 * spanStroke).toFixed(2);
+      const swx = Number(ink.markStroke).toFixed(3);
       body += `<path d="M${(s.x - r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x + r).toFixed(2)},${(s.y + r).toFixed(2)} M${(s.x + r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x - r).toFixed(2)},${(s.y + r).toFixed(2)}" fill="none" stroke="${strokeOf(p)}" stroke-width="${swx}"${svgDataAttrs(p)} />\n`;
     } else {
       const pr = (ink.oneToOne ? ink.pointRadius : ink.mm(0.55)).toFixed(2);

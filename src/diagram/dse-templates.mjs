@@ -12057,6 +12057,11 @@ export const DSE_TEMPLATES = [
     "title": "圓 PQS、切線 RS 與 △QRS 內心 I (含 × 記號)",
     "ops": [
       {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
         "op": "addPoint",
         "id": "O",
         "x": 280,
@@ -12080,7 +12085,7 @@ export const DSE_TEMPLATES = [
         "op": "addPoint",
         "id": "S",
         "onCircle": "c",
-        "deg": -65,
+        "deg": -62,
         "showDot": false,
         "label": "S",
         "labelOx": 2,
@@ -12098,9 +12103,34 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addPoint",
+        "id": "Q",
+        "onCircle": "c",
+        "deg": 12,
+        "showDot": false,
+        "label": "Q",
+        "labelOx": 6,
+        "labelOy": 16
+      },
+      {
+        "op": "addTangent",
+        "id": "tanS",
+        "circleId": "c",
+        "touchId": "S",
+        "halfLen": 10,
+        "aId": "T1",
+        "bId": "T2",
+        "hidden": true
+      },
+      {
+        "op": "remove",
+        "type": "segment",
+        "id": "tanS"
+      },
+      {
+        "op": "addIntersection",
         "id": "R",
-        "x": 495,
-        "y": 215,
+        "of1": { "type": "line", "a": "S", "b": "T2" },
+        "of2": { "type": "line", "a": "P", "b": "Q" },
         "showDot": false,
         "label": "R",
         "labelOx": 12,
@@ -12125,17 +12155,6 @@ export const DSE_TEMPLATES = [
         "b": "S"
       },
       {
-        "op": "addIntersection",
-        "id": "Q",
-        "of1": "PR",
-        "of2": "c",
-        "avoidPointId": "P",
-        "showDot": false,
-        "label": "Q",
-        "labelOx": 6,
-        "labelOy": 16
-      },
-      {
         "op": "addSegment",
         "id": "SQ",
         "a": "S",
@@ -12149,16 +12168,10 @@ export const DSE_TEMPLATES = [
         "b": "R",
         "c": "S",
         "drawCircle": false,
+        "marker": "x",
         "label": "I",
-        "labelOx": 2,
-        "labelOy": -12
-      },
-      {
-        "op": "addPoint",
-        "id": "Ix",
-        "x": 414,
-        "y": 204,
-        "marker": "x"
+        "labelOx": -2,
+        "labelOy": -14
       },
       {
         "op": "addSegment",

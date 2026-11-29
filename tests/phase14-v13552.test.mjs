@@ -9,8 +9,8 @@ import {
   coordSampleOneCurve,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.74", () => {
-  assert.equal(APP_VERSION, "13.5.74");
+test("APP_VERSION is 13.5.75", () => {
+  assert.equal(APP_VERSION, "13.5.75");
 });
 
 function boxClearance(plot, lab) {
