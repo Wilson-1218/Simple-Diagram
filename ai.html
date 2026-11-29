@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Simple Diagram · AI JSON Guide (v13.5.73)</title>
+<title>Simple Diagram · AI JSON Guide (v13.5.77)</title>
 <style>
 :root{--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--code:#f5f5f4;--accent:#0f766e}
 *{box-sizing:border-box}
@@ -25,7 +25,7 @@ ul{margin:0 0 .5rem;padding-left:1.1em}
 </head>
 <body>
 <main>
-<h1>Simple Diagram · AI JSON Guide (v13.5.73)</h1>
+<h1>Simple Diagram · AI JSON Guide (v13.5.77)</h1>
 <p class="lede">給 Gemini／Claude／GPT：讀本頁 → 輸出 ops JSON 陣列 [{ "op": "...", ... }] → 使用者在 App 按「貼上 JSON」。</p>
 <p class="links">
 <a href="./">← Open app</a>
@@ -176,7 +176,7 @@ ul{margin:0 0 .5rem;padding-left:1.1em}
 <li><code>equalizeSegments</code>：segmentIds ≥2。可選 length，否則用中位長。</li>
 <li><code>setLayers</code>：旗標見 §2。solutionShow 預設 true；solutionMaxStep 只顯示到該步。</li>
 <li><code>insertTemplate</code>（addTemplate）必填 id。可選 dx, dy, scale, cellSize。基礎形狀：rightTri isoTri genTri parallelogram trapezoid pentagon，以及 rectPrism frustum tetra pyramid triPrism cuboid cube cylinder cone。</li>
-<li>id 也可為 2012–2020 DSE 題號（184 題），如 <code>2018-P2-Q41</code>、<code>dse-2018-p2-q41</code>、<code>2017_P1_Q19</code>。大小寫與 _／- 不分。dx／dy 平移該題的世界座標、文字與圖表原點；省略則用題庫原座標。</li>
+<li>id 也可為 2012–2020 DSE 題號（184 題），如 <code>2018-P2-Q41</code>、<code>dse-2018-p2-q41</code>、<code>2017_P1_Q19</code>。大小寫與 _／- 不分。dx／dy 平移該題的世界座標、文字與圖表原點；省略則用題庫原座標。再插入時只有已存在的內部 id 改成 <code>oldId__tN</code>；可選 <code>idPrefix</code> 則全部改成 <code>prefix_oldId</code>。<code>label:true</code> 先鎖成原字母。沒有衝突且未給 idPrefix 時，id 與座標不變。</li>
 </ul>
 
 <h2 id="s12">12. 核心規則與精選範例</h2>

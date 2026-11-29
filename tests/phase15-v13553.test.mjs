@@ -12,8 +12,8 @@ import {
   svgStatChart,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.76", () => {
-  assert.equal(APP_VERSION, "13.5.76");
+test("APP_VERSION is 13.5.77", () => {
+  assert.equal(APP_VERSION, "13.5.77");
 });
 
 function chartSvg(op, scale = 2) {

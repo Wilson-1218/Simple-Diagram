@@ -38,8 +38,8 @@ function sliceBetween(src, start, end) {
   return src.slice(i, j);
 }
 
-test("APP_VERSION is 13.5.76", () => {
-  assert.equal(APP_VERSION, "13.5.76");
+test("APP_VERSION is 13.5.77", () => {
+  assert.equal(APP_VERSION, "13.5.77");
 });
 
 test("library is 184 diagrams, 2012–2020, with the 35 new ids", () => {
@@ -198,10 +198,10 @@ test("paste→PNG button, menu item, shortcut, and clipboard promise", () => {
   assert.equal(help.includes("whats-new"), false);
 });
 
-test("ai.html title stays v13.5.73 and §11 names 2012–2020 (184)", () => {
+test("ai.html title is v13.5.77 and §11 names 2012–2020 (184)", () => {
   const html = readFileSync(resolve(root, "ai.html"), "utf8");
-  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.73\)<\/title>/);
-  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.73\)<\/h1>/);
+  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.77\)<\/title>/);
+  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.77\)<\/h1>/);
   const section = sliceBetween(html, 'id="s11"', 'id="s12"');
   assert.match(section, /2012–2020 DSE 題號（184 題）/);
   assert.equal(section.includes("2012–2018"), false);

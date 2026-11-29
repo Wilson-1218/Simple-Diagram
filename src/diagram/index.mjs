@@ -7,6 +7,7 @@ export {
   STABLE_TOP_LEVEL_KEYS,
 } from "./empty-doc.mjs";
 export { collectIds, createIdFactory } from "./ids.mjs";
+export { remapTemplateOpsIds, isDirectDiagramPaste } from "./template-scope.mjs";
 export { validateDiagram } from "./validate.mjs";
 export { applyOps, OP_NAMES, opHandlers } from "./ops.mjs";
 export {
