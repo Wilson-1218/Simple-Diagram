@@ -15,8 +15,8 @@ import {
   documentToSvg,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.70", () => {
-  assert.equal(APP_VERSION, "13.5.70");
+test("APP_VERSION is 13.5.71", () => {
+  assert.equal(APP_VERSION, "13.5.71");
 });
 
 /** 2017 P2 batch 2, the figure that used to export as a blank sheet. */

@@ -43,6 +43,7 @@ export {
   normalizeDseId,
   findDseTemplate,
   searchDseTemplates,
+  dseRowLabel,
 } from "./dse-templates.mjs";
 export {
   normalizeLengthStyle,

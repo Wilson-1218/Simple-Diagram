@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261129-release-v13.5.70" />
-  <title>Simple Diagram · v13.5.70</title>
-  <link rel="stylesheet" href="styles.css?v=20261129-release-v13.5.70" />
+  <meta name="simple-diagram-build" content="20261129-release-v13.5.71" />
+  <title>Simple Diagram · v13.5.71</title>
+  <link rel="stylesheet" href="styles.css?v=20261129-release-v13.5.71" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -21,7 +21,7 @@
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.5.70</span>
+            <span class="brand-sub">v13.5.71</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -161,7 +161,7 @@
             </div>
             <div class="tool-group" data-group="templates">
               <div class="menu-wrap">
-                <button type="button" id="btnTemplateMenu" class="menu-btn" title="我的模板／接入 AI" data-i18n-title="tip_templates" aria-haspopup="true" aria-expanded="false">模板 ▾</button>
+                <button type="button" id="btnTemplateMenu" class="menu-btn" title="DSE 題庫／我的模板" data-i18n-title="tip_templates" aria-haspopup="true" aria-expanded="false">模板 ▾</button>
                 <div class="menu-panel menu-panel-dse" id="templateMenu" hidden>
                   <div class="dse-tabs" role="tablist">
                     <button type="button" id="dseTabLibrary" class="dse-tab active" role="tab" aria-selected="true" data-i18n="dse_tab_library">📚 DSE 題庫</button>
@@ -194,14 +194,6 @@
                   <button type="button" id="btnSaveTemplateMenu" class="tpl-menu-action" data-i18n="btn_save_tpl">存成模板</button>
                   <div id="customTplList" class="custom-tpl-list"></div>
                   <p class="menu-empty" id="customTplEmpty" data-i18n="empty_custom_tpl">尚無已存模板</p>
-                  <details class="tpl-ai-help">
-                    <summary data-i18n="tpl_ai_summary">如何接入 AI / Connect AI</summary>
-                    <div class="tpl-ai-body" data-i18n-html="tpl_ai_body">
-                      <p><strong>ZH</strong>：開啟 <a href="ai.html" target="_blank" rel="noopener">ai.html</a>，在 Chrome 把該頁分享給 Gemini（分享分頁／@ 加頁），讓它學 JSON 格式後產出 ops，再按頂欄 <strong>Json ▾ → 貼上 JSON</strong>。</p>
-                      <p><strong>EN</strong>: Open <a href="ai.html" target="_blank" rel="noopener">ai.html</a>, share that tab with Gemini in Chrome, then <strong>Json ▾ → Paste JSON</strong>.</p>
-                    </div>
-                    <p class="tpl-ai-link"><a href="ai.html" target="_blank" rel="noopener" data-i18n="link_ai_guide">AI 說明頁 ai.html</a></p>
-                  </details>
                   </div>
                 </div>
               </div>
@@ -481,6 +473,7 @@
         </div>
         <p class="site-credit" id="siteCredit">
           <a href="https://github.com/Wilson-1218/Simple-Diagram" target="_blank" rel="noopener noreferrer" data-i18n="attr_credit" data-i18n-title="attr_credit_tip" title="授權與轉載聲明">Simple Diagram · Wilson Li · MIT</a>
+          <a href="ai.html" id="linkCornerAi">AI</a>
         </p>
       </main>
     </div>
@@ -859,6 +852,6 @@ square:4</textarea>
     </form>
   </dialog>
 
-  <script src="app.js?v=20261129-release-v13.5.70"></script>
+  <script src="app.js?v=20261129-release-v13.5.71"></script>
 </body>
 </html>

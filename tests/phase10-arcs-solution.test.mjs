@@ -12,8 +12,8 @@ import {
   validateDiagram,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.70", () => {
-  assert.equal(APP_VERSION, "13.5.70");
+test("APP_VERSION is 13.5.71", () => {
+  assert.equal(APP_VERSION, "13.5.71");
   assert.equal(emptyDiagram().layers.solutionShow, true);
 });
 
