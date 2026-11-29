@@ -353,8 +353,8 @@ test("addFill polyArc and pathFill", () => {
   assert.ok(svg.includes("<path"));
 });
 
-test("helpersLock defaults true (marks layer)", async () => {
+test("helpersLock defaults false (marks layer)", async () => {
   const { emptyDiagram, DEFAULT_LAYERS } = await import("../src/diagram/index.mjs");
-  assert.equal(DEFAULT_LAYERS.helpersLock, true);
-  assert.equal(emptyDiagram().layers.helpersLock, true);
+  assert.equal(DEFAULT_LAYERS.helpersLock, false);
+  assert.equal(emptyDiagram().layers.helpersLock, false);
 });

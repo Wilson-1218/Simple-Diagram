@@ -257,8 +257,8 @@
     coordsShow: true,
     coordsLock: false,
     helpersShow: true,
-    /** 記號圖層預設鎖定：標籤／記號隨點線走；解鎖後才可單獨拖移 */
-    helpersLock: true,
+    /** 記號圖層預設不鎖定：可直接點選、拖曳或刪除角弧／直角等記號 */
+    helpersLock: false,
     /** role === "solution" 的幾何。關掉則畫布與匯出都不畫。 */
     solutionShow: true,
   };
@@ -622,7 +622,7 @@
       dse_search_aria: "搜尋 DSE 題庫",
       dse_empty: "沒有符合的題目",
       dse_append: "+ 追加",
-      dse_append_tip: "追加到目前畫布",
+      dse_append_tip: "追加至目前畫布",
       dse_opened: "已載入 {id}",
       dse_appended: "已追加 {id}",
       tip_save_tpl: "將目前整圖存成模板（本機）",
@@ -703,7 +703,7 @@
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.78",
+      title_doc: "Simple Diagram · v13.5.79",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -986,7 +986,7 @@
       dse_search_aria: "Search DSE past papers",
       dse_empty: "No matching questions",
       dse_append: "+ Append",
-      dse_append_tip: "Append onto the current canvas",
+      dse_append_tip: "Append to canvas",
       dse_opened: "Loaded {id}",
       dse_appended: "Appended {id}",
       tip_save_tpl: "Save the whole diagram as a local template",
@@ -1067,7 +1067,7 @@
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.78",
+      title_doc: "Simple Diagram · v13.5.79",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -3750,7 +3750,7 @@
         coordsShow: data.layers.coordsShow != null ? !!data.layers.coordsShow : true,
         coordsLock: !!data.layers.coordsLock,
         helpersShow: data.layers.helpersShow != null ? !!data.layers.helpersShow : true,
-        helpersLock: data.layers.helpersLock != null ? !!data.layers.helpersLock : true,
+        helpersLock: data.layers.helpersLock != null ? !!data.layers.helpersLock : false,
         solutionShow: data.layers.solutionShow != null ? !!data.layers.solutionShow : true,
       };
       if (Number.isInteger(Number(data.layers.solutionMaxStep)) && Number(data.layers.solutionMaxStep) > 0) {
@@ -8532,6 +8532,14 @@
     ["\\div", "÷"],
     ["\\sim", "∼"],
     ["\\pi", "π"],
+    ["\\varphi", "ϕ"],
+    ["\\phi", "φ"],
+    ["\\omega", "ω"],
+    ["\\Omega", "Ω"],
+    ["\\lambda", "λ"],
+    ["\\mu", "μ"],
+    ["\\sigma", "σ"],
+    ["\\Sigma", "Σ"],
     ["\\pm", "±"],
     ["\\le", "≤"],
     ["\\ge", "≥"],
@@ -14397,7 +14405,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.78",
+      version: "13.5.79",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],
@@ -14710,7 +14718,7 @@ ${body}</svg>`;
         coordsShow: data.layers.coordsShow != null ? !!data.layers.coordsShow : true,
         coordsLock: !!data.layers.coordsLock,
         helpersShow: data.layers.helpersShow != null ? !!data.layers.helpersShow : true,
-        helpersLock: data.layers.helpersLock != null ? !!data.layers.helpersLock : true,
+        helpersLock: data.layers.helpersLock != null ? !!data.layers.helpersLock : false,
         solutionShow: data.layers.solutionShow != null ? !!data.layers.solutionShow : true,
       };
       if (Number.isInteger(Number(data.layers.solutionMaxStep)) && Number(data.layers.solutionMaxStep) > 0) {
@@ -17461,20 +17469,36 @@ ${body}</svg>`;
     customTplList.innerHTML = "";
     if (customTplEmpty) customTplEmpty.hidden = list.length > 0;
     for (const tpl of list) {
-      const row = document.createElement("div");
-      row.className = "custom-tpl-row";
       const label = customTemplateDisplayName(tpl);
-      const ins = document.createElement("button");
-      ins.type = "button";
-      ins.className = "tpl-insert";
-      ins.textContent = label;
-      ins.title =
-        t("tip_insert_tpl").replace("{name}", label) +
-        (tpl.id ? " · id: " + tpl.id : "");
-      ins.addEventListener("click", () => {
+      const card = document.createElement("div");
+      card.className = "dse-thumb-card custom-tpl-card";
+      card.dataset.customId = tpl.id || "";
+      const preview = document.createElement("div");
+      preview.className = "dse-thumb-preview";
+      preview.appendChild(
+        thumbImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(savedTemplateThumbSvg(tpl)), label)
+      );
+      const title = document.createElement("div");
+      title.className = "dse-thumb-title";
+      title.textContent = label;
+      title.title = t("tip_insert_tpl").replace("{name}", label);
+      const append = document.createElement("button");
+      append.type = "button";
+      append.className = "dse-thumb-append";
+      append.textContent = "+";
+      append.title = t("dse_append_tip");
+      append.addEventListener("click", (e) => {
+        e.stopPropagation();
         closeTemplateMenu();
         insertCustomTemplate(tpl);
       });
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        closeTemplateMenu();
+        insertCustomTemplate(tpl);
+      });
+      const tools = document.createElement("span");
+      tools.className = "dse-thumb-tools";
       const ren = document.createElement("button");
       ren.type = "button";
       ren.className = "tpl-ren";
@@ -17506,17 +17530,22 @@ ${body}</svg>`;
         saveCustomTemplates(next);
         refreshCustomTemplateMenu();
       });
-      row.appendChild(ins);
-      row.appendChild(ren);
-      row.appendChild(exp);
-      row.appendChild(del);
-      customTplList.appendChild(row);
+      tools.appendChild(ren);
+      tools.appendChild(exp);
+      tools.appendChild(del);
+      card.appendChild(preview);
+      card.appendChild(title);
+      card.appendChild(append);
+      card.appendChild(tools);
+      customTplList.appendChild(card);
     }
   }
 
   let dsePane = "library";
   let dseYearFilter = "ALL";
   let dsePaperFilter = "ALL";
+  const dseThumbSvgCache = new Map();
+  const savedThumbSvgCache = new Map();
 
   function dseRowLabel(tpl) {
     if (diagramMod && typeof diagramMod.dseRowLabel === "function") return diagramMod.dseRowLabel(tpl);
@@ -17558,6 +17587,33 @@ ${body}</svg>`;
     }
   }
 
+  function renderTemplateThumbnailSvg(ops) {
+    if (!diagramMod || typeof diagramMod.renderTemplateThumbnailSvg !== "function") return "";
+    return diagramMod.renderTemplateThumbnailSvg(ops);
+  }
+
+  function dseThumbSrc(tpl) {
+    let svg = dseThumbSvgCache.get(tpl.id);
+    if (!svg) {
+      svg = renderTemplateThumbnailSvg(tpl.ops);
+      if (svg) dseThumbSvgCache.set(tpl.id, svg);
+    }
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg || "");
+  }
+
+  function thumbImg(src, alt) {
+    const img = document.createElement("img");
+    img.alt = alt || "";
+    img.loading = "lazy";
+    img.draggable = false;
+    img.src = src;
+    img.style.width = "100%";
+    img.style.height = "100%";
+    img.style.objectFit = "contain";
+    img.style.display = "block";
+    return img;
+  }
+
   function renderDseResults() {
     const list = document.getElementById("dseResultList");
     const empty = document.getElementById("dseResultEmpty");
@@ -17574,23 +17630,87 @@ ${body}</svg>`;
     list.innerHTML = "";
     if (empty) empty.hidden = hits.length > 0;
     for (const tpl of hits) {
-      const row = document.createElement("div");
-      row.className = "dse-row";
-      row.dataset.dseId = tpl.id;
-      const open = document.createElement("button");
-      open.type = "button";
-      open.className = "dse-open";
-      open.textContent = dseRowLabel(tpl);
-      open.title = tpl.id;
+      const label = dseRowLabel(tpl);
+      const card = document.createElement("div");
+      card.className = "dse-thumb-card";
+      card.dataset.dseId = tpl.id;
+      card.title = tpl.id;
+      const preview = document.createElement("div");
+      preview.className = "dse-thumb-preview";
+      preview.appendChild(thumbImg(dseThumbSrc(tpl), label));
+      const title = document.createElement("div");
+      title.className = "dse-thumb-title";
+      title.textContent = label;
       const append = document.createElement("button");
       append.type = "button";
-      append.className = "dse-append";
-      append.textContent = t("dse_append");
+      append.className = "dse-thumb-append";
+      append.textContent = "+";
       append.title = t("dse_append_tip");
-      row.appendChild(open);
-      row.appendChild(append);
-      list.appendChild(row);
+      append.addEventListener("click", (e) => {
+        e.stopPropagation();
+        loadDseTemplate(tpl.id, "append");
+      });
+      card.appendChild(preview);
+      card.appendChild(title);
+      card.appendChild(append);
+      list.appendChild(card);
     }
+  }
+
+  function savedTemplateThumbSvg(tpl) {
+    const key = tpl && tpl.id ? tpl.id : "";
+    const cached = key && savedThumbSvgCache.get(key);
+    if (cached) return cached;
+    const pts = (tpl && tpl.points) || [];
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const add = (x, y) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    };
+    for (const p of pts) add(p.rx, p.ry);
+    for (const cir of tpl.circles || []) {
+      const o = pts[cir.center];
+      const through = pts[cir.through];
+      if (!o || !through) continue;
+      const r = Math.hypot(through.rx - o.rx, through.ry - o.ry);
+      add(o.rx - r, o.ry - r);
+      add(o.rx + r, o.ry + r);
+    }
+    if (!Number.isFinite(minX)) {
+      minX = 0;
+      minY = 0;
+      maxX = 40;
+      maxY = 40;
+    }
+    const w = Math.max(1, maxX - minX);
+    const h = Math.max(1, maxY - minY);
+    const padX = w * 0.12;
+    const padY = h * 0.12;
+    const vb = `${(minX - padX).toFixed(2)} ${(minY - padY).toFixed(2)} ${(w + padX * 2).toFixed(2)} ${(h + padY * 2).toFixed(2)}`;
+    let body = "";
+    for (const s of tpl.segments || []) {
+      const a = pts[s.a];
+      const b = pts[s.b];
+      if (!a || !b) continue;
+      const dash = s.style === "dashed" ? ' stroke-dasharray="4 3"' : s.style === "dotted" ? ' stroke-dasharray="1.2 2.4"' : "";
+      body += `<line x1="${a.rx}" y1="${a.ry}" x2="${b.rx}" y2="${b.ry}" stroke="#111111" stroke-width="1.5" fill="none"${dash}/>`;
+    }
+    for (const cir of tpl.circles || []) {
+      const o = pts[cir.center];
+      const through = pts[cir.through];
+      if (!o || !through) continue;
+      const r = Math.hypot(through.rx - o.rx, through.ry - o.ry);
+      body += `<circle cx="${o.rx}" cy="${o.ry}" r="${r.toFixed(2)}" stroke="#111111" stroke-width="1.5" fill="none"/>`;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" pointer-events="none"><rect width="100%" height="100%" fill="#ffffff"/>${body}</svg>`;
+    if (key) savedThumbSvgCache.set(key, svg);
+    return svg;
   }
 
   /** Center and scale the camera on the current geometry. */
@@ -18961,7 +19081,7 @@ ${body}</svg>`;
       dseResultList.addEventListener("click", (e) => {
         const row = e.target.closest("[data-dse-id]");
         if (!row) return;
-        const mode = e.target.closest(".dse-append") ? "append" : "replace";
+        const mode = e.target.closest(".dse-thumb-append, .dse-append") ? "append" : "replace";
         loadDseTemplate(row.dataset.dseId, mode);
       });
     }

@@ -598,7 +598,7 @@ const DEFAULT_LAYERS = {
   coordsShow: true,
   coordsLock: false,
   helpersShow: true,
-  helpersLock: true,
+  helpersLock: false,
   solutionShow: true,
 };
 
