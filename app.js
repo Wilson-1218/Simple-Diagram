@@ -689,7 +689,7 @@
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.65",
+      title_doc: "Simple Diagram · v13.5.66",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -1042,7 +1042,7 @@
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.65",
+      title_doc: "Simple Diagram · v13.5.66",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -5697,6 +5697,18 @@
     minX -= oh.neg;
     maxX += oh.pos;
     minY -= oh.pos;
+    const lyName = coordAxisNameText(plot.axisLabelY, "y");
+    const lyPlace = coordYAxisNamePlace(lyName);
+    if (lyName && lyPlace.dx < 0) {
+      const scales = coordPlotScales(plot);
+      const tipX = plot.ox;
+      const tipY = plot.oy - plot.ymax * scales.yUnitPx - oh.pos;
+      const fs = 16;
+      const tw = Math.max(fs, Array.from(lyName).length * fs * 0.62);
+      if (tipX + lyPlace.dx - tw < minX) minX = tipX + lyPlace.dx - tw;
+      if (tipY + lyPlace.dy - fs < minY) minY = tipY + lyPlace.dy - fs;
+      if (tipY + lyPlace.dy + fs * 0.45 > maxY) maxY = tipY + lyPlace.dy + fs * 0.45;
+    }
     maxY += oh.neg;
     if (coordXNameOnRight(plot)) {
       const lx = coordAxisNameText(plot.axisLabelX, "x");
@@ -5711,6 +5723,23 @@
       }
     }
     return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
+  }
+
+  /**
+   * One-character y titles stay at the arrow tip + (4, -2).
+   * Longer titles are right-aligned at ox−9.
+   */
+  function coordYAxisNamePlace(text, arrow) {
+    if (diagramMod && typeof diagramMod.coordYAxisNamePlace === "function") {
+      return diagramMod.coordYAxisNamePlace(text, arrow);
+    }
+    const s = text == null ? "" : String(text);
+    if (Array.from(s).length <= 1) return { anchor: "start", align: "left", dx: 4, dy: -2 };
+    const size = Number(arrow);
+    const arrowPx = Number.isFinite(size) && size > 0 ? size : 7;
+    const wing = arrowPx * Math.abs(Math.cos(-Math.PI / 2 - 0.82 * Math.PI));
+    const clear = Math.round((wing + 5) * 100) / 100;
+    return { anchor: "end", align: "right", dx: -Math.max(9, clear), dy: -2 };
   }
 
   /** undefined/null → fallback. false, blank, and whitespace hide the name. */
@@ -6353,7 +6382,20 @@
       }
     }
     if (ly) {
-      paintMathOrPlain(c, ly, yPos.x + 4, yPos.y - 2, fontPx, color, true, "left", "bottom", false, true);
+      const place = coordYAxisNamePlace(ly, arrow);
+      paintMathOrPlain(
+        c,
+        ly,
+        yPos.x + place.dx,
+        yPos.y + place.dy,
+        fontPx,
+        color,
+        true,
+        place.align,
+        "bottom",
+        false,
+        true
+      );
     }
 
     for (const curve of coordPlotCurves(plot)) {
@@ -8139,7 +8181,17 @@
       }
     }
     if (ly) {
-      body += svgMathTextTag(ly, yPos.x + 4, yPos.y - 2, fontPx, haloAttrs, "start", "auto", true);
+      const place = coordYAxisNamePlace(ly, arrow);
+      body += svgMathTextTag(
+        ly,
+        yPos.x + place.dx,
+        yPos.y + place.dy,
+        fontPx,
+        haloAttrs,
+        place.anchor,
+        "auto",
+        true
+      );
     }
     for (const curve of coordPlotCurves(plot)) {
       if (!solutionShown(curve)) continue;
@@ -13186,7 +13238,7 @@
         c.strokeStyle = "#111";
         c.lineWidth = 1.2 * scale * 0.7;
         c.stroke();
-      } else if (!hideExportPoints) {
+      } else if (p.showDot === true || !hideExportPoints) {
         c.beginPath();
         c.arc(s.x, s.y, POINT_R * scale * 0.7, 0, Math.PI * 2);
         c.fillStyle = "#111";
@@ -13719,7 +13771,7 @@
       if (p.marker === "x" || p.marker === "foot") {
         const r = 5 * scale * 0.7;
         body += `<path d="M${(s.x - r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x + r).toFixed(2)},${(s.y + r).toFixed(2)} M${(s.x + r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x - r).toFixed(2)},${(s.y + r).toFixed(2)}" stroke="#111" stroke-width="${(1.2 * scale * 0.7).toFixed(2)}" fill="none"/>\n`;
-      } else if (!hideExportPoints) {
+      } else if (p.showDot === true || !hideExportPoints) {
         body += `<circle cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r="${(POINT_R * scale * 0.7).toFixed(2)}" fill="#111" />\n`;
       }
     }
@@ -13770,7 +13822,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.65",
+      version: "13.5.66",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],

@@ -59,6 +59,8 @@
     <p class="lede">給 Gemini／其他 AI：只需讀本頁，輸出 ops JSON（或完整圖檔），使用者在 App「貼上 JSON」。<br />
       <span class="en">Pages-only guide: read this → output JSON → user pastes. Covers all JSON-reachable ops.</span>
     </p>
+    <p class="note"><strong>v13.5.66</strong>：不框選時 Copy PNG 用 <code>documentToSvg</code> 的緊密 viewBox，長盒鬚軸名不再把邊界放大成空白圖。<code>addTangent</code> 的 <code>aId</code>/<code>bId</code> 省略 <code>showDot</code> 時不畫黑點；<code>showDot:true</code> 或 <code>marker:"x"</code>/<code>"foot"</code> 仍畫。多於一個字的 <code>axisLabelY</code>（如 <code>√y</code>）右對齊在 y 箭尖左側，與左翼至少距 5px。單字 <code>y</code> 的位置不變。<br />
+      <span class="en">Uncropped Copy PNG uses the tight viewBox. Tangent ends omit the dot unless showDot or marker x/foot. Multi-character axisLabelY sits left of the y arrow; a one-character y does not move.</span></p>
 
     <div class="share-tip">
       <p><strong>ZH</strong>：請在 Chrome 把<strong>本頁分享給 Gemini</strong>（分享分頁，或對話裡用 @ 加入此頁），讓它學會 ops／JSON，再產出 JSON；回到 App 按「貼上 JSON」。</p>
@@ -221,7 +223,7 @@
     <table>
       <thead><tr><th>op</th><th>必填</th><th>方向／尺寸</th></tr></thead>
       <tbody>
-        <tr><td><code>addTangent</code></td><td><code>circleId</code></td><td><code>touchId</code>｜<code>pointId</code>｜<code>angle</code>｜<code>deg</code>；長度 <code>halfLen</code>（半長，預設 40）或 <code>length</code>（全長）；可選 <code>aId</code>, <code>bId</code>, <code>style</code>, <code>order</code></td></tr>
+        <tr><td><code>addTangent</code></td><td><code>circleId</code></td><td><code>touchId</code>｜<code>pointId</code>｜<code>angle</code>｜<code>deg</code>；長度 <code>halfLen</code>（半長，預設 40）或 <code>length</code>（全長）；可選 <code>aId</code>, <code>bId</code>, <code>style</code>, <code>order</code>, <code>showDot</code>, <code>marker</code>（<code>"x"</code>｜<code>"foot"</code>｜<code>"none"</code>）, <code>hidden</code>。省略 <code>showDot</code> 與 <code>marker</code> 時，<code>aId</code>/<code>bId</code> 記 <code>marker:"none"</code>，不畫黑圓點（座標不變）。<code>showDot:true</code> 即使 <code>hideExportPoints</code> 仍畫圓點。<code>marker:"x"</code>／<code>"foot"</code> 仍畫 ×</td></tr>
         <tr><td><code>addRadius</code></td><td><code>circleId</code></td><td><code>throughId</code> 或 <code>angle</code>/<code>deg</code>（缺則建圓周點）</td></tr>
         <tr><td><code>addDiameter</code></td><td><code>circleId</code></td><td>方向 <code>angle</code>/<code>deg</code>/<code>throughId</code>；建兩端點</td></tr>
         <tr><td><code>addChord</code></td><td><code>circleId</code></td><td>兩端：<code>startId</code>+<code>endId</code>（或 <code>a</code>/<code>b</code>），或 <code>angle0</code>/<code>angle1</code>，或 <code>deg0</code>/<code>deg1</code></td></tr>
@@ -383,7 +385,7 @@
         <tr><td><code>xStep</code> <code>yStep</code></td><td>可選</td><td>預設 <code>1</code>。一般整數刻度開啟時，每隔 N 單位畫一格（<code>2</code> 會略過奇數）</td></tr>
         <tr><td><code>xTicks</code> <code>yTicks</code></td><td>可選</td><td>給了就<strong>只</strong>畫這些刻度與標籤（該軸不再畫預設整數）。數字陣列 <code>[-4, 3]</code>，或 <code>[{ "pos": -4, "label": "-4" }, { "pos": 2.5, "label": "a" }]</code>（<code>pos</code> 也接受 <code>x</code>/<code>y</code>）。即使 <code>showTickLabels: false</code> 仍畫明確刻度與標籤。原點字母 <code>O</code> 已畫時（<code>showOrigin</code> 不是 <code>false</code>），<code>|pos| &lt; 1e-9</code> 且標籤是預設或明確的 <code>"0"</code> 只略過該<strong>文字</strong>（刻度線仍在），避免「O0」。自訂且不是 <code>"0"</code> 的文字仍畫。<code>showOrigin: false</code> 仍畫 <code>"0"</code>。非零刻度不略過。y 軸刻度文字（預設整數、明確 <code>yTicks</code>、以及 <code>addPlotPoint</code> 的 <code>yTickLabel</code>）右對齊，右緣在 <code>x = ox − 8</code>，白底光暈；一位、兩位與負號都在刻度短線左側約 4px，不壓短線、也不壓過軸的截距</td></tr>
         <tr><td><code>xmin</code> <code>xmax</code> <code>ymin</code> <code>ymax</code></td><td>可選</td><td>預設 −2…6 / −2…6（數學座標；y 向上為正於軸上）</td></tr>
-        <tr><td><code>axisLabelX</code> <code>axisLabelY</code></td><td>可選</td><td>只有省略、<code>undefined</code> 或 <code>null</code> 才用預設 <code>"x"</code> / <code>"y"</code>。明確的 <code>""</code>、只含空白、或 <code>false</code> 會藏起該軸名，不會退回 <code>"x"</code>／<code>"y"</code></td></tr>
+        <tr><td><code>axisLabelX</code> <code>axisLabelY</code></td><td>可選</td><td>只有省略、<code>undefined</code> 或 <code>null</code> 才用預設 <code>"x"</code> / <code>"y"</code>。明確的 <code>""</code>、只含空白、或 <code>false</code> 會藏起該軸名，不會退回 <code>"x"</code>／<code>"y"</code>。單字 <code>axisLabelY</code>（如 <code>"y"</code>）仍在箭尖右上 <code>(+4, −2)</code>、左對齊。多於一個字（<code>"√y"</code>、<code>"log_9 y"</code>）改右對齊，右緣在箭尖左側至少 9px，並與向上箭的左翼保持至少 5px</td></tr>
         <tr><td><code>axisLabelXPos</code></td><td>可選</td><td><code>"below"</code>（預設，軸名在 +x 箭尖右下方，與 v13.5.55 相同）｜<code>"right"</code>（軸名在箭尖右側 <code>xmaxPx+18</code>、<code>oy</code>，垂直置中於軸上）</td></tr>
         <tr><td><code>showOrigin</code></td><td>可選</td><td>預設 true</td></tr>
         <tr><td><code>showTicks</code></td><td>可選</td><td>預設 true — 刻度線（UI「顯示軸上刻度與數值」關時一併關）</td></tr>
@@ -703,7 +705,7 @@
       <a href="https://github.com/Wilson-1218/Simple-Diagram">GitHub</a>
     </p>
     <p class="note"><span class="en">Optional positive <code>solutionStep</code> on ops that already take <code>role:"solution"</code>. <code>solutionMaxStep</code> lives on <code>doc.layers</code>. SVG <code>data-id</code>, <code>data-role="solution"</code>, and <code>data-step</code> are omitted when empty. A shown curve label with omitted <code>t</code> or <code>t:"auto"</code> avoids the axes and intersections; that omitted t is not the old 0.55 default. An explicit numeric <code>t</code> keeps the old placement. Hemisphere and sphere use radius <code>w</code> and accept <code>role:"solution"</code>.</span></p>
-    <p class="note">Simple Diagram · Wilson Li · MIT · guide v13.5.65 · params from <code>src/diagram/ops.mjs</code></p>
+    <p class="note">Simple Diagram · Wilson Li · MIT · guide v13.5.66 · params from <code>src/diagram/ops.mjs</code></p>
   </main>
 </body>
 </html>

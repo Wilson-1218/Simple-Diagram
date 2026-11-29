@@ -67,8 +67,8 @@ function mathVerts(doc) {
   });
 }
 
-test("APP_VERSION is 13.5.65 and addFeasibleRegion is an op", () => {
-  assert.equal(APP_VERSION, "13.5.65");
+test("APP_VERSION is 13.5.66 and addFeasibleRegion is an op", () => {
+  assert.equal(APP_VERSION, "13.5.66");
   assert.ok(OP_NAMES.includes("addFeasibleRegion"));
 });
 

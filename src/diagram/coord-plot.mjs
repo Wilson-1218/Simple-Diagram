@@ -148,6 +148,27 @@ export function coordAxisLabelText(value, fallback) {
   return String(value).trim();
 }
 
+/** Horizontal reach of an open arrow's left wing (same ±0.82π as svgOpenArrow). */
+export function coordArrowWingLeft(arrow) {
+  const size = Number(arrow);
+  const s = Number.isFinite(size) && size > 0 ? size : 7;
+  return s * Math.abs(Math.cos(-Math.PI / 2 - 0.82 * Math.PI));
+}
+
+/**
+ * Y-axis title, in the same pixel space as the arrow tip (SVG user units / screen px).
+ * One character (the usual "y") stays at tip+(4, -2), anchor start.
+ * Longer titles ("√y", "log_9 y") are right-aligned at least 9px left of the tip,
+ * and at least 5px clear of the left wing.
+ */
+export function coordYAxisNamePlace(text, arrow) {
+  const s = text == null ? "" : String(text);
+  if (Array.from(s).length <= 1) return { anchor: "start", align: "left", dx: 4, dy: -2 };
+  const clear = Math.round((coordArrowWingLeft(arrow) + 5) * 100) / 100;
+  const dx = -Math.max(9, clear);
+  return { anchor: "end", align: "right", dx, dy: -2 };
+}
+
 /** "below" is the historical spot under the +x arrow. "right" sits on the axis. */
 export function coordXAxisNamePlacement(plot) {
   const raw = plot && plot.axisLabelXPos;
@@ -194,6 +215,17 @@ export function coordPlotBounds(plot) {
     maxX = Math.max(maxX, lab.x + tw / 2);
     minY = Math.min(minY, lab.y - fs * 0.7);
     maxY = Math.max(maxY, lab.y + fs * 0.5);
+  }
+  const lyName = coordAxisLabelText(plot.axisLabelY, "y");
+  const lyPlace = coordYAxisNamePlace(lyName);
+  if (lyName && lyPlace.dx < 0) {
+    const tipX = num(plot.ox, 0);
+    const tipY = num(plot.oy, 0) - num(plot.ymax, 6) * scales.yUnitPx - oh.pos;
+    const fs = 16;
+    const tw = Math.max(fs, Array.from(lyName).length * fs * 0.62);
+    minX = Math.min(minX, tipX + lyPlace.dx - tw);
+    minY = Math.min(minY, tipY + lyPlace.dy - fs);
+    maxY = Math.max(maxY, tipY + lyPlace.dy + fs * 0.45);
   }
   if (coordXAxisNamePlacement(plot) === "right") {
     const lx = coordAxisLabelText(plot.axisLabelX, "x");
@@ -879,7 +911,8 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
   }
   if (ly) {
     const rich = svgTextInner(ly, true);
-    body += `<text x="${(yPos.x + 4).toFixed(2)}" y="${(yPos.y - 2).toFixed(2)}" fill="#111" ${fontAttrFor(rich)} font-size="${fontPx}" text-anchor="start" dominant-baseline="auto">${rich.inner}</text>\n`;
+    const place = coordYAxisNamePlace(ly, arrow);
+    body += `<text x="${(yPos.x + place.dx).toFixed(2)}" y="${(yPos.y + place.dy).toFixed(2)}" fill="#111" ${fontAttrFor(rich)} font-size="${fontPx}" text-anchor="${place.anchor}" dominant-baseline="auto">${rich.inner}</text>\n`;
   }
 
   const curves = Array.isArray(plot.curves) ? plot.curves : [];

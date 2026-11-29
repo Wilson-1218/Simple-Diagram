@@ -1259,7 +1259,9 @@ export function documentToSvg(doc, opts = {}) {
     // hideExportPoints / hidePoints drops the default dot only.
     // A visible point with marker "x" or "foot" still draws the cross.
     const cross = p.marker === "x" || p.marker === "foot";
-    if (!cross && (hidePoints || p.showDot === false || p.marker === "none")) continue;
+    // showDot:true is an explicit dot and survives hideExportPoints.
+    const explicitDot = p.showDot === true;
+    if (!cross && !explicitDot && (hidePoints || p.showDot === false || p.marker === "none")) continue;
     const s = toS(p.x, p.y);
     if (cross) {
       const r = 5 * scale * 0.7;

@@ -218,6 +218,17 @@ function resolvePointMarker(op, fallback) {
   return op.marker;
 }
 
+/**
+ * Tangent ends aId/bId. Omitted showDot/marker stores "none" (no black dot).
+ * showDot:true keeps the default dot and is stored so export still draws it
+ * when hideExportPoints is on. marker "x" / "foot" wins.
+ */
+function tangentEndpointMarker(op) {
+  if (op && (op.marker === "x" || op.marker === "foot")) return op.marker;
+  if (op && op.showDot === true && op.marker !== "none") return undefined;
+  return resolvePointMarker(op, "none");
+}
+
 function pushPoint(doc, nextId, x, y, idHint, marker, hidden, appearance) {
   const id = idHint
     ? resolveId({ id: idHint }, nextId, "p")
@@ -2677,8 +2688,14 @@ const HANDLERS = {
     if (!(half > 1e-6)) throw new Error("addTangent: halfLen/length must be > 0");
     const order = String(op.order || "leftToRight").trim().toLowerCase();
     const placed = tangentEndpoints(geom.c, touch, half, order);
-    const a = pushPoint(doc, nextId, placed.a.x, placed.a.y, op.aId, undefined, undefined, op);
-    const b = pushPoint(doc, nextId, placed.b.x, placed.b.y, op.bId, undefined, undefined, op);
+    const endMarker = tangentEndpointMarker(op);
+    const endHidden = op.hidden === true ? true : undefined;
+    const a = pushPoint(doc, nextId, placed.a.x, placed.a.y, op.aId, endMarker, endHidden, op);
+    const b = pushPoint(doc, nextId, placed.b.x, placed.b.y, op.bId, endMarker, endHidden, op);
+    if (op.showDot === true && endMarker == null) {
+      a.showDot = true;
+      b.showDot = true;
+    }
     const tangentRec = {
       kind: "tangent",
       circleId: geom.cir.id,

@@ -121,6 +121,8 @@ export {
   coordPlotBounds,
   addCoordPlotBounds,
   coordAxisLabelText,
+  coordYAxisNamePlace,
+  coordArrowWingLeft,
   coordXAxisNamePlacement,
   coordAxisOverhangPx,
   coordAxisScales,

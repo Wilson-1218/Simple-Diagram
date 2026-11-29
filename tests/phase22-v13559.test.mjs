@@ -12,8 +12,8 @@ import { APP_VERSION, applyOps, approxTextWidth, documentToSvg } from "../src/di
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("APP_VERSION is 13.5.65", () => {
-  assert.equal(APP_VERSION, "13.5.65");
+test("APP_VERSION is 13.5.66", () => {
+  assert.equal(APP_VERSION, "13.5.66");
 });
 
 function triangle(extra = {}) {
@@ -119,7 +119,7 @@ test("canvas keeps rotate through normalize and draws × outside hideExportPoint
     assert.ok(crossSvg >= 0 && hideSvg > crossSvg);
   }
   assert.match(svg, /const cross = p\.marker === "x" \|\| p\.marker === "foot"/);
-  assert.match(svg, /if \(!cross && \(hidePoints/);
+  assert.match(svg, /if \(!cross && !explicitDot && \(hidePoints/);
   const text = sliceFn(svg, 'if (!tx || typeof tx !== "object" || !shown(tx))', "return `<?xml");
   const rot = text.indexOf('transform="rotate(');
   const inner = text.indexOf("svgTextInner(tx.text");

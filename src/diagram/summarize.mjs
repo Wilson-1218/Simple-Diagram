@@ -168,13 +168,16 @@ export const OP_CATALOG = {
     args: "vertices, faces, origin?, scale?, yawDeg?, pitchDeg?, idPrefix?, labels?",
     note: "vertices {A:[x,y,z]}; either face winding (normal flipped outward via (Fc-G)·n); front edges (and silhouette) solid, back-only edges dashed; idPrefix K + A → KA",
   },
-  addTangent: { args: "circleId, touchId|angle|deg, halfLen|length, style?" },
+  addTangent: {
+    args: "circleId, touchId|angle|deg, halfLen|length, style?, showDot?, marker?, hidden?",
+    note: "aId/bId omit showDot and marker → marker none (no black dot). showDot:true draws the dot even when hideExportPoints is on. marker x|foot still draws ×. Coordinates of a/b are unchanged",
+  },
   addRadius: { args: "circleId, throughId|angle|deg, style?" },
   addDiameter: { args: "circleId, throughId|angle|deg, style?" },
   addChord: { args: "circleId, startId+endId | deg0+deg1 | angle0+angle1, style?" },
   addCoordPlot: {
     args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, window?, curves?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?",
-    note: "xTicks/yTicks replace that axis; xStep/yStep stride; xUnitPx/yUnitPx unequal scale; curve domain+style; feasibleRegion clips linear inequalities. Y tick text (default integers, explicit yTicks, and addPlotPoint yTickLabel) is right-aligned at x=ox-8 with a white halo. axisLabelX/Y: only undefined/null default to x/y; \"\", whitespace, or false hides. axisLabelXPos below (default) or right (xmax tip + 18, on the axis)",
+    note: "xTicks/yTicks replace that axis; xStep/yStep stride; xUnitPx/yUnitPx unequal scale; curve domain+style; feasibleRegion clips linear inequalities. Y tick text (default integers, explicit yTicks, and addPlotPoint yTickLabel) is right-aligned at x=ox-8 with a white halo. axisLabelY longer than one character (√y, log_9 y) is right-aligned at the y-arrow tip x−9; a one-character title stays at tip+(4,-2). axisLabelX/Y: only undefined/null default to x/y; \"\", whitespace, or false hides. axisLabelXPos below (default) or right (xmax tip + 18, on the axis)",
   },
   addCurve: { args: "plotId, type, params?, label?, domain?, style?", note: "type includes vline (params.x) for a vertical boundary" },
   addCurveIntersection: {

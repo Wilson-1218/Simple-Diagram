@@ -667,18 +667,18 @@ export function addBoxWhiskerBounds(bw, add) {
   for (const t of p.tickLabels || []) push(t.x, t.y);
   for (const o of p.outliers) push(o.x, o.y);
   if (p.axisLabel && xs.length) {
-    let minX = Math.min(...xs);
-    let maxX = Math.max(...xs);
-    let minY = Math.min(...ys);
-    let maxY = Math.max(...ys);
-    let corners = axisLabelCorners(p.axisLabel, 12);
-    for (let i = 0; i < 5; i++) {
-      const worldW = Math.max(EXPORT_MIN_WORLD, Math.max(maxX, corners.x1) - Math.min(minX, corners.x0)) + EXPORT_PAD_BOTH;
-      const worldH = Math.max(EXPORT_MIN_WORLD, Math.max(maxY, corners.y1) - Math.min(minY, corners.y0)) + EXPORT_PAD_BOTH;
-      const span = Math.max(worldW, worldH);
-      const factor = span > 420 ? Math.max(1, span / 340) : 1;
-      corners = axisLabelCorners(p.axisLabel, boxExportFontWorld(worldW, worldH) * factor);
-    }
+    // Font comes from the geometry box only. Feeding the label's own width
+    // back in diverges for long titles ("Number of online hours") and blows
+    // the auto viewBox out to ~1e10, so an uncropped PNG is a white sheet.
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const worldW = Math.max(EXPORT_MIN_WORLD, maxX - minX) + EXPORT_PAD_BOTH;
+    const worldH = Math.max(EXPORT_MIN_WORLD, maxY - minY) + EXPORT_PAD_BOTH;
+    const span = Math.max(worldW, worldH);
+    const factor = span > 420 ? Math.max(1, span / 340) : 1;
+    const corners = axisLabelCorners(p.axisLabel, boxExportFontWorld(worldW, worldH) * factor);
     push(corners.x0, corners.y0);
     push(corners.x1, corners.y1);
   }

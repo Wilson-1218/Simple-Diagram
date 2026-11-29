@@ -9,8 +9,8 @@ import {
 } from "../src/diagram/index.mjs";
 import { approxTextWidth } from "../src/diagram/length-mark.mjs";
 
-test("APP_VERSION is 13.5.65", () => {
-  assert.equal(APP_VERSION, "13.5.65");
+test("APP_VERSION is 13.5.66", () => {
+  assert.equal(APP_VERSION, "13.5.66");
 });
 
 function textNodes(svg) {
