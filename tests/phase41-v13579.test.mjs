@@ -42,9 +42,9 @@ function viewBox(svg) {
   return m[1].split(/\s+/).map(Number);
 }
 
-test("APP_VERSION is 13.5.81 and the bank is 198 with 14 new 2021 ids", () => {
-  assert.equal(APP_VERSION, "13.5.81");
-  assert.equal(DSE_TEMPLATES.length, 198);
+test("APP_VERSION is 13.5.82 and the bank is 249 with 14 new 2021 ids", () => {
+  assert.equal(APP_VERSION, "13.5.82");
+  assert.equal(DSE_TEMPLATES.length, 249);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year === 2021).length, 14);
   assert.equal(searchDseTemplates({ year: "2021", paper: "P1" }).length, 3);
   assert.equal(searchDseTemplates({ year: "2021", paper: "P2" }).length, 11);
@@ -149,7 +149,7 @@ test("thumbnail grid, tool icons, and cache are in the desktop UI", () => {
   const css = readFileSync(resolve(root, "styles.css"), "utf8");
   const app = readFileSync(resolve(root, "app.js"), "utf8");
   const years = [...sliceBetween(html, 'id="dseYearPills"', 'id="dsePaperPills"').matchAll(/data-dse-year="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(years, ["ALL", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014", "2013", "2012"]);
+  assert.deepEqual(years, ["ALL", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014", "2013", "2012"]);
   assert.match(css, /\.menu-panel-dse \{[^}]*width: 420px;[^}]*max-height: 520px;/);
   assert.match(css, /#dseResultList,\s*#customTplList \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);[^}]*gap: 8px;[^}]*padding: 6px 4px;[^}]*max-height: 360px;[^}]*overflow-y: auto;/);
   assert.match(css, /\.dse-thumb-card \{[^}]*height: 108px;[^}]*border: 1px solid #e2e8f0;[^}]*border-radius: 8px;[^}]*background: #ffffff;/);

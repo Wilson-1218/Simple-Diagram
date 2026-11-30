@@ -26,8 +26,8 @@ function point(doc, id) {
   return doc.points.find((p) => p.id === id);
 }
 
-test("APP_VERSION is 13.5.81", () => {
-  assert.equal(APP_VERSION, "13.5.81");
+test("APP_VERSION is 13.5.82", () => {
+  assert.equal(APP_VERSION, "13.5.82");
 });
 
 test("2014-P2-Q41 point I is the x on the IR endpoint and Ix is gone", () => {

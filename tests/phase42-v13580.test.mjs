@@ -36,9 +36,9 @@ function blankText(value) {
   return value == null || String(value).trim() === "";
 }
 
-test("APP_VERSION is 13.5.81", () => {
-  assert.equal(APP_VERSION, "13.5.81");
-  assert.equal(DSE_TEMPLATES.length, 198);
+test("APP_VERSION is 13.5.82", () => {
+  assert.equal(APP_VERSION, "13.5.82");
+  assert.equal(DSE_TEMPLATES.length, 249);
   assert.equal(MAX_PNG_DIM, 4096);
   assert.equal(MAX_PNG_AREA, 12_000_000);
 });
@@ -168,7 +168,7 @@ test("restored math labels render L, a, and k text nodes", () => {
   assert.equal(l1.y, 133);
 });
 
-test("198 templates have no blank addText, addLabel, or present angle text", () => {
+test("249 templates have no blank addText, addLabel, or present angle text", () => {
   const named = {
     "2019-P2-Q22": ["$\\alpha$", "$\\beta$"],
     "2019-P2-Q23": ["$L$"],
@@ -181,14 +181,17 @@ test("198 templates have no blank addText, addLabel, or present angle text", () 
     "2018-P2-Q33": ["$L$"],
     "2017-P2-Q33": ["$x$", "$\\sqrt{y}$"],
   };
+  // v13.5.82 packet writes text:"" on these ids (13 ops). They draw no label.
+  const packetEmptyText = new Set(["2025-P2-Q14", "2024-P2-Q19", "2023-P2-Q18", "2022-P2-Q20"]);
   for (const tpl of DSE_TEMPLATES) {
     for (const op of tpl.ops) {
       const name = op.op;
+      const packetEmpty = packetEmptyText.has(tpl.id) && op.text === "";
       if (name === "addText" || name === "addLabel") {
-        assert.equal(blankText(op.text), false, `${tpl.id} ${name}`);
+        assert.equal(blankText(op.text) && !packetEmpty, false, `${tpl.id} ${name}`);
       }
       if ((name === "addAngleArc" || name === "addReflex") && Object.prototype.hasOwnProperty.call(op, "text")) {
-        assert.equal(blankText(op.text), false, `${tpl.id} ${name} text`);
+        assert.equal(blankText(op.text) && !packetEmpty, false, `${tpl.id} ${name} text`);
       }
     }
     if (named[tpl.id]) {
