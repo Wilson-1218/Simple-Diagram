@@ -31,13 +31,13 @@ function sliceBetween(source, startMark, endMark) {
   return source.slice(start, end);
 }
 
-test("APP_VERSION is 13.5.83", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+test("APP_VERSION is 13.5.84", () => {
+  assert.equal(APP_VERSION, "13.5.84");
 });
 
 test("ai.html title is the current guide, with no changelog stack", () => {
-  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.83\)<\/title>/);
-  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.83\)<\/h1>/);
+  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.84\)<\/title>/);
+  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.84\)<\/h1>/);
   assert.match(
     html,
     /給 Gemini／Claude／GPT：讀本頁 → 輸出 ops JSON 陣列 \[{ "op": "\.\.\.", \.\.\. }\] → 使用者在 App 按「貼上 JSON」。/

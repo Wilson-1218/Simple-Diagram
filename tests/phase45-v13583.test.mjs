@@ -33,8 +33,8 @@ function op(id, pointId) {
   return findDseTemplate(id).ops.find((item) => item.id === pointId);
 }
 
-test("APP_VERSION is 13.5.83 and the bank is 260 with 11 new 2026 ids", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+test("APP_VERSION is 13.5.84 and the bank is 260 with 11 new 2026 ids", () => {
+  assert.equal(APP_VERSION, "13.5.84");
   assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year <= 2025).length, 249);
   assert.equal(searchDseTemplates({ year: "2026", paper: "P1" }).length, 3);
@@ -190,13 +190,13 @@ test("year pills include 2026 and the help dialog stays free of a changelog", ()
   const helpStart = html.indexOf('id="shortcutsDialog"');
   const helpEnd = html.indexOf("</dialog>", helpStart);
   const help = html.slice(helpStart, helpEnd);
-  assert.equal(help.includes("v13.5.83"), false);
+  assert.equal(help.includes("v13.5.84"), false);
   assert.equal(help.includes("更新說明"), false);
   assert.equal(help.includes("whats_new"), false);
 
   const guide = readFileSync(resolve(root, "ai.html"), "utf8");
-  assert.match(guide, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.83\)<\/title>/);
-  assert.match(guide, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.83\)<\/h1>/);
+  assert.match(guide, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.84\)<\/title>/);
+  assert.match(guide, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.84\)<\/h1>/);
   const sectionStart = guide.indexOf('id="s11"');
   const sectionEnd = guide.indexOf('id="s12"', sectionStart);
   const section = guide.slice(sectionStart, sectionEnd);

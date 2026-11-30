@@ -9,8 +9,8 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_VERSION, applyOps, documentToSvg, parseMathRuns } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.83", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+test("APP_VERSION is 13.5.84", () => {
+  assert.equal(APP_VERSION, "13.5.84");
 });
 
 test("√ is its own upright run and y stays italic", () => {

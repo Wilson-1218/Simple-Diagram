@@ -7,8 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APP_VERSION, applyOps, documentToSvg, readableInkScale } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.83", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+test("APP_VERSION is 13.5.84", () => {
+  assert.equal(APP_VERSION, "13.5.84");
 });
 
 /** 2015 P1 five-up stand-in: Q8, Q12 stem-leaf, Q13, Q19. Span is past 420. */
@@ -108,8 +108,12 @@ test("2015 P1 five-up stays 1:1 when autoScaleText is false", () => {
   assert.ok(Math.abs(circleStroke(svg2) / circleStroke(svg) - 1) < 0.02);
 
   const wideOn = documentToSvg(applyOps(null, fiveUpOps(false)), { scale: 1 });
-  assert.ok(Math.max(...nums(wideOn, "font-size")) > 20);
-  assert.ok(Math.max(...nums(wideOn, "stroke-width")) > 3);
+  assertOneToOne(wideOn, 1);
+  const forced = applyOps(null, fiveUpOps(false));
+  forced.autoScaleText = true;
+  const wideForce = documentToSvg(forced, { scale: 1 });
+  assert.ok(Math.max(...nums(wideForce, "font-size")) > 20);
+  assert.ok(Math.max(...nums(wideForce, "stroke-width")) <= 3);
 });
 
 test("options.autoScaleText false and doc.meta.autoScaleText false both freeze scale at 1", () => {

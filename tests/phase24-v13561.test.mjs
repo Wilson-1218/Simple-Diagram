@@ -14,8 +14,8 @@ import { APP_VERSION, applyOps, documentToSvg, readableInkScale } from "../src/d
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("APP_VERSION is 13.5.83", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+test("APP_VERSION is 13.5.84", () => {
+  assert.equal(APP_VERSION, "13.5.84");
 });
 
 function figure() {
@@ -85,7 +85,11 @@ test("explicit size 14 is not tripled when autoScaleText is false", () => {
   assert.ok(Math.abs(fontSizeOf(on, "8") - 28) < 0.2, fontSizeOf(on, "8"));
   const qqOff = fontSizeOf(off, "QQ");
   const qqOn = fontSizeOf(on, "QQ");
-  assert.ok(qqOn > qqOff * 2.5, `default font ${qqOn} vs frozen ${qqOff}`);
+  assert.ok(Math.abs(qqOn - qqOff) < 0.2, `omitted ${qqOn} vs frozen ${qqOff}`);
+  const forced = documentToSvg({ ...wide(undefined), autoScaleText: true }, { scale: 2 });
+  const qqForce = fontSizeOf(forced, "QQ");
+  assert.ok(qqForce > qqOff, `explicit true ${qqForce} vs ${qqOff}`);
+  assert.ok(qqForce <= qqOff * 2.2 + 0.2, qqForce);
 });
 
 test("copy and download rasterize the SVG instead of redrawing charts", () => {
@@ -103,7 +107,7 @@ test("copy and download rasterize the SVG instead of redrawing charts", () => {
   const raster = sliceBetween(app, "function svgDocumentToPngBlob", "function downloadPngBlob");
   assert.match(raster, /image\/svg\+xml;charset=utf-8/);
   assert.match(raster, /documentToSvg\(/);
-  assert.match(raster, /autoScaleText: doc\.autoScaleText !== false/);
+  assert.match(raster, /autoScaleText: doc\.autoScaleText === true/);
   assert.match(raster, /fillStyle = "#ffffff"/);
   assert.match(raster, /drawImage\(img, 0, 0, w, h\)/);
   assert.match(raster, /MAX_PNG_DIM/);

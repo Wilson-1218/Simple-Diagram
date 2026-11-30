@@ -13,7 +13,7 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION is 13.5.78 and stem-leaf ops are registered", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+  assert.equal(APP_VERSION, "13.5.84");
   assert.equal(OP_NAMES.length, 64);
   assert.ok(OP_NAMES.includes("addStemLeaf"));
   assert.ok(OP_NAMES.includes("addStemAndLeaf"));
@@ -359,6 +359,7 @@ test("autoScaleText false keeps default font 14 and right-angle size 10", () => 
       },
     ];
     if (auto === false) ops.unshift({ op: "setMeta", autoScaleText: false });
+    if (auto === true) ops.unshift({ op: "setMeta", autoScaleText: true });
     return applyOps(null, ops);
   }
   function leg(svg) {
@@ -371,12 +372,17 @@ test("autoScaleText false keeps default font 14 and right-angle size 10", () => 
   const frozen = documentToSvg(doc(false), { scale: 2 });
   const pinned = documentToSvg(doc(false, 10), { scale: 2 });
   assert.ok(readableInkScale(500, 40) > 1);
-  assert.ok(leg(scaled) > leg(frozen) * 1.2);
+  assert.ok(Math.abs(leg(scaled) - leg(frozen)) < 0.05);
   assert.ok(Math.abs(leg(frozen) - leg(pinned)) < 0.05);
+  const forced = documentToSvg(doc(true), { scale: 2 });
+  assert.ok(leg(forced) > leg(frozen));
+  assert.ok(leg(forced) <= leg(frozen) * 2.2 + 0.05);
   const sizeOf = (svg) => {
     const m = svg.match(/font-size="([0-9.]+)"[^>]*>20</);
     assert.ok(m, svg.slice(0, 400));
     return Number(m[1]);
   };
-  assert.ok(sizeOf(scaled) > sizeOf(frozen) * 1.2);
+  assert.ok(Math.abs(sizeOf(scaled) - sizeOf(frozen)) < 0.05);
+  assert.ok(sizeOf(forced) > sizeOf(frozen));
+  assert.ok(sizeOf(forced) <= sizeOf(frozen) * 2.2 + 0.05);
 });
