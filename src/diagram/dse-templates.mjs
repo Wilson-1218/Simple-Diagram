@@ -161,7 +161,7 @@ export const DSE_TEMPLATES = [
         "op": "addText",
         "x": 261,
         "y": 122,
-        "text": "",
+        "text": "$k$",
         "size": 14
       },
       {
@@ -2074,14 +2074,14 @@ export const DSE_TEMPLATES = [
         "op": "addText",
         "x": 376,
         "y": 138,
-        "text": "",
+        "text": "$L_1$",
         "size": 14
       },
       {
         "op": "addText",
         "x": 156,
         "y": 188,
-        "text": "",
+        "text": "$L_2$",
         "size": 14
       }
     ]
@@ -2608,7 +2608,7 @@ export const DSE_TEMPLATES = [
         "arm1": "T",
         "arm2": "Q",
         "size": 52,
-        "text": ""
+        "text": "$u$"
       },
       {
         "op": "addReflex",
@@ -2616,7 +2616,7 @@ export const DSE_TEMPLATES = [
         "arm1": "P",
         "arm2": "R",
         "size": 18,
-        "text": ""
+        "text": "$v$"
       },
       {
         "op": "addAngleArc",
@@ -2624,7 +2624,7 @@ export const DSE_TEMPLATES = [
         "arm1": "Q",
         "arm2": "S",
         "size": 22,
-        "text": ""
+        "text": "$w$"
       }
     ]
   },
@@ -3068,14 +3068,14 @@ export const DSE_TEMPLATES = [
         "op": "addText",
         "x": 140,
         "y": 124,
-        "text": "",
+        "text": "$y=a^x$",
         "size": 14
       },
       {
         "op": "addText",
         "x": 420,
         "y": 124,
-        "text": "",
+        "text": "$y=b^x$",
         "size": 14
       }
     ]
@@ -3117,7 +3117,7 @@ export const DSE_TEMPLATES = [
             "label": "1"
           }
         ],
-        "axisLabelX": "",
+        "axisLabelX": "$x^3$",
         "axisLabelY": "$\\sqrt{y}$",
         "curves": [
           {
@@ -4985,7 +4985,7 @@ export const DSE_TEMPLATES = [
         "op": "addText",
         "x": 472,
         "y": 317,
-        "text": "",
+        "text": "$L$",
         "size": 14
       }
     ]
@@ -5927,14 +5927,14 @@ export const DSE_TEMPLATES = [
         "op": "addText",
         "x": 222,
         "y": 305,
-        "text": "",
+        "text": "$L_1$",
         "size": 14
       },
       {
         "op": "addText",
         "x": 172,
         "y": 268,
-        "text": "",
+        "text": "$L_2$",
         "size": 14
       }
     ]
@@ -7545,21 +7545,21 @@ export const DSE_TEMPLATES = [
         "op": "addText",
         "x": 313,
         "y": 211,
-        "text": "",
+        "text": "$A$",
         "size": 14
       },
       {
         "op": "addText",
         "x": 313,
         "y": 254,
-        "text": "",
+        "text": "$B$",
         "size": 14
       },
       {
         "op": "addText",
         "x": 313,
         "y": 330,
-        "text": "",
+        "text": "$C$",
         "size": 14
       }
     ]
@@ -7610,7 +7610,7 @@ export const DSE_TEMPLATES = [
         "op": "addText",
         "x": 395,
         "y": 186,
-        "text": "",
+        "text": "$L$",
         "size": 14
       }
     ]
@@ -10031,7 +10031,7 @@ export const DSE_TEMPLATES = [
             "label": "8"
           }
         ],
-        "axisLabelX": "",
+        "axisLabelX": "$x$",
         "axisLabelY": "$\\sqrt{y}$",
         "curves": [
           {

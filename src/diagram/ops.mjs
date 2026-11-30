@@ -1665,7 +1665,7 @@ const DSE_WORLD_XY_OPS = new Set([
 ]);
 
 /** Shift world coordinates of one DSE template op. Label offsets stay put. */
-function translateDseOp(op, dx, dy) {
+export function translateDseOp(op, dx, dy) {
   const o = structuredClone(op);
   const name = o.op;
   if (DSE_WORLD_XY_OPS.has(name)) {
@@ -1692,6 +1692,12 @@ function translateDseOp(op, dx, dy) {
         return tick;
       });
     }
+    // Horizontal grids are vertical lines, so the top is a y.
+    // Vertical grids (orientation "v") are horizontal lines, so the top is an x.
+    // "vertical" is the same orientation the box normalizer stores as "v".
+    const gridDelta = o.orientation === "v" || o.orientation === "vertical" ? dx : dy;
+    if (typeof o.tickGridTop === "number") o.tickGridTop += gridDelta;
+    if (typeof o.tickGridBottom === "number") o.tickGridBottom += gridDelta;
   }
   return o;
 }

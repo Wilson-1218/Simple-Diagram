@@ -14,8 +14,8 @@ import { APP_VERSION, applyOps, documentToSvg, readableInkScale } from "../src/d
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("APP_VERSION is 13.5.79", () => {
-  assert.equal(APP_VERSION, "13.5.79");
+test("APP_VERSION is 13.5.80", () => {
+  assert.equal(APP_VERSION, "13.5.80");
 });
 
 function figure() {
@@ -378,8 +378,12 @@ test("headless Chrome PNG text stays near the SVG font size", { timeout: 90000 }
       assert.equal(row.err || "", "", name + " " + JSON.stringify(row));
       assert.ok(row.textH > row.fs * 0.45, name + " text " + JSON.stringify(row));
       assert.ok(row.textH < row.fs * 1.5, name + " text ~3× " + JSON.stringify(row));
-      assert.ok(row.ruleT > target.sw * 0.35, name + " rule " + JSON.stringify(row));
-      assert.ok(row.ruleT < target.sw * 2.2, name + " rule ~3× " + JSON.stringify(row));
+      // v13.5.80 rasterizes above the viewBox (about 2×, long side ≤ 4096).
+      // Stroke-width in the SVG stays in user units; the bitmap rule is that
+      // width times the PNG-to-viewBox scale, not a thicker stroke.
+      const raster = (row.w / target.svgW + row.h / target.svgH) / 2;
+      assert.ok(row.ruleT > target.sw * raster * 0.35, name + " rule " + JSON.stringify(row));
+      assert.ok(row.ruleT < target.sw * raster * 2.2, name + " rule ~3× " + JSON.stringify(row));
     }
     assert.equal(measured.downloadName, "simple-diagram.png");
   } finally {
