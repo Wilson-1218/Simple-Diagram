@@ -38,8 +38,8 @@ function sliceBetween(src, start, end) {
   return src.slice(i, j);
 }
 
-test("APP_VERSION is 13.5.80", () => {
-  assert.equal(APP_VERSION, "13.5.80");
+test("APP_VERSION is 13.5.81", () => {
+  assert.equal(APP_VERSION, "13.5.81");
 });
 
 test("library keeps the 35 ids from 2019–2020 and now totals 198", () => {
