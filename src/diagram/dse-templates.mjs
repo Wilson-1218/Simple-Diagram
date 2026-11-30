@@ -398,15 +398,15 @@ export const DSE_TEMPLATES = [
         "id": "plot14",
         "ox": 180,
         "oy": 305,
-        "unitPx": 65,
-        "xmin": -0.75,
-        "xmax": 4.45,
-        "ymin": -0.55,
-        "ymax": 3.25,
+        "unitPx": 50,
+        "xmin": -0.5,
+        "xmax": 3.9,
+        "ymin": -0.6,
+        "ymax": 3.4,
         "showTicks": false,
         "showTickLabels": false,
-        "axisLabelX": "",
-        "axisLabelY": "",
+        "axisLabelX": "x",
+        "axisLabelY": "y",
         "curves": [
           {
             "id": "c14_1",
@@ -416,8 +416,8 @@ export const DSE_TEMPLATES = [
               "c": 2.448
             },
             "domain": [
-              -0.55,
-              4.12
+              -0.4,
+              3.85
             ]
           },
           {
@@ -428,24 +428,24 @@ export const DSE_TEMPLATES = [
               "c": 1.512
             },
             "domain": [
-              -0.55,
-              4.12
+              -0.4,
+              3.85
             ]
           }
         ]
       },
       {
         "op": "addText",
-        "x": 130,
-        "y": 118,
-        "text": "",
+        "x": 248,
+        "y": 178,
+        "text": "$L_1$",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 130,
-        "y": 192,
-        "text": "",
+        "x": 300,
+        "y": 278,
+        "text": "$L_2$",
         "size": 14
       }
     ]
@@ -1493,7 +1493,7 @@ export const DSE_TEMPLATES = [
     "paper": "P2",
     "q": "Q14",
     "section": "A",
-    "title": "2025 P2 Q14 — 直線 L: px + qy = 7 座標圖（雙軸刻度 1）",
+    "title": "2025 P2 Q14 — 直線 L: px + qy = 7（x 截距 < 1，y 截距 > 1）",
     "ops": [
       {
         "op": "setMeta",
@@ -1503,13 +1503,13 @@ export const DSE_TEMPLATES = [
       {
         "op": "addCoordPlot",
         "id": "plot14",
-        "ox": 215,
-        "oy": 310,
-        "unitPx": 155,
-        "xmin": -0.25,
-        "xmax": 1.25,
-        "ymin": -0.25,
-        "ymax": 1.45,
+        "ox": 230,
+        "oy": 280,
+        "unitPx": 115,
+        "xmin": -0.35,
+        "xmax": 1.65,
+        "ymin": -0.35,
+        "ymax": 1.55,
         "showTicks": false,
         "showTickLabels": false,
         "xTicks": [
@@ -1524,8 +1524,8 @@ export const DSE_TEMPLATES = [
             "label": "1"
           }
         ],
-        "axisLabelX": "",
-        "axisLabelY": "",
+        "axisLabelX": "x",
+        "axisLabelY": "y",
         "curves": [
           {
             "id": "c14",
@@ -1543,9 +1543,9 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 192,
-        "y": 105,
-        "text": "",
+        "x": 300,
+        "y": 155,
+        "text": "$L$",
         "size": 14
       }
     ]
@@ -3523,7 +3523,7 @@ export const DSE_TEMPLATES = [
           }
         ],
         "axisLabelX": "$\\sqrt{x}$",
-        "axisLabelY": "",
+        "axisLabelY": "$y^3$",
         "curves": [
           {
             "id": "c34",
@@ -6563,8 +6563,8 @@ export const DSE_TEMPLATES = [
             "label": "1"
           }
         ],
-        "axisLabelX": "",
-        "axisLabelY": "",
+        "axisLabelX": "x",
+        "axisLabelY": "y",
         "curves": [
           {
             "id": "c24",
@@ -8103,7 +8103,7 @@ export const DSE_TEMPLATES = [
         "id": "plot34",
         "ox": 400,
         "oy": 285,
-        "unitPx": 52,
+        "unitPx": 43.86,
         "xmin": -4.6,
         "xmax": 1.1,
         "ymin": -0.5,
@@ -8956,8 +8956,8 @@ export const DSE_TEMPLATES = [
         "ymax": 3.8,
         "showTicks": false,
         "showTickLabels": false,
-        "axisLabelX": "",
-        "axisLabelY": "",
+        "axisLabelX": "x",
+        "axisLabelY": "y",
         "curves": [
           {
             "id": "c8_1",
@@ -9943,15 +9943,15 @@ export const DSE_TEMPLATES = [
         "id": "plot33",
         "ox": 280,
         "oy": 285,
-        "unitPx": 42,
+        "unitPx": 33.78,
         "xmin": -3.6,
         "xmax": 3.8,
         "ymin": -0.5,
         "ymax": 4.2,
         "showTicks": false,
         "showTickLabels": false,
-        "axisLabelX": "",
-        "axisLabelY": "",
+        "axisLabelX": "x",
+        "axisLabelY": "y",
         "curves": [
           {
             "id": "c33_a",
@@ -9981,15 +9981,15 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 140,
-        "y": 124,
+        "x": 167,
+        "y": 155,
         "text": "$y=a^x$",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 420,
-        "y": 124,
+        "x": 393,
+        "y": 155,
         "text": "$y=b^x$",
         "size": 14
       }
@@ -10013,7 +10013,7 @@ export const DSE_TEMPLATES = [
         "id": "plot34",
         "ox": 310,
         "oy": 285,
-        "unitPx": 34,
+        "unitPx": 22.73,
         "xmin": -4.8,
         "xmax": 6.2,
         "ymin": -0.6,
@@ -11860,7 +11860,7 @@ export const DSE_TEMPLATES = [
         "id": "plot23",
         "ox": 210,
         "oy": 295,
-        "unitPx": 36,
+        "unitPx": 29.76,
         "xmin": -0.8,
         "xmax": 7.6,
         "ymin": -0.8,
@@ -11879,8 +11879,8 @@ export const DSE_TEMPLATES = [
             "label": "3"
           }
         ],
-        "axisLabelX": "",
-        "axisLabelY": "",
+        "axisLabelX": "x",
+        "axisLabelY": "y",
         "curves": [
           {
             "id": "c23_L",
@@ -11898,8 +11898,8 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 472,
-        "y": 317,
+        "x": 427,
+        "y": 313,
         "text": "$L$",
         "size": 14
       }
@@ -12809,8 +12809,8 @@ export const DSE_TEMPLATES = [
         "ymax": 3.4,
         "showTicks": false,
         "showTickLabels": false,
-        "axisLabelX": "",
-        "axisLabelY": "",
+        "axisLabelX": "x",
+        "axisLabelY": "y",
         "curves": [
           {
             "id": "c6_1",
@@ -14297,7 +14297,7 @@ export const DSE_TEMPLATES = [
         "id": "plot31",
         "ox": 200,
         "oy": 245,
-        "unitPx": 26,
+        "unitPx": 20.33,
         "xmin": -1.1,
         "xmax": 11.2,
         "ymin": -4.2,
@@ -14322,8 +14322,8 @@ export const DSE_TEMPLATES = [
             "label": " "
           }
         ],
-        "axisLabelX": "",
-        "axisLabelY": "",
+        "axisLabelX": "x",
+        "axisLabelY": "y",
         "curves": [
           {
             "id": "c31_1",
@@ -14355,29 +14355,29 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 256,
-        "y": 262,
+        "x": 244,
+        "y": 258,
         "text": "2",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 324,
-        "y": 262,
+        "x": 297,
+        "y": 258,
         "text": "5",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 350,
-        "y": 262,
+        "x": 317,
+        "y": 258,
         "text": "6",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 440,
-        "y": 262,
+        "x": 388,
+        "y": 258,
         "text": "9",
         "size": 13
       }
@@ -14408,8 +14408,8 @@ export const DSE_TEMPLATES = [
         "ymax": 4.2,
         "showTicks": false,
         "showTickLabels": false,
-        "axisLabelX": "",
-        "axisLabelY": "",
+        "axisLabelX": "x",
+        "axisLabelY": "y",
         "curves": [
           {
             "id": "c32_a",
@@ -21742,8 +21742,8 @@ export const DSE_TEMPLATES = [
         "id": "plot10",
         "ox": 220,
         "oy": 320,
-        "xUnitPx": 3.2,
-        "yUnitPx": 2.2,
+        "xUnitPx": 1.85,
+        "yUnitPx": 1.27,
         "xmin": 0,
         "xmax": 135,
         "ymin": 0,
@@ -21814,92 +21814,92 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 204,
+        "x": 211,
         "y": 320,
         "text": "0",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 176,
+        "x": 195,
         "y": 320,
         "text": "X",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 200,
-        "y": 223,
+        "x": 208,
+        "y": 264,
         "text": "44",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 200,
-        "y": 144,
+        "x": 208,
+        "y": 218,
         "text": "80",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 176,
-        "y": 144,
+        "x": 195,
+        "y": 218,
         "text": "Y",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 228,
-        "y": 336,
+        "x": 225,
+        "y": 329,
         "text": "7:30",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 364,
-        "y": 336,
+        "x": 303,
+        "y": 329,
         "text": "8:15",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 604,
-        "y": 336,
+        "x": 442,
+        "y": 329,
         "text": "9:30",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 420,
-        "y": 356,
+        "x": 336,
+        "y": 341,
         "text": "Time",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 110,
-        "y": 230,
+        "x": 156,
+        "y": 268,
         "text": "Distance from town X (km)",
         "size": 13
       },
       {
         "op": "addText",
-        "x": 475,
-        "y": 188,
+        "x": 368,
+        "y": 244,
         "text": "Car A",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 528,
-        "y": 222,
+        "x": 398,
+        "y": 263,
         "text": "Car B",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 420,
-        "y": 384,
+        "x": 336,
+        "y": 357,
         "text": "Figure 2",
         "size": 14
       }
@@ -22311,7 +22311,7 @@ export const DSE_TEMPLATES = [
         "id": "plot15",
         "ox": 220,
         "oy": 280,
-        "unitPx": 52,
+        "unitPx": 46.3,
         "xmin": -1.1,
         "xmax": 4.3,
         "ymin": -0.5,
@@ -22343,8 +22343,8 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 335,
-        "y": 342,
+        "x": 322,
+        "y": 335,
         "text": "Figure 4",
         "size": 14
       }
@@ -22716,8 +22716,8 @@ export const DSE_TEMPLATES = [
         "id": "plot18",
         "ox": 200,
         "oy": 380,
-        "xUnitPx": 1.4,
-        "yUnitPx": 1.6,
+        "xUnitPx": 1,
+        "yUnitPx": 1.14,
         "xmin": -25,
         "xmax": 225,
         "ymin": -20,
@@ -22766,22 +22766,22 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 228,
-        "y": 162,
+        "x": 220,
+        "y": 224,
         "text": "L_1",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 390,
-        "y": 282,
+        "x": 336,
+        "y": 310,
         "text": "L_2",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 340,
-        "y": 425,
+        "x": 300,
+        "y": 412,
         "text": "Figure 7",
         "size": 14
       }
@@ -23693,7 +23693,7 @@ export const DSE_TEMPLATES = [
         "id": "plot25",
         "ox": 320,
         "oy": 295,
-        "unitPx": 46,
+        "unitPx": 32.89,
         "xmin": -3.8,
         "xmax": 3.8,
         "ymin": -0.8,
@@ -23731,15 +23731,15 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 155,
-        "y": 145,
+        "x": 202,
+        "y": 188,
         "text": "cx + dy = 1",
         "size": 14
       },
       {
         "op": "addText",
-        "x": 480,
-        "y": 145,
+        "x": 434,
+        "y": 188,
         "text": "ax + by = 1",
         "size": 14
       }
@@ -25461,8 +25461,8 @@ export const DSE_TEMPLATES = [
         "id": "plot7",
         "ox": 220,
         "oy": 220,
-        "xUnitPx": 34,
-        "yUnitPx": 12,
+        "xUnitPx": 26.25,
+        "yUnitPx": 9.27,
         "xmin": -1.2,
         "xmax": 6.8,
         "ymin": -13.5,
@@ -25501,8 +25501,8 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 395,
-        "y": 118,
+        "x": 355,
+        "y": 141,
         "text": "y = -2x^2 + ax + b",
         "size": 14
       }
@@ -26217,7 +26217,7 @@ export const DSE_TEMPLATES = [
         "id": "plot28",
         "ox": 180,
         "oy": 360,
-        "unitPx": 38,
+        "unitPx": 30.49,
         "xmin": -0.7,
         "xmax": 7.5,
         "ymin": -0.7,
@@ -28428,7 +28428,7 @@ export const DSE_TEMPLATES = [
         "id": "plot4",
         "ox": 230,
         "oy": 350,
-        "unitPx": 48,
+        "unitPx": 39.68,
         "xmin": -0.8,
         "xmax": 5.5,
         "ymin": -0.6,
@@ -28455,8 +28455,8 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 455,
-        "y": 140,
+        "x": 416,
+        "y": 176,
         "text": "y = 15x^2 - 63x + 72"
       },
       {
@@ -28542,8 +28542,8 @@ export const DSE_TEMPLATES = [
       },
       {
         "op": "addText",
-        "x": 340,
-        "y": 410,
+        "x": 321,
+        "y": 400,
         "text": "Figure 4"
       }
     ]
@@ -30342,7 +30342,7 @@ export const DSE_TEMPLATES = [
         "id": "plot32",
         "ox": 360,
         "oy": 310,
-        "unitPx": 42,
+        "unitPx": 32.35,
         "xmin": -3.8,
         "xmax": 2.4,
         "ymin": -1.4,
@@ -30756,8 +30756,8 @@ export const DSE_TEMPLATES = [
         "id": "plot39",
         "ox": 200,
         "oy": 330,
-        "xUnitPx": 1.4,
-        "yUnitPx": 24,
+        "xUnitPx": 1.02,
+        "yUnitPx": 17.49,
         "xmin": -20,
         "xmax": 225,
         "ymin": -1.2,

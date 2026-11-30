@@ -37,8 +37,8 @@ function point(doc, id) {
   return doc.points.find((p) => p.id === id);
 }
 
-test("APP_VERSION is 13.5.85 and the bank is 260 with 51 ids from 2022–2025", () => {
-  assert.equal(APP_VERSION, "13.5.85");
+test("APP_VERSION is 13.5.86 and the bank is 260 with 51 ids from 2022–2025", () => {
+  assert.equal(APP_VERSION, "13.5.86");
   assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year >= 2022 && t.year <= 2025).length, 51);
   assert.equal(searchDseTemplates({ year: "2022", paper: "P1" }).length, 3);

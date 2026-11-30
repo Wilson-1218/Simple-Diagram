@@ -9,8 +9,8 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_VERSION, applyOps, documentToSvg, parseMathRuns } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.85", () => {
-  assert.equal(APP_VERSION, "13.5.85");
+test("APP_VERSION is 13.5.86", () => {
+  assert.equal(APP_VERSION, "13.5.86");
 });
 
 test("√ is its own upright run and y stays italic", () => {
@@ -92,16 +92,16 @@ test("axisLabelY √y vinculum uses the alphabetic offset and stays left of the 
   assert.equal(texts.length, 2);
   assert.match(texts[0][1], /fill="none"/);
   assert.match(texts[1][1], /stroke="none"/);
-  assert.equal(num(texts[0][1], "x"), 177.8);
-  assert.equal(num(texts[0][1], "y"), 135.4);
-  const path = "M150.18 127.84 L152.69 124.48 L156.77 136.80 L164.29 110.48 L179.48 110.48";
+  assert.equal(num(texts[0][1], "x"), 84.4);
+  assert.equal(num(texts[0][1], "y"), 32.4);
+  const path = "M56.78 24.84 L59.29 21.48 L63.37 33.80 L70.89 7.48 L86.08 7.48";
   const white = svg.indexOf(`d="${path}" fill="none" stroke="#ffffff"`);
-  const fill = svg.indexOf('fill="#111" stroke="none" text-anchor="start" dominant-baseline="auto"><tspan x="164.92" y="135.40" font-style="italic">y</tspan>');
+  const fill = svg.indexOf('fill="#111" stroke="none" text-anchor="start" dominant-baseline="auto"><tspan x="71.52" y="32.40" font-style="italic">y</tspan>');
   const black = svg.indexOf(`d="${path}" fill="none" stroke="#111" stroke-width="2.24"`);
   assert.ok(white > 0 && white < fill && fill < black);
   assert.equal(svg.includes("√"), false);
-  assert.equal(Math.round((164.92 + 28 * 0.46) * 100) / 100, 177.8);
-  assert.equal(110.48, Math.round((135.4 - 28 * 0.35 - 28 * 0.54) * 100) / 100);
+  assert.equal(Math.round((71.52 + 28 * 0.46) * 100) / 100, 84.4);
+  assert.equal(7.48, Math.round((32.4 - 28 * 0.35 - 28 * 0.54) * 100) / 100);
 });
 
 test("canvas math runs stroke every glyph before filling any of them", () => {

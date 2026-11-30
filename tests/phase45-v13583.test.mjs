@@ -33,8 +33,8 @@ function op(id, pointId) {
   return findDseTemplate(id).ops.find((item) => item.id === pointId);
 }
 
-test("APP_VERSION is 13.5.85 and the bank is 260 with 11 new 2026 ids", () => {
-  assert.equal(APP_VERSION, "13.5.85");
+test("APP_VERSION is 13.5.86 and the bank is 260 with 11 new 2026 ids", () => {
+  assert.equal(APP_VERSION, "13.5.86");
   assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year <= 2025).length, 249);
   assert.equal(searchDseTemplates({ year: "2026", paper: "P1" }).length, 3);
@@ -96,13 +96,13 @@ test("packet coordinates and sections for the 2026 templates", () => {
   assert.equal(findDseTemplate("2026-P2-Q14").section, "A");
   assert.equal(plot.ox, 180);
   assert.equal(plot.oy, 305);
-  assert.equal(plot.unitPx, 65);
+  assert.equal(plot.unitPx, 50);
   assert.equal(plot.curves[0].params.m, -0.68);
   assert.equal(plot.curves[0].params.c, 2.448);
   assert.equal(plot.curves[1].params.m, -0.42);
   assert.equal(plot.curves[1].params.c, 1.512);
   const blanks = findDseTemplate("2026-P2-Q14").ops.filter((item) => item.op === "addText");
-  assert.deepEqual(blanks.map((item) => item.text), ["", ""]);
+  assert.deepEqual(blanks.map((item) => item.text), ["$L_1$", "$L_2$"]);
 
   const q18 = findDseTemplate("2026-P2-Q18");
   assert.equal(q18.section, "A");

@@ -37,7 +37,7 @@ import {
 } from "./bar-chart.mjs";
 import { normalizeFillPattern, hatchStrokesForPolygon, HATCH_INK_PAPER } from "./hatch.mjs";
 import { fillOutlinePoints, minorArcDelta } from "./path-fill.mjs";
-import { addCoordPlotBounds, svgCoordPlot } from "./coord-plot.mjs";
+import { addCoordPlotBounds, svgCoordPlot, COORD_PLOT_VIEW_PAD } from "./coord-plot.mjs";
 import { parseMathRuns, svgPaintedText } from "./math-text.mjs";
 import { arcDraw } from "./angle-arc.mjs";
 import { elementShown, elementStroke, resolveFillPaint } from "./appearance.mjs";
@@ -859,7 +859,9 @@ export function mergeCollinearSegments(strokes, eps = COLLINEAR_EPS) {
  */
 export function documentToSvg(doc, opts = {}) {
   const scale = opts.scale != null ? Number(opts.scale) : 2;
-  const pad = opts.pad != null ? Number(opts.pad) : 24;
+  const hasCoord = Array.isArray(doc.coordPlots) && doc.coordPlots.some((p) => p && typeof p === "object");
+  // Coord plots use the tight 16px margin (packet 16–20). Every other figure keeps 24.
+  const pad = opts.pad != null ? Number(opts.pad) : hasCoord ? COORD_PLOT_VIEW_PAD : 24;
   const hidePoints =
     opts.hidePoints != null ? !!opts.hidePoints : doc.hideExportPoints !== false;
   const b = boundsOf(doc, pad / scale);

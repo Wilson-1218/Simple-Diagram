@@ -38,8 +38,8 @@ function sliceBetween(src, start, end) {
   return src.slice(i, j);
 }
 
-test("APP_VERSION is 13.5.85", () => {
-  assert.equal(APP_VERSION, "13.5.85");
+test("APP_VERSION is 13.5.86", () => {
+  assert.equal(APP_VERSION, "13.5.86");
 });
 
 test("library keeps the 35 ids from 2019–2020 and now totals 260", () => {
@@ -74,7 +74,7 @@ test("packet figures keep the published coordinates", () => {
   const plot = findDseTemplate("2019-P2-Q23").ops.find((op) => op.op === "addCoordPlot");
   assert.equal(plot.ox, 210);
   assert.equal(plot.oy, 295);
-  assert.equal(plot.unitPx, 36);
+  assert.equal(plot.unitPx, 29.76);
   assert.equal(plot.curves[0].params.m, -0.38);
   assert.equal(plot.curves[0].params.c, 2.25);
 

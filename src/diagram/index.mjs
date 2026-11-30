@@ -146,6 +146,8 @@ export {
 export {
   coordPlotBounds,
   addCoordPlotBounds,
+  COORD_PLOT_VIEW_PAD,
+  COORD_CURVE_BOUND_CLIP,
   coordAxisLabelText,
   coordYAxisNamePlace,
   coordArrowWingLeft,
