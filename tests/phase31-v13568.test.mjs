@@ -16,8 +16,8 @@ import {
   parseMathRuns,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.85", () => {
-  assert.equal(APP_VERSION, "13.5.85");
+test("APP_VERSION is 13.5.86", () => {
+  assert.equal(APP_VERSION, "13.5.86");
 });
 
 test("dollars scope math, and only a single letter is italic", () => {
@@ -124,8 +124,8 @@ test("acceptance figure locks vinculum to tspan x with measured bars", () => {
   const legacy = byId("txt_0003");
   assert.ok(title && latex && legacy);
 
-  assert.equal(num(title.attrs, "x"), 599.25);
-  assert.equal(num(title.attrs, "y"), 46.4);
+  assert.equal(num(title.attrs, "x"), 591.25);
+  assert.equal(num(title.attrs, "y"), 38.4);
   assert.equal(num(title.attrs, "font-size"), 32);
   assert.match(title.attrs, /font-weight="bold"/);
   assert.match(title.attrs, /text-anchor="start"/);
@@ -133,16 +133,16 @@ test("acceptance figure locks vinculum to tspan x with measured bars", () => {
   assert.equal(title.spans.some((s) => s.attrs.includes('font-style="italic"') && s.text !== "y"), false);
   assert.match(title.spans.find((s) => s.text.includes("Vinculum")).text, /LaTeX Math/);
 
-  assert.equal(num(latex.attrs, "x"), 599.25);
-  assert.equal(num(latex.attrs, "y"), 136.4);
+  assert.equal(num(latex.attrs, "x"), 591.25);
+  assert.equal(num(latex.attrs, "y"), 128.4);
   assert.equal(num(latex.attrs, "font-size"), 30);
   assert.equal(latex.spans.find((s) => s.text.includes("LaTeX")).attrs.includes('font-style="italic"'), false);
   const sup = latex.spans.find((s) => s.text === "2");
   assert.equal(num(sup.attrs, "font-size"), 21.6);
-  assert.equal(num(sup.attrs, "y"), 123.8);
+  assert.equal(num(sup.attrs, "y"), 115.8);
   assert.equal(latex.spans.some((s) => s.text.includes("^")), false);
 
-  assert.equal(num(legacy.attrs, "y"), 216.4);
+  assert.equal(num(legacy.attrs, "y"), 208.4);
   assert.equal(legacy.spans.find((s) => s.text.includes("Legacy")).attrs.includes('font-style="italic"'), false);
   assert.equal(legacy.spans.filter((s) => s.text === "(" || s.text === "x" || s.text.includes("1)")).length >= 2, true);
 
@@ -150,19 +150,19 @@ test("acceptance figure locks vinculum to tspan x with measured bars", () => {
   assert.equal(svg.includes("<line"), true);
 
   const axis = fills.find(
-    (t) => !t.attrs.includes("data-id") && t.spans.some((s) => s.text === "y" && num(s.attrs, "x") === 416.37)
+    (t) => !t.attrs.includes("data-id") && t.spans.some((s) => s.text === "y" && num(s.attrs, "x") === 408.37)
   );
   assert.ok(axis);
-  assert.equal(num(axis.attrs, "x"), 429.25);
-  assert.equal(num(axis.attrs, "y"), 238);
+  assert.equal(num(axis.attrs, "x"), 421.25);
+  assert.equal(num(axis.attrs, "y"), 230);
   assert.equal(num(axis.attrs, "font-size"), 28);
   assert.match(axis.attrs, /text-anchor="start"/);
   const axisY = axis.spans.find((s) => s.text === "y");
-  assert.equal(num(axisY.attrs, "x"), 416.37);
-  assert.equal(Math.round((416.37 + 28 * 0.46) * 100) / 100, 429.25);
+  assert.equal(num(axisY.attrs, "x"), 408.37);
+  assert.equal(Math.round((408.37 + 28 * 0.46) * 100) / 100, 421.25);
   assert.match(
     svg,
-    /d="M401\.63 230\.44 L404\.14 227\.08 L408\.22 239\.40 L415\.74 213\.08 L430\.93 213\.08" fill="none" stroke="#111" stroke-width="2\.24"/
+    /d="M393\.63 222\.44 L396\.14 219\.08 L400\.22 231\.40 L407\.74 205\.08 L422\.93 205\.08" fill="none" stroke="#111" stroke-width="2\.24"/
   );
 
   for (const block of [title, latex, legacy, axis]) {

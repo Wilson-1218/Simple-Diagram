@@ -11,8 +11,8 @@ import {
   documentToSvg,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.85", () => {
-  assert.equal(APP_VERSION, "13.5.85");
+test("APP_VERSION is 13.5.86", () => {
+  assert.equal(APP_VERSION, "13.5.86");
 });
 
 function pieBase() {
@@ -393,7 +393,7 @@ test("coord axis names: blank and false hide, right sits on the axis", () => {
   const oldSvg = documentToSvg(omitted, { scale: 2 });
   assert.match(
     oldSvg,
-    /<text x="370.00" y="264.00"[^>]*dominant-baseline="hanging">(?:<tspan[^>]*>)?x/
+    /<text x="292.00" y="212.40"[^>]*dominant-baseline="hanging">(?:<tspan[^>]*>)?x/
   );
 
   const hidden = applyOps(null, [
@@ -456,8 +456,8 @@ test("coord axis names: blank and false hide, right sits on the axis", () => {
     /<text x="([0-9.]+)" y="([0-9.]+)"[^>]*text-anchor="start" dominant-baseline="middle"[^>]*>(?:<tspan[^>]*>)?t/
   );
   assert.ok(hit, svg.slice(svg.indexOf(">t"), svg.indexOf(">t") + 80));
-  assert.equal(hit[1], "384.00");
-  assert.equal(hit[2], "262.00");
+  assert.equal(hit[1], "306.00");
+  assert.equal(hit[2], "210.40");
   const vb = svg.match(/viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
   const w = Number(vb[1]);
   const h = Number(vb[2]);

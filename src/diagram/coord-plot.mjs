@@ -196,70 +196,153 @@ export function coordXAxisNamePlacement(plot) {
   return String(raw).trim().toLowerCase() === "right" ? "right" : "below";
 }
 
+/** Curve samples that enter computeBounds stay inside the axis rectangle ± this. */
+export const COORD_CURVE_BOUND_CLIP = 8;
+/**
+ * Outer SVG margin for a document that contains a coord plot.
+ * Inside the packet's 16–20px tight margin. Non-coord figures keep 24.
+ */
+export const COORD_PLOT_VIEW_PAD = 16;
+const COORD_BOUNDS_FONT = 14;
+
+function visibleAxisInk(text) {
+  let s = String(text || "");
+  s = s.replace(/\$/g, "");
+  s = s.replace(/\\sqrt\{([^}]*)\}/g, "√$1");
+  s = s.replace(/\\log_\{([^}]*)\}/g, "log$1");
+  s = s.replace(/\\log_([0-9a-zA-Z]+)/g, "log$1");
+  s = s.replace(/\\[a-zA-Z]+/g, "");
+  s = s.replace(/[{}_^\\]/g, "");
+  s = s.trim();
+  return s || "x";
+}
+
+function inkWidth(text, fs) {
+  const s = visibleAxisInk(text);
+  let w = 0;
+  for (const ch of s) {
+    w += /[ijlI1|.,:;'!]/.test(ch) ? 0.35 : /[mwMW√]/.test(ch) ? 0.9 : 0.55;
+  }
+  return Math.max(fs * 0.55, w * fs);
+}
+
+/**
+ * Axis rectangle plus arrows, tick/axis/curve labels, and curve samples.
+ * Samples are clamped to the axis ± COORD_CURVE_BOUND_CLIP so a steep line
+ * cannot inflate the viewBox. The caller adds COORD_PLOT_VIEW_PAD.
+ */
 export function coordPlotBounds(plot) {
   const scales = coordAxisScales(plot);
   const oh = coordAxisOverhangPx(plot);
-  const pad = scales.unitPx * 0.55 + Math.max(oh.pos, oh.neg);
-  const corners = [
-    coordWorldFromAxis(plot, plot.xmin, plot.ymin),
-    coordWorldFromAxis(plot, plot.xmax, plot.ymin),
-    coordWorldFromAxis(plot, plot.xmin, plot.ymax),
-    coordWorldFromAxis(plot, plot.xmax, plot.ymax),
-  ];
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const c of corners) {
-    minX = Math.min(minX, c.x);
-    minY = Math.min(minY, c.y);
-    maxX = Math.max(maxX, c.x);
-    maxY = Math.max(maxY, c.y);
-  }
-  // Axis overhang: +x right, +y up (world −y), −x left, −y down
-  minX -= oh.neg;
-  maxX += oh.pos;
-  minY -= oh.pos; // +y arrow goes up → smaller world y
-  maxY += oh.neg;
+  const ox = num(plot.ox, 0);
+  const oy = num(plot.oy, 0);
+  const xmin = num(plot.xmin, -2);
+  const xmax = num(plot.xmax, 6);
+  const ymin = num(plot.ymin, -2);
+  const ymax = num(plot.ymax, 6);
+  const xLeft = ox + xmin * scales.xUnitPx;
+  const xRight = ox + xmax * scales.xUnitPx;
+  const yTop = oy - ymax * scales.yUnitPx;
+  const yBottom = oy - ymin * scales.yUnitPx;
+  let minX = xLeft - oh.neg;
+  let maxX = xRight + oh.pos;
+  let minY = yTop - oh.pos;
+  let maxY = yBottom + oh.neg;
+  const clipL = xLeft - COORD_CURVE_BOUND_CLIP;
+  const clipR = xRight + COORD_CURVE_BOUND_CLIP;
+  const clipT = yTop - COORD_CURVE_BOUND_CLIP;
+  const clipB = yBottom + COORD_CURVE_BOUND_CLIP;
+  const include = (x, y) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  };
+  const includeText = (x, y, text, anchor, baseline) => {
+    const fs = COORD_BOUNDS_FONT;
+    const tw = inkWidth(text, fs);
+    let x0 = x - tw / 2;
+    let x1 = x + tw / 2;
+    if (anchor === "end") {
+      x0 = x - tw;
+      x1 = x;
+    } else if (anchor === "start") {
+      x0 = x;
+      x1 = x + tw;
+    }
+    let y0 = y - fs * 0.8;
+    let y1 = y + fs * 0.25;
+    if (baseline === "hanging") {
+      y0 = y;
+      y1 = y + fs * 0.95;
+    } else if (baseline === "middle") {
+      y0 = y - fs * 0.55;
+      y1 = y + fs * 0.5;
+    }
+    include(x0, y0);
+    include(x1, y1);
+  };
+  const samplePlot = { ...plot, ox, oy, xmin, xmax, ymin, ymax, unitPx: scales.unitPx, xUnitPx: scales.xUnitPx, yUnitPx: scales.yUnitPx };
   for (const curve of plot.curves || []) {
+    let samples = [];
+    try {
+      samples = coordSampleOneCurve(samplePlot, curve);
+    } catch {
+      samples = [];
+    }
+    for (const pt of samples) {
+      if (!pt) continue;
+      include(
+        Math.min(clipR, Math.max(clipL, pt.x)),
+        Math.min(clipB, Math.max(clipT, pt.y))
+      );
+    }
     let lab = null;
     try {
-      lab = curveLabelWorld(plot, curve);
+      lab = curveLabelWorld(samplePlot, curve);
     } catch {
       lab = null;
     }
-    if (!lab) continue;
-    const fs = 14;
-    const tw = Math.max(14, String(lab.text || "").length * fs * 0.56);
-    minX = Math.min(minX, lab.x - tw / 2);
-    maxX = Math.max(maxX, lab.x + tw / 2);
-    minY = Math.min(minY, lab.y - fs * 0.7);
-    maxY = Math.max(maxY, lab.y + fs * 0.5);
+    if (lab) includeText(lab.x, lab.y, lab.text, "middle", "middle");
   }
-  const lyName = coordAxisLabelText(plot.axisLabelY, "y");
-  const lyPlace = coordYAxisNamePlace(lyName);
-  if (lyName && lyPlace.dx < 0) {
-    const tipX = num(plot.ox, 0);
-    const tipY = num(plot.oy, 0) - num(plot.ymax, 6) * scales.yUnitPx - oh.pos;
-    const fs = 16;
-    const tw = Math.max(fs, Array.from(lyName).length * fs * 0.62);
-    minX = Math.min(minX, tipX + lyPlace.dx - tw);
-    minY = Math.min(minY, tipY + lyPlace.dy - fs);
-    maxY = Math.max(maxY, tipY + lyPlace.dy + fs * 0.45);
-  }
-  if (coordXAxisNamePlacement(plot) === "right") {
-    const lx = coordAxisLabelText(plot.axisLabelX, "x");
-    if (lx) {
-      const tipX = num(plot.ox, 0) + num(plot.xmax, 6) * scales.xUnitPx + oh.pos;
-      const oy = num(plot.oy, 0);
-      const fs = 16;
-      const tw = Math.max(fs, lx.length * fs * 0.62);
-      maxX = Math.max(maxX, tipX + 18 + tw);
-      minY = Math.min(minY, oy - fs);
-      maxY = Math.max(maxY, oy + fs);
+  const tickLen = 8;
+  const xExplicit = normalizeCoordTicks(plot.xTicks);
+  const yExplicit = normalizeCoordTicks(plot.yTicks);
+  if (xExplicit) {
+    for (const t of xExplicit) {
+      const label = coordTickText(t);
+      if (!label || coordOriginZeroLabelSuppressed(plot, t.pos, label)) continue;
+      const shift = coordTickPixelShift(t);
+      includeText(ox + t.pos * scales.xUnitPx + shift.x, oy + tickLen + 1 + shift.y, label, "middle", "hanging");
     }
   }
-  return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
+  if (yExplicit) {
+    for (const t of yExplicit) {
+      const label = coordTickText(t);
+      if (!label || coordOriginZeroLabelSuppressed(plot, t.pos, label)) continue;
+      const shift = coordTickPixelShift(t);
+      includeText(ox - 8 + shift.x, oy - t.pos * scales.yUnitPx + shift.y, label, "end", "middle");
+    }
+  }
+  if (plot.showOrigin !== false) includeText(ox - 4, oy + 3, "O", "end", "hanging");
+  const lx = coordAxisLabelText(plot.axisLabelX, "x");
+  const ly = coordAxisLabelText(plot.axisLabelY, "y");
+  if (lx) {
+    if (coordXAxisNamePlacement(plot) === "right") {
+      includeText(xRight + oh.pos + 18, oy, lx, "start", "middle");
+    } else {
+      includeText(xRight + oh.pos + 4, oy + 2, lx, "start", "hanging");
+    }
+  }
+  if (ly) {
+    const place = coordYAxisNamePlace(ly);
+    const tipX = ox;
+    const tipY = yTop - oh.pos;
+    const anchor = place.anchor === "end" ? "end" : "start";
+    includeText(tipX + place.dx, tipY + place.dy, ly, anchor, "auto");
+  }
+  return { minX, minY, maxX, maxY };
 }
 
 export function addCoordPlotBounds(plot, add) {
@@ -549,6 +632,39 @@ function coordCurveFormulaText(curve, mode, optPlot) {
   return "";
 }
 
+/** Intersection of the segment with one horizontal window edge. */
+function clipYEdge(u0, v0, u1, v1, yLo, yHi) {
+  const in0 = v0 >= yLo - 1e-9 && v0 <= yHi + 1e-9;
+  const outV = in0 ? v1 : v0;
+  const bound = outV > yHi ? yHi : outV < yLo ? yLo : null;
+  if (bound == null) return null;
+  const dy = v1 - v0;
+  if (Math.abs(dy) < 1e-15) return null;
+  const t = (bound - v0) / dy;
+  if (t < -1e-6 || t > 1 + 1e-6) return null;
+  const tt = Math.min(1, Math.max(0, t));
+  return { u: u0 + tt * (u1 - u0), v: bound };
+}
+
+/** Both ends outside, but the segment still crosses [yLo, yHi]. */
+function crossWindow(u0, v0, u1, v1, yLo, yHi) {
+  const dy = v1 - v0;
+  if (Math.abs(dy) < 1e-15) return null;
+  const tAt = (y) => (y - v0) / dy;
+  let t0 = tAt(yLo);
+  let t1 = tAt(yHi);
+  if (t0 > t1) {
+    const swap = t0;
+    t0 = t1;
+    t1 = swap;
+  }
+  const lo = Math.max(0, t0);
+  const hi = Math.min(1, t1);
+  if (hi - lo < 1e-8) return null;
+  const at = (t) => ({ u: u0 + t * (u1 - u0), v: v0 + t * dy });
+  return [at(lo), at(hi)];
+}
+
 export function coordSampleOneCurve(plot, curve) {
   const type = curve.type || "none";
   if (!type || type === "none") return [];
@@ -591,20 +707,37 @@ export function coordSampleOneCurve(plot, curve) {
   }
   if (needsPosX) x0 = Math.max(x0, 1e-4);
   if (x1 <= x0) return pts;
+  let prevU = null;
   let prevV = null;
+  let prevIn = false;
+  const yLo = plot.ymin;
+  const yHi = plot.ymax;
   for (let i = 0; i <= n; i++) {
     const u = x0 + ((x1 - x0) * i) / n;
     const v = coordEvalY(curve, u, plot);
-    if (!Number.isFinite(v) || v < plot.ymin || v > plot.ymax) {
+    const finite = Number.isFinite(v);
+    const inside = finite && v >= yLo - 1e-9 && v <= yHi + 1e-9;
+    if (prevU != null && finite && Number.isFinite(prevV) && prevIn !== inside) {
+      const edge = clipYEdge(prevU, prevV, u, v, yLo, yHi);
+      if (edge) pts.push(coordWorldFromAxis(plot, edge.u, edge.v));
+      if (!inside) pts.push(null);
+    } else if (prevU != null && !prevIn && !inside && finite && Number.isFinite(prevV)) {
+      const span = crossWindow(prevU, prevV, u, v, yLo, yHi);
+      if (span) {
+        pts.push(coordWorldFromAxis(plot, span[0].u, span[0].v));
+        pts.push(coordWorldFromAxis(plot, span[1].u, span[1].v));
+        pts.push(null);
+      } else pts.push(null);
+    } else if (!inside) {
       pts.push(null);
-      prevV = null;
-      continue;
     }
-    if (type === "tan" && prevV != null && Math.abs(v - prevV) > (plot.ymax - plot.ymin) * 0.85) {
-      pts.push(null);
+    if (inside) {
+      if (type === "tan" && prevIn && Math.abs(v - prevV) > (yHi - yLo) * 0.85) pts.push(null);
+      pts.push(coordWorldFromAxis(plot, u, v));
     }
-    pts.push(coordWorldFromAxis(plot, u, v));
-    prevV = v;
+    prevU = u;
+    prevV = finite ? v : null;
+    prevIn = inside;
   }
   return pts;
 }

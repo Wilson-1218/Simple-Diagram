@@ -15,8 +15,8 @@ import {
   documentToSvg,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.85", () => {
-  assert.equal(APP_VERSION, "13.5.85");
+test("APP_VERSION is 13.5.86", () => {
+  assert.equal(APP_VERSION, "13.5.86");
 });
 
 /** 2017 P2 batch 2, the figure that used to export as a blank sheet. */
@@ -203,19 +203,19 @@ test("uncropped 8-in-1 export viewBox stays finite and tight", () => {
   const svg = documentToSvg(doc);
   const vb = svg.match(/viewBox="([^"]+)"/);
   assert.ok(vb);
-  assert.equal(vb[1], "0 0 2773.00 1891.00");
+  assert.equal(vb[1], "0 0 2667.20 1860.80");
   const width = Number(svg.match(/\bwidth="([^"]+)"/)[1]);
   const height = Number(svg.match(/\bheight="([^"]+)"/)[1]);
-  assert.equal(width, 2773);
-  assert.equal(height, 1891);
+  assert.equal(width, 2668);
+  assert.equal(height, 1861);
   assert.ok(width < 4096 && height < 4096);
   assert.ok(width * height < 12_000_000);
   assert.equal(svg.includes("NaN"), false);
 
   const circle = svg.match(/<circle\b([^>]*data-id="Q40_c"[^>]*)\/>/);
   assert.ok(circle, "circle Q40");
-  assert.equal(attrNum(circle[1], "cx"), 2311);
-  assert.equal(attrNum(circle[1], "cy"), 1630.6);
+  assert.equal(attrNum(circle[1], "cx"), 2213.2);
+  assert.equal(attrNum(circle[1], "cy"), 1608.4);
   assert.equal(attrNum(circle[1], "r"), 190);
   assert.match(circle[1], /fill="none"/);
 
@@ -313,11 +313,11 @@ test("multi-character axisLabelY clears the y arrow; a single y does not move", 
   const node = textNodes(svg).find((n) => n.text === "y" && n.attrs.includes('xml:space="preserve"'));
   assert.ok(node);
   assert.match(node.attrs, /text-anchor="start"/);
-  assert.equal(attrNum(node.attrs, "x"), 1271);
-  assert.equal(attrNum(node.attrs, "y"), 752.2);
-  const tip = yArrowTipNear(svg, 1271, 752.2);
-  assert.equal(tip.x, 1281);
-  assert.equal(tip.y, 746.2);
+  assert.equal(attrNum(node.attrs, "x"), 1173.2);
+  assert.equal(attrNum(node.attrs, "y"), 730);
+  const tip = yArrowTipNear(svg, 1173.2, 730);
+  assert.equal(tip.x, 1183.2);
+  assert.equal(tip.y, 724);
   assert.ok(Math.abs(attrNum(node.attrs, "x") - (tip.x - 10)) < 0.02);
   assert.ok(Math.abs(attrNum(node.attrs, "y") - (tip.y + 6)) < 0.02);
 
@@ -344,7 +344,7 @@ test("multi-character axisLabelY clears the y arrow; a single y does not move", 
   const yNode = textNodes(single).find((n) => n.text === "y");
   assert.match(yNode.attrs, /text-anchor="start"/);
   const yTip = yArrowTipNear(single, attrNum(yNode.attrs, "x"), attrNum(yNode.attrs, "y"));
-  assert.equal(attrNum(yNode.attrs, "x"), 253);
+  assert.equal(attrNum(yNode.attrs, "x"), 164);
   assert.ok(Math.abs(attrNum(yNode.attrs, "x") - (yTip.x + 4)) < 0.02);
   assert.ok(Math.abs(attrNum(yNode.attrs, "y") - (yTip.y - 2)) < 0.02);
 });
