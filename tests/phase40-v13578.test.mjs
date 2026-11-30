@@ -25,9 +25,9 @@ function i18nBlock(source, startMark, endMark) {
   return source.slice(start, end);
 }
 
-test("APP_VERSION is 13.5.82 and the DSE bank is 249", () => {
-  assert.equal(APP_VERSION, "13.5.82");
-  assert.equal(DSE_TEMPLATES.length, 249);
+test("APP_VERSION is 13.5.83 and the DSE bank is 260", () => {
+  assert.equal(APP_VERSION, "13.5.83");
+  assert.equal(DSE_TEMPLATES.length, 260);
 });
 
 test("top toolbar labels, tooltips, and tabs are the compact pair", () => {
@@ -128,10 +128,10 @@ test("toolbar structure, bearing mark, and compact CSS", () => {
   assert.match(html, /id="linkCornerAi" target="_blank" rel="noopener"/);
 });
 
-test("ai.html title is v13.5.82 and §11 names 2012–2025 (249)", () => {
+test("ai.html title is v13.5.83 and §11 names 2012–2026 (260)", () => {
   const html = readFileSync(resolve(root, "ai.html"), "utf8");
-  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.82\)<\/title>/);
-  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.82\)<\/h1>/);
+  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.83\)<\/title>/);
+  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.83\)<\/h1>/);
   const section = sliceBetween(html, 'id="s11"', 'id="s12"');
-  assert.match(section, /2012–2025 DSE 題號（249 題）/);
+  assert.match(section, /2012–2026 DSE 題號（260 題）/);
 });

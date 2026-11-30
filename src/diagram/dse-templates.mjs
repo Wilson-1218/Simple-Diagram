@@ -4,6 +4,1291 @@
  */
 export const DSE_TEMPLATES = [
   {
+    "id": "2026-P1-Q8",
+    "year": 2026,
+    "paper": "P1",
+    "q": "Q8",
+    "section": "A",
+    "title": "2026 P1 Q8 — 三角形 △ABC 與延長線平行線 BD ∥ EF, BC = EF",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addPoint",
+        "id": "C",
+        "x": 140,
+        "y": 315,
+        "showDot": false,
+        "label": "C",
+        "labelOx": -10,
+        "labelOy": 10
+      },
+      {
+        "op": "addPoint",
+        "id": "B",
+        "x": 350,
+        "y": 315,
+        "showDot": false,
+        "label": "B",
+        "labelOx": 0,
+        "labelOy": 15
+      },
+      {
+        "op": "addPoint",
+        "id": "E",
+        "x": 455,
+        "y": 315,
+        "showDot": false,
+        "label": "E",
+        "labelOx": 8,
+        "labelOy": 12
+      },
+      {
+        "op": "addPoint",
+        "id": "A",
+        "x": 220,
+        "y": 105,
+        "showDot": false,
+        "label": "A",
+        "labelOx": 0,
+        "labelOy": -12
+      },
+      {
+        "op": "addPoint",
+        "id": "F",
+        "x": 377,
+        "y": 189,
+        "showDot": false,
+        "label": "F",
+        "labelOx": 6,
+        "labelOy": -10
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "E"
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "A"
+      },
+      {
+        "op": "addSegment",
+        "id": "AB",
+        "a": "A",
+        "b": "B"
+      },
+      {
+        "op": "addSegment",
+        "id": "CF",
+        "a": "C",
+        "b": "F"
+      },
+      {
+        "op": "addSegment",
+        "a": "E",
+        "b": "F"
+      },
+      {
+        "op": "addIntersection",
+        "id": "D",
+        "of1": "AB",
+        "of2": "CF",
+        "showDot": false,
+        "label": "D",
+        "labelOx": 4,
+        "labelOy": -14
+      },
+      {
+        "op": "addText",
+        "x": 295,
+        "y": 352,
+        "text": "Figure 1",
+        "size": 14
+      }
+    ]
+  },
+  {
+    "id": "2026-P1-Q10",
+    "year": 2026,
+    "paper": "P1",
+    "q": "Q10",
+    "section": "A",
+    "title": "2026 P1 Q10 — 的士司機每週駕駛時數分佈幹葉圖",
+    "ops": [
+      {
+        "op": "addStemLeaf",
+        "x": 160,
+        "y": 115,
+        "stemHeader": "Stem (tens)",
+        "leafHeader": "Leaf (units)",
+        "rowGap": 28,
+        "rows": [
+          {
+            "stem": "2",
+            "leaves": [
+              "5",
+              "6",
+              "9"
+            ]
+          },
+          {
+            "stem": "3",
+            "leaves": [
+              "2",
+              "3",
+              "3",
+              "6",
+              "6",
+              "7",
+              "8"
+            ]
+          },
+          {
+            "stem": "4",
+            "leaves": [
+              "0",
+              "0",
+              "2",
+              "2",
+              "5",
+              "5",
+              "7",
+              "7",
+              "7"
+            ]
+          },
+          {
+            "stem": "5",
+            "leaves": [
+              "w"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "2026-P1-Q17",
+    "year": 2026,
+    "paper": "P1",
+    "q": "Q17",
+    "section": "B",
+    "title": "2026 P1 Q17 — 四棱錐 VABCD 斜放於水平地面（側面 VAB 貼於地面）",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addPoint",
+        "id": "D",
+        "x": 345,
+        "y": 100,
+        "showDot": false,
+        "label": "D",
+        "labelOx": 2,
+        "labelOy": -12
+      },
+      {
+        "op": "addPoint",
+        "id": "C",
+        "x": 595,
+        "y": 172,
+        "showDot": false,
+        "label": "C",
+        "labelOx": 10,
+        "labelOy": -6
+      },
+      {
+        "op": "addPoint",
+        "id": "V",
+        "x": 232,
+        "y": 265,
+        "showDot": false,
+        "label": "V",
+        "labelOx": -12,
+        "labelOy": 0
+      },
+      {
+        "op": "addPoint",
+        "id": "A",
+        "x": 402,
+        "y": 322,
+        "showDot": false,
+        "label": "A",
+        "labelOx": -4,
+        "labelOy": 14
+      },
+      {
+        "op": "addPoint",
+        "id": "B",
+        "x": 612,
+        "y": 298,
+        "showDot": false,
+        "label": "B",
+        "labelOx": 10,
+        "labelOy": 8
+      },
+      {
+        "op": "addPoint",
+        "id": "G1",
+        "x": 105,
+        "y": 362,
+        "hidden": true
+      },
+      {
+        "op": "addPoint",
+        "id": "G2",
+        "x": 650,
+        "y": 362,
+        "hidden": true
+      },
+      {
+        "op": "addPoint",
+        "id": "G3",
+        "x": 718,
+        "y": 208,
+        "hidden": true
+      },
+      {
+        "op": "addPoint",
+        "id": "G4",
+        "x": 173,
+        "y": 208,
+        "hidden": true
+      },
+      {
+        "op": "addIntersection",
+        "id": "HitL",
+        "of1": {
+          "type": "line",
+          "a": "G4",
+          "b": "G3"
+        },
+        "of2": {
+          "type": "line",
+          "a": "V",
+          "b": "D"
+        },
+        "hidden": true
+      },
+      {
+        "op": "addIntersection",
+        "id": "HitR",
+        "of1": {
+          "type": "line",
+          "a": "G4",
+          "b": "G3"
+        },
+        "of2": {
+          "type": "line",
+          "a": "C",
+          "b": "B"
+        },
+        "hidden": true
+      },
+      {
+        "op": "addSegment",
+        "a": "G1",
+        "b": "G2",
+        "style": "dashdot"
+      },
+      {
+        "op": "addSegment",
+        "a": "G2",
+        "b": "G3",
+        "style": "dashdot"
+      },
+      {
+        "op": "addSegment",
+        "a": "G1",
+        "b": "G4",
+        "style": "dashdot"
+      },
+      {
+        "op": "addSegment",
+        "a": "G4",
+        "b": "HitL",
+        "style": "dashdot"
+      },
+      {
+        "op": "addSegment",
+        "a": "HitR",
+        "b": "G3",
+        "style": "dashdot"
+      },
+      {
+        "op": "addSegment",
+        "a": "V",
+        "b": "D",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "D",
+        "b": "C",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "B",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "A",
+        "b": "B",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "V",
+        "b": "A",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "D",
+        "b": "A",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "V",
+        "b": "C",
+        "style": "dashed"
+      },
+      {
+        "op": "addSegment",
+        "a": "V",
+        "b": "B",
+        "style": "dashed"
+      },
+      {
+        "op": "addText",
+        "x": 405,
+        "y": 395,
+        "text": "Figure 2",
+        "size": 14
+      }
+    ]
+  },
+  {
+    "id": "2026-P2-Q14",
+    "year": 2026,
+    "paper": "P2",
+    "q": "Q14",
+    "section": "A",
+    "title": "2026 P2 Q14 — 相交於正 x 軸上同一點之兩直線 L_1, L_2",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addCoordPlot",
+        "id": "plot14",
+        "ox": 180,
+        "oy": 305,
+        "unitPx": 65,
+        "xmin": -0.75,
+        "xmax": 4.45,
+        "ymin": -0.55,
+        "ymax": 3.25,
+        "showTicks": false,
+        "showTickLabels": false,
+        "axisLabelX": "",
+        "axisLabelY": "",
+        "curves": [
+          {
+            "id": "c14_1",
+            "type": "line",
+            "params": {
+              "m": -0.68,
+              "c": 2.448
+            },
+            "domain": [
+              -0.55,
+              4.12
+            ]
+          },
+          {
+            "id": "c14_2",
+            "type": "line",
+            "params": {
+              "m": -0.42,
+              "c": 1.512
+            },
+            "domain": [
+              -0.55,
+              4.12
+            ]
+          }
+        ]
+      },
+      {
+        "op": "addText",
+        "x": 130,
+        "y": 118,
+        "text": "",
+        "size": 14
+      },
+      {
+        "op": "addText",
+        "x": 130,
+        "y": 192,
+        "text": "",
+        "size": 14
+      }
+    ]
+  },
+  {
+    "id": "2026-P2-Q18",
+    "year": 2026,
+    "paper": "P2",
+    "q": "Q18",
+    "section": "A",
+    "title": "2026 P2 Q18 — 梯形 ABCD、對角線分點 E 與平行線 EF ∥ AB, BF ∥ AD",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addPoint",
+        "id": "A",
+        "x": 225,
+        "y": 105,
+        "showDot": false,
+        "label": "A",
+        "labelOx": -6,
+        "labelOy": -10
+      },
+      {
+        "op": "addPoint",
+        "id": "B",
+        "x": 405,
+        "y": 105,
+        "showDot": false,
+        "label": "B",
+        "labelOx": 6,
+        "labelOy": -10
+      },
+      {
+        "op": "addPoint",
+        "id": "D",
+        "x": 135,
+        "y": 330,
+        "showDot": false,
+        "label": "D",
+        "labelOx": -8,
+        "labelOy": 12
+      },
+      {
+        "op": "addPoint",
+        "id": "C",
+        "x": 495,
+        "y": 330,
+        "showDot": false,
+        "label": "C",
+        "labelOx": 8,
+        "labelOy": 12
+      },
+      {
+        "op": "addRatioPoint",
+        "id": "E",
+        "a": "B",
+        "b": "D",
+        "m": 2,
+        "n": 3,
+        "showDot": false,
+        "label": "E",
+        "labelOx": 0,
+        "labelOy": 15
+      },
+      {
+        "op": "addPoint",
+        "id": "F",
+        "x": 369,
+        "y": 195,
+        "showDot": false,
+        "label": "F",
+        "labelOx": -4,
+        "labelOy": 15
+      },
+      {
+        "op": "addSegment",
+        "a": "A",
+        "b": "B"
+      },
+      {
+        "op": "addSegment",
+        "a": "B",
+        "b": "C"
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "D"
+      },
+      {
+        "op": "addSegment",
+        "a": "D",
+        "b": "A"
+      },
+      {
+        "op": "addSegment",
+        "a": "B",
+        "b": "D"
+      },
+      {
+        "op": "addSegment",
+        "a": "E",
+        "b": "F"
+      },
+      {
+        "op": "addSegment",
+        "a": "B",
+        "b": "F"
+      },
+      {
+        "op": "addSegment",
+        "a": "F",
+        "b": "C"
+      }
+    ]
+  },
+  {
+    "id": "2026-P2-Q20",
+    "year": 2026,
+    "paper": "P2",
+    "q": "Q20",
+    "section": "A",
+    "title": "2026 P2 Q20 — 長方形 ABCD 與延長線交點 F (AB = 3, BE = 12, CE = 4)",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addPoint",
+        "id": "D",
+        "x": 150,
+        "y": 335,
+        "showDot": false,
+        "label": "D",
+        "labelOx": -12,
+        "labelOy": 4
+      },
+      {
+        "op": "addPoint",
+        "id": "A",
+        "x": 470,
+        "y": 335,
+        "showDot": false,
+        "label": "A",
+        "labelOx": 6,
+        "labelOy": 12
+      },
+      {
+        "op": "addPoint",
+        "id": "C",
+        "x": 150,
+        "y": 263,
+        "showDot": false,
+        "label": "C",
+        "labelOx": -12,
+        "labelOy": 0
+      },
+      {
+        "op": "addPoint",
+        "id": "B",
+        "x": 470,
+        "y": 263,
+        "showDot": false,
+        "label": "B",
+        "labelOx": 12,
+        "labelOy": 0
+      },
+      {
+        "op": "addRatioPoint",
+        "id": "E",
+        "a": "C",
+        "b": "B",
+        "m": 1,
+        "n": 3,
+        "showDot": false,
+        "label": "E",
+        "labelOx": -4,
+        "labelOy": -12
+      },
+      {
+        "op": "addPoint",
+        "id": "F",
+        "x": 470,
+        "y": 83,
+        "showDot": false,
+        "label": "F",
+        "labelOx": 6,
+        "labelOy": -10
+      },
+      {
+        "op": "addSegment",
+        "a": "D",
+        "b": "A"
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "B"
+      },
+      {
+        "op": "addSegment",
+        "a": "D",
+        "b": "C"
+      },
+      {
+        "op": "addSegment",
+        "a": "A",
+        "b": "F"
+      },
+      {
+        "op": "addSegment",
+        "a": "D",
+        "b": "F"
+      }
+    ]
+  },
+  {
+    "id": "2026-P2-Q22",
+    "year": 2026,
+    "paper": "P2",
+    "q": "Q22",
+    "section": "A",
+    "title": "2026 P2 Q22 — 左側雙直角與右側凹入五邊形折角 p, q, r",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addPoint",
+        "id": "TL",
+        "x": 170,
+        "y": 110,
+        "showDot": false
+      },
+      {
+        "op": "addPoint",
+        "id": "BL",
+        "x": 170,
+        "y": 345,
+        "showDot": false
+      },
+      {
+        "op": "addPoint",
+        "id": "TR",
+        "x": 405,
+        "y": 110,
+        "showDot": false
+      },
+      {
+        "op": "addPoint",
+        "id": "M",
+        "x": 330,
+        "y": 185,
+        "showDot": false
+      },
+      {
+        "op": "addPoint",
+        "id": "BR",
+        "x": 465,
+        "y": 345,
+        "showDot": false
+      },
+      {
+        "op": "addSegment",
+        "a": "TL",
+        "b": "BL"
+      },
+      {
+        "op": "addSegment",
+        "a": "TL",
+        "b": "TR"
+      },
+      {
+        "op": "addSegment",
+        "a": "TR",
+        "b": "M"
+      },
+      {
+        "op": "addSegment",
+        "a": "M",
+        "b": "BR"
+      },
+      {
+        "op": "addSegment",
+        "a": "BL",
+        "b": "BR"
+      },
+      {
+        "op": "addRightAngle",
+        "vertex": "TL",
+        "arm1": "BL",
+        "arm2": "TR",
+        "size": 16
+      },
+      {
+        "op": "addRightAngle",
+        "vertex": "BL",
+        "arm1": "TL",
+        "arm2": "BR",
+        "size": 16
+      },
+      {
+        "op": "addAngleArc",
+        "vertex": "TR",
+        "arm1": "TL",
+        "arm2": "M",
+        "size": 24,
+        "text": ""
+      },
+      {
+        "op": "addAngleArc",
+        "vertex": "M",
+        "arm1": "TR",
+        "arm2": "BR",
+        "size": 24,
+        "text": ""
+      },
+      {
+        "op": "addAngleArc",
+        "vertex": "BR",
+        "arm1": "M",
+        "arm2": "BL",
+        "size": 26,
+        "text": ""
+      }
+    ]
+  },
+  {
+    "id": "2026-P2-Q25",
+    "year": 2026,
+    "paper": "P2",
+    "q": "Q25",
+    "section": "A",
+    "title": "2026 P2 Q25 — 圓 PQRS、圓心 O、交點 T 與待求角 ∠QSR",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addPoint",
+        "id": "O",
+        "x": 310,
+        "y": 235,
+        "showDot": false,
+        "label": "O",
+        "labelOx": 0,
+        "labelOy": -12
+      },
+      {
+        "op": "addPoint",
+        "id": "Rad",
+        "x": 440,
+        "y": 235,
+        "hidden": true
+      },
+      {
+        "op": "addCircle",
+        "id": "c",
+        "centerId": "O",
+        "throughId": "Rad"
+      },
+      {
+        "op": "addPoint",
+        "id": "S",
+        "onCircle": "c",
+        "deg": -172,
+        "showDot": false,
+        "label": "S",
+        "labelOx": -12,
+        "labelOy": 0
+      },
+      {
+        "op": "addPoint",
+        "id": "R",
+        "onCircle": "c",
+        "deg": -20,
+        "showDot": false,
+        "label": "R",
+        "labelOx": 12,
+        "labelOy": -4
+      },
+      {
+        "op": "addPoint",
+        "id": "Q",
+        "onCircle": "c",
+        "deg": 38,
+        "showDot": false,
+        "label": "Q",
+        "labelOx": 10,
+        "labelOy": 10
+      },
+      {
+        "op": "addPoint",
+        "id": "P",
+        "onCircle": "c",
+        "deg": 120,
+        "showDot": false,
+        "label": "P",
+        "labelOx": -6,
+        "labelOy": 14
+      },
+      {
+        "op": "addSegment",
+        "a": "S",
+        "b": "R"
+      },
+      {
+        "op": "addSegment",
+        "a": "S",
+        "b": "Q"
+      },
+      {
+        "op": "addSegment",
+        "a": "O",
+        "b": "P"
+      },
+      {
+        "op": "addSegment",
+        "id": "OQ",
+        "a": "O",
+        "b": "Q"
+      },
+      {
+        "op": "addSegment",
+        "id": "PR",
+        "a": "P",
+        "b": "R"
+      },
+      {
+        "op": "addIntersection",
+        "id": "T",
+        "of1": "OQ",
+        "of2": "PR",
+        "showDot": false,
+        "label": "T",
+        "labelOx": 2,
+        "labelOy": -14
+      },
+      {
+        "op": "addAngleArc",
+        "vertex": "S",
+        "arm1": "R",
+        "arm2": "Q",
+        "size": 30
+      }
+    ]
+  },
+  {
+    "id": "2026-P2-Q38",
+    "year": 2026,
+    "paper": "P2",
+    "q": "Q38",
+    "section": "B",
+    "title": "2026 P2 Q38 — 圓 ABCD、弦交點 E、割線延長點 T 與平行切線 TC ∥ AB",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addPoint",
+        "id": "O",
+        "x": 260,
+        "y": 235,
+        "hidden": true
+      },
+      {
+        "op": "addPoint",
+        "id": "Rad",
+        "x": 385,
+        "y": 235,
+        "hidden": true
+      },
+      {
+        "op": "addCircle",
+        "id": "c",
+        "centerId": "O",
+        "throughId": "Rad"
+      },
+      {
+        "op": "addPoint",
+        "id": "B",
+        "onCircle": "c",
+        "deg": 168,
+        "showDot": false,
+        "label": "B",
+        "labelOx": -12,
+        "labelOy": 2
+      },
+      {
+        "op": "addPoint",
+        "id": "D",
+        "onCircle": "c",
+        "deg": 12,
+        "showDot": false,
+        "label": "D",
+        "labelOx": 12,
+        "labelOy": -8
+      },
+      {
+        "op": "addPoint",
+        "id": "A",
+        "onCircle": "c",
+        "deg": -44,
+        "showDot": false,
+        "label": "A",
+        "labelOx": 6,
+        "labelOy": -12
+      },
+      {
+        "op": "addPoint",
+        "id": "C",
+        "onCircle": "c",
+        "deg": 68,
+        "showDot": false,
+        "label": "C",
+        "labelOx": -4,
+        "labelOy": 14
+      },
+      {
+        "op": "addSegment",
+        "id": "AC",
+        "a": "A",
+        "b": "C"
+      },
+      {
+        "op": "addSegment",
+        "id": "BD",
+        "a": "B",
+        "b": "D"
+      },
+      {
+        "op": "addIntersection",
+        "id": "E",
+        "of1": "AC",
+        "of2": "BD",
+        "showDot": false,
+        "label": "E",
+        "labelOx": -8,
+        "labelOy": 14
+      },
+      {
+        "op": "addTangent",
+        "id": "tanC",
+        "circleId": "c",
+        "touchId": "C",
+        "halfLen": 20,
+        "hidden": true
+      },
+      {
+        "op": "addIntersection",
+        "id": "T",
+        "of1": "tanC",
+        "of2": {
+          "type": "line",
+          "a": "B",
+          "b": "D"
+        },
+        "showDot": false,
+        "label": "T",
+        "labelOx": 12,
+        "labelOy": 2
+      },
+      {
+        "op": "remove",
+        "type": "segment",
+        "id": "tanC"
+      },
+      {
+        "op": "addSegment",
+        "a": "A",
+        "b": "B"
+      },
+      {
+        "op": "addSegment",
+        "a": "A",
+        "b": "D"
+      },
+      {
+        "op": "addSegment",
+        "a": "D",
+        "b": "T"
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "T"
+      },
+      {
+        "op": "addAngleArc",
+        "vertex": "D",
+        "arm1": "A",
+        "arm2": "E",
+        "size": 18
+      }
+    ]
+  },
+  {
+    "id": "2026-P2-Q39",
+    "year": 2026,
+    "paper": "P2",
+    "q": "Q39",
+    "section": "B",
+    "title": "2026 P2 Q39 — 四邊形 STUV (∠TSU = ∠TVU = 90°) 與待求角 ∠SUV",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addPoint",
+        "id": "T",
+        "x": 150,
+        "y": 115,
+        "showDot": false,
+        "label": "T",
+        "labelOx": -10,
+        "labelOy": -6
+      },
+      {
+        "op": "addPoint",
+        "id": "U",
+        "x": 470,
+        "y": 145,
+        "showDot": false,
+        "label": "U",
+        "labelOx": 12,
+        "labelOy": 0
+      },
+      {
+        "op": "addPoint",
+        "id": "S",
+        "x": 235,
+        "y": 335,
+        "showDot": false,
+        "label": "S",
+        "labelOx": -10,
+        "labelOy": 10
+      },
+      {
+        "op": "addPoint",
+        "id": "V",
+        "x": 390,
+        "y": 330,
+        "showDot": false,
+        "label": "V",
+        "labelOx": 10,
+        "labelOy": 10
+      },
+      {
+        "op": "addSegment",
+        "a": "T",
+        "b": "U"
+      },
+      {
+        "op": "addSegment",
+        "a": "U",
+        "b": "V"
+      },
+      {
+        "op": "addSegment",
+        "a": "V",
+        "b": "S"
+      },
+      {
+        "op": "addSegment",
+        "a": "S",
+        "b": "T"
+      },
+      {
+        "op": "addSegment",
+        "a": "T",
+        "b": "V"
+      },
+      {
+        "op": "addSegment",
+        "a": "S",
+        "b": "U"
+      },
+      {
+        "op": "addAngleArc",
+        "vertex": "U",
+        "arm1": "S",
+        "arm2": "V",
+        "size": 28
+      }
+    ]
+  },
+  {
+    "id": "2026-P2-Q40",
+    "year": 2026,
+    "paper": "P2",
+    "q": "Q40",
+    "section": "B",
+    "title": "2026 P2 Q40 — 直三棱柱 ABCDEF 與截面 BCE (∠BAC = 90°)",
+    "ops": [
+      {
+        "op": "setMeta",
+        "autoScaleText": false,
+        "hideExportPoints": true
+      },
+      {
+        "op": "addPoint",
+        "id": "C",
+        "x": 180,
+        "y": 115,
+        "showDot": false,
+        "label": "C",
+        "labelOx": -10,
+        "labelOy": -6
+      },
+      {
+        "op": "addPoint",
+        "id": "B",
+        "x": 415,
+        "y": 95,
+        "showDot": false,
+        "label": "B",
+        "labelOx": 10,
+        "labelOy": -6
+      },
+      {
+        "op": "addPoint",
+        "id": "A",
+        "x": 320,
+        "y": 148,
+        "showDot": false,
+        "label": "A",
+        "labelOx": 4,
+        "labelOy": -12
+      },
+      {
+        "op": "addPoint",
+        "id": "D",
+        "x": 180,
+        "y": 305,
+        "showDot": false,
+        "label": "D",
+        "labelOx": -10,
+        "labelOy": 8
+      },
+      {
+        "op": "addPoint",
+        "id": "F",
+        "x": 415,
+        "y": 285,
+        "showDot": false,
+        "label": "F",
+        "labelOx": 10,
+        "labelOy": 6
+      },
+      {
+        "op": "addPoint",
+        "id": "E",
+        "x": 320,
+        "y": 338,
+        "showDot": false,
+        "label": "E",
+        "labelOx": 0,
+        "labelOy": 15
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "B",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "A",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "A",
+        "b": "B",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "D",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "A",
+        "b": "E",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "B",
+        "b": "F",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "D",
+        "b": "E",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "E",
+        "b": "F",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "C",
+        "b": "E",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "B",
+        "b": "E",
+        "style": "solid"
+      },
+      {
+        "op": "addSegment",
+        "a": "D",
+        "b": "F",
+        "style": "dashed"
+      }
+    ]
+  },
+  {
     "id": "2025-P1-Q8",
     "year": 2025,
     "paper": "P1",

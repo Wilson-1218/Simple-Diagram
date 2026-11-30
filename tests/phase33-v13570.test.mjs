@@ -15,12 +15,12 @@ import {
 } from "../src/diagram/index.mjs";
 import { parseDseSource } from "../scripts/build-dse-templates.mjs";
 
-test("APP_VERSION is 13.5.82", () => {
-  assert.equal(APP_VERSION, "13.5.82");
+test("APP_VERSION is 13.5.83", () => {
+  assert.equal(APP_VERSION, "13.5.83");
 });
 
 test("DSE library counts and packet ids", () => {
-  assert.equal(DSE_TEMPLATES.length, 249);
+  assert.equal(DSE_TEMPLATES.length, 260);
   const count = (year, paper) =>
     DSE_TEMPLATES.filter((t) => t.year === year && t.paper === paper).length;
   assert.equal(count(2020, "P1"), 4);
@@ -62,8 +62,8 @@ test("normalizeDseId and findDseTemplate ignore case, dse prefix, and underscore
 });
 
 test("searchDseTemplates measured hits", () => {
-  assert.equal(searchDseTemplates({}).length, 249);
-  assert.equal(searchDseTemplates({ query: "   " }).length, 249);
+  assert.equal(searchDseTemplates({}).length, 260);
+  assert.equal(searchDseTemplates({ query: "   " }).length, 260);
   assert.deepEqual(
     searchDseTemplates({ query: "18 p2 41" }).map((t) => t.id),
     ["2018-P2-Q41"]
@@ -77,17 +77,17 @@ test("searchDseTemplates measured hits", () => {
     ["2020-P2-Q33", "2018-P2-Q33", "2017-P2-Q33"]
   );
   const hits = {
-    圓: 46,
-    切線: 14,
+    圓: 48,
+    切線: 15,
     扇形: 4,
     盒鬚圖: 11,
-    幹葉圖: 15,
+    幹葉圖: 16,
     棒形圖: 8,
     點陣: 9,
     立體: 3,
     可行區域: 4,
     log: 8,
-    circle: 45,
+    circle: 47,
     box: 12,
     prism: 1,
   };

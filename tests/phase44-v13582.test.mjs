@@ -37,9 +37,9 @@ function point(doc, id) {
   return doc.points.find((p) => p.id === id);
 }
 
-test("APP_VERSION is 13.5.82 and the bank is 249 with 51 new ids", () => {
-  assert.equal(APP_VERSION, "13.5.82");
-  assert.equal(DSE_TEMPLATES.length, 249);
+test("APP_VERSION is 13.5.83 and the bank is 260 with 51 ids from 2022–2025", () => {
+  assert.equal(APP_VERSION, "13.5.83");
+  assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year >= 2022 && t.year <= 2025).length, 51);
   assert.equal(searchDseTemplates({ year: "2022", paper: "P1" }).length, 3);
   assert.equal(searchDseTemplates({ year: "2022", paper: "P2" }).length, 10);
@@ -50,7 +50,7 @@ test("APP_VERSION is 13.5.82 and the bank is 249 with 51 new ids", () => {
   assert.equal(searchDseTemplates({ year: "2025", paper: "P1" }).length, 3);
   assert.equal(searchDseTemplates({ year: "2025", paper: "P2" }).length, 9);
   assert.deepEqual(
-    DSE_TEMPLATES.filter((t) => t.year >= 2022).map((t) => t.id),
+    DSE_TEMPLATES.filter((t) => t.year >= 2022 && t.year <= 2025).map((t) => t.id),
     ADDED
   );
   const kept = findDseTemplate("2018-P2-Q41");
@@ -129,8 +129,8 @@ test("packet coordinates for the 2022–2025 samples", () => {
   assert.equal(bar.barPattern, "hatch");
 });
 
-test("all 249 templates insertTemplate and documentToSvg succeed", () => {
-  assert.equal(DSE_TEMPLATES.length, 249);
+test("all 260 templates insertTemplate and documentToSvg succeed", () => {
+  assert.equal(DSE_TEMPLATES.length, 260);
   for (const tpl of DSE_TEMPLATES) {
     const direct = applyOps(null, tpl.ops);
     const via = applyOps(null, [{ op: "insertTemplate", id: tpl.id }]);
@@ -153,10 +153,10 @@ test("year pills include 2022–2025 and the help dialog stays free of a changel
   const start = html.indexOf('id="dseYearPills"');
   const end = html.indexOf('id="dsePaperPills"', start);
   const years = [...html.slice(start, end).matchAll(/data-dse-year="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(years, ["ALL", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014", "2013", "2012"]);
+  assert.deepEqual(years, ["ALL", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014", "2013", "2012"]);
   const helpStart = html.indexOf('id="shortcutsDialog"');
   const helpEnd = html.indexOf("</dialog>", helpStart);
   const help = html.slice(helpStart, helpEnd);
-  assert.equal(help.includes("v13.5.82"), false);
+  assert.equal(help.includes("v13.5.83"), false);
   assert.equal(help.includes("更新說明"), false);
 });

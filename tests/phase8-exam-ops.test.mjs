@@ -32,8 +32,8 @@ function withWarns(fn) {
   }
 }
 
-test("APP_VERSION is 13.5.82", () => {
-  assert.equal(APP_VERSION, "13.5.82");
+test("APP_VERSION is 13.5.83", () => {
+  assert.equal(APP_VERSION, "13.5.83");
 });
 
 test("OP_NAMES includes triangle, bearing, and pie ops", () => {
