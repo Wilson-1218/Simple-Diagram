@@ -31,6 +31,33 @@ function pixelsFit(w, h) {
   return w <= MAX_PNG_DIM && h <= MAX_PNG_DIM && w * h <= MAX_PNG_AREA;
 }
 
+/**
+ * Bitmap size for a white PNG of an SVG viewBox.
+ * The viewBox is not rescaled. rasterScale prefers 2× the viewBox, never
+ * lets the long side fall below 1200px, and never lets it exceed MAX_PNG_DIM
+ * (4096). If that rectangle would exceed MAX_PNG_AREA, both sides shrink
+ * together.
+ * @returns {{ w: number, h: number, rasterScale: number }}
+ */
+export function pngRasterPixels(vbW, vbH) {
+  const w0 = Number(vbW);
+  const h0 = Number(vbH);
+  const bw = Number.isFinite(w0) && w0 > 0 ? w0 : 1;
+  const bh = Number.isFinite(h0) && h0 > 0 ? h0 : 1;
+  const maxDim = Math.max(bw, bh, 1);
+  const rasterScale = Math.min(4096 / maxDim, Math.max(2.0, 1200 / maxDim));
+  let w = Math.round(bw * rasterScale);
+  let h = Math.round(bh * rasterScale);
+  if (w < 1) w = 1;
+  if (h < 1) h = 1;
+  if (w > MAX_PNG_DIM || h > MAX_PNG_DIM || w * h > MAX_PNG_AREA) {
+    const k = Math.min(MAX_PNG_DIM / w, MAX_PNG_DIM / h, Math.sqrt(MAX_PNG_AREA / (w * h)));
+    w = Math.max(1, Math.floor(w * k));
+    h = Math.max(1, Math.floor(h * k));
+  }
+  return { w, h, rasterScale };
+}
+
 export function cappedPngScale(requestedScale, worldW, worldH, pad = 0) {
   const s0 = Number(requestedScale);
   const scale0 = Number.isFinite(s0) && s0 > 0 ? s0 : 1;

@@ -12,7 +12,7 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION bumped for coord-plot phase 6", () => {
-  assert.equal(APP_VERSION, "13.5.79");
+  assert.equal(APP_VERSION, "13.5.80");
   assert.ok(OP_NAMES.includes("addPlotPoint"));
 });
 
