@@ -38,17 +38,17 @@ function sliceBetween(src, start, end) {
   return src.slice(i, j);
 }
 
-test("APP_VERSION is 13.5.82", () => {
-  assert.equal(APP_VERSION, "13.5.82");
+test("APP_VERSION is 13.5.83", () => {
+  assert.equal(APP_VERSION, "13.5.83");
 });
 
-test("library keeps the 35 ids from 2019–2020 and now totals 249", () => {
-  assert.equal(DSE_TEMPLATES.length, 249);
+test("library keeps the 35 ids from 2019–2020 and now totals 260", () => {
+  assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(ADDED.length, 35);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year <= 2018).length, 149);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year === 2019 || t.year === 2020).length, 35);
   const ids = new Set(DSE_TEMPLATES.map((t) => t.id));
-  assert.equal(ids.size, 249);
+  assert.equal(ids.size, 260);
   for (const id of ADDED) assert.equal(findDseTemplate(id).id, id);
   assert.equal(findDseTemplate("2018-P2-Q41").ops.find((op) => op.id === "A").x, 185);
   assert.equal(findDseTemplate("2018-P2-Q41").ops.find((op) => op.id === "A").y, 385);
@@ -110,7 +110,7 @@ test("packet figures keep the published coordinates", () => {
 });
 
 test("every built-in DSE template applyOps, validateDiagram, and documentToSvg succeed", () => {
-  assert.equal(DSE_TEMPLATES.length, 249);
+  assert.equal(DSE_TEMPLATES.length, 260);
   for (const tpl of DSE_TEMPLATES) {
     const doc = applyOps(null, tpl.ops);
     const v = validateDiagram(doc);
@@ -143,7 +143,7 @@ test("year pills run All then 2025 down to 2012", () => {
   const html = readFileSync(resolve(root, "index.html"), "utf8");
   const pills = sliceBetween(html, 'id="dseYearPills"', 'id="dsePaperPills"');
   const years = [...pills.matchAll(/data-dse-year="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(years, ["ALL", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014", "2013", "2012"]);
+  assert.deepEqual(years, ["ALL", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014", "2013", "2012"]);
 });
 
 test("paste→PNG button, menu item, shortcut, and clipboard promise", () => {
@@ -198,12 +198,12 @@ test("paste→PNG button, menu item, shortcut, and clipboard promise", () => {
   assert.equal(help.includes("whats-new"), false);
 });
 
-test("ai.html title is v13.5.82 and §11 names 2012–2025 (249)", () => {
+test("ai.html title is v13.5.83 and §11 names 2012–2026 (260)", () => {
   const html = readFileSync(resolve(root, "ai.html"), "utf8");
-  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.82\)<\/title>/);
-  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.82\)<\/h1>/);
+  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.83\)<\/title>/);
+  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.83\)<\/h1>/);
   const section = sliceBetween(html, 'id="s11"', 'id="s12"');
-  assert.match(section, /2012–2025 DSE 題號（249 題）/);
+  assert.match(section, /2012–2026 DSE 題號（260 題）/);
   assert.equal(section.includes("2012–2018"), false);
   assert.equal(section.includes("149 題"), false);
 });

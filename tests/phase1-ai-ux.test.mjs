@@ -11,7 +11,7 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION bumped for phase1 AI/UX", () => {
-  assert.equal(APP_VERSION, "13.5.82");
+  assert.equal(APP_VERSION, "13.5.83");
 });
 
 test("addTangent leftToRight: bottom touch → aId left, bId right", () => {

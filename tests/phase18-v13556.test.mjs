@@ -11,8 +11,8 @@ import {
   documentToSvg,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.82", () => {
-  assert.equal(APP_VERSION, "13.5.82");
+test("APP_VERSION is 13.5.83", () => {
+  assert.equal(APP_VERSION, "13.5.83");
 });
 
 function pieBase() {
