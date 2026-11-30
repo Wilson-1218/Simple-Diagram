@@ -3475,7 +3475,7 @@ export const DSE_TEMPLATES = [
           },
           {
             "pos": 362,
-            "label": ""
+            "label": "m"
           },
           {
             "pos": 525,
@@ -21492,11 +21492,13 @@ export const DSE_TEMPLATES = [
         "xTicks": [
           {
             "pos": 75,
-            "label": "75"
+            "label": "75",
+            "ox": -11
           },
           {
             "pos": 165,
-            "label": "165"
+            "label": "165",
+            "ox": 13
           }
         ],
         "axisLabelX": "x",

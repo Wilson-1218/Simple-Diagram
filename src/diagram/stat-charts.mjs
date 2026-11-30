@@ -1047,6 +1047,14 @@ function dotParts(chart) {
   return parts;
 }
 
+/** A leaf that is one Latin letter, after stripping $, is a math italic. Digits stay roman. */
+function stemLeafGlyph(leaf) {
+  const raw = leaf == null ? "" : String(leaf);
+  const stripped = raw.replace(/\$/g, "");
+  if (/^[a-zA-Z]$/.test(stripped)) return { text: stripped, italic: true };
+  return { text: raw, italic: false };
+}
+
 function stemLeafParts(chart) {
   const parts = emptyParts(chart);
   const fs = chart.fontSize;
@@ -1106,7 +1114,17 @@ function stemLeafParts(chart) {
     const ry = firstRowY + i * chart.rowGap;
     text(dividerX - gap, ry, row.stem, "end", "middle");
     row.leaves.forEach((leaf, k) => {
-      text(leafLeft + chart.leafGap / 2 + k * chart.leafGap, ry, leaf, "middle", "middle");
+      const shown = stemLeafGlyph(leaf);
+      parts.texts.push({
+        x: leafLeft + chart.leafGap / 2 + k * chart.leafGap,
+        y: ry,
+        text: shown.text,
+        anchor: "middle",
+        baseline: "middle",
+        size: fs,
+        italic: shown.italic,
+        color: ink,
+      });
     });
   });
   return parts;

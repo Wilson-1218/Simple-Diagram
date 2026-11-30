@@ -79,7 +79,7 @@ export const OP_CATALOG = {
   addEqualMark: { args: "segmentId, group?, side?" },
   addBoxWhisker: {
     args: "y|x, min, q1, median, q3, max, outliers?, ticks?, boxHeight?, cap?, capHeight?, showCaps?, axisArrows?, guideStyle?, orientation?, showAxis?, axisLabel?|xLabel?|yLabel?",
-    note: "Dedicated boxplot. cap is half-length; capHeight is full length (0 draws no caps, does not fall back to 0.55×boxHeight). showCaps:false wins. axisArrows both|right|none. guideStyle dashed|dotted|solid|none, downward only. tickGridStyle none|dotted|dashed|solid (none default, no extra lines). tickGridTop or tickGridExtend; default from y-boxHeight*0.95 down to axisY, behind the box. ticks[].label with $...$, _, ^, √, or \\ uses the math renderer; a plain label stays italic. alias addBoxPlot",
+    note: "Dedicated boxplot. cap is half-length; capHeight is full length (0 draws no caps, does not fall back to 0.55×boxHeight). showCaps:false wins. axisArrows both|right|none. guideStyle dashed|dotted|solid|none, downward only. tickGridStyle none|dotted|dashed|solid (none default, no extra lines). tickGridTop or tickGridExtend; default from y-boxHeight*0.95 down to axisY, behind the box. A tick label whose only dollars wrap a plain letter or number is drawn italic without the dollars. Labels with _, ^, √, or \\sqrt keep the math renderer and their (x,y) plus font size. alias addBoxPlot",
   },
   addBarChart: {
     args: "x, y, categories, values|heights, plotW?, plotH?, yMin?, yMax?, yTicks?, yStep?, xLabel?, yLabel?, yLabelMode?, barPattern?, showGrid?, title?, boxed?",
@@ -99,7 +99,7 @@ export const OP_CATALOG = {
   },
   addStemLeaf: {
     args: "x, y, rows[{stem,leaves}], stemHeader?, leafHeader?, rowGap?, leafGap?, fontSize?",
-    note: "Stem-and-leaf table. Stored as barCharts kind stemLeaf. Alias addStemAndLeaf. Headers, underlines, vertical divider; stems right-aligned; leaves on a leafGap grid",
+    note: "Stem-and-leaf table. Stored as barCharts kind stemLeaf. Alias addStemAndLeaf. Headers, underlines, vertical divider; stems right-aligned; leaves on a leafGap grid. A leaf that is one Latin letter after stripping $ is italic; digit leaves stay roman",
   },
   addStemAndLeaf: {
     args: "same as addStemLeaf",
@@ -180,7 +180,7 @@ export const OP_CATALOG = {
   addChord: { args: "circleId, startId+endId | deg0+deg1 | angle0+angle1, style?" },
   addCoordPlot: {
     args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, window?, curves?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?",
-    note: "xTicks/yTicks replace that axis; xStep/yStep stride; xUnitPx/yUnitPx unequal scale; curve domain+style; feasibleRegion clips linear inequalities. Y tick text (default integers, explicit yTicks, and addPlotPoint yTickLabel) is right-aligned at x=ox-8 with a white halo. axisLabelY longer than one character (√y, log_9 y) is right-aligned at the y-arrow tip x−9; a one-character title stays at tip+(4,-2). axisLabelX/Y: only undefined/null default to x/y; \"\", whitespace, or false hides. axisLabelXPos below (default) or right (xmax tip + 18, on the axis)",
+    note: "xTicks/yTicks replace that axis; xStep/yStep stride; xUnitPx/yUnitPx unequal scale; curve domain+style; feasibleRegion clips linear inequalities. Optional ox (alias dx) and oy (alias dy) shift only the tick text in pixels; the mark stays on the math position. Y tick text (default integers, explicit yTicks, and addPlotPoint yTickLabel) is right-aligned at x=ox-8 with a white halo. axisLabelY longer than one character (√y, log_9 y) is right-aligned at the y-arrow tip x−9; a one-character title stays at tip+(4,-2). axisLabelX/Y: only undefined/null default to x/y; \"\", whitespace, or false hides. axisLabelXPos below (default) or right (xmax tip + 18, on the axis)",
   },
   addCurve: { args: "plotId, type, params?, label?, domain?, style?", note: "type includes vline (params.x) for a vertical boundary" },
   addCurveIntersection: {

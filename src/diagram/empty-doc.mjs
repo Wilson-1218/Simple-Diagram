@@ -1,7 +1,7 @@
 /** Empty Simple Diagram document (formatVersion 1). */
 
 export const CURRENT_FORMAT_VERSION = 1;
-export const APP_VERSION = "13.5.84";
+export const APP_VERSION = "13.5.85";
 
 export const DEFAULT_LAYERS = {
   gridShow: true,

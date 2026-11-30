@@ -20,8 +20,8 @@ import { approxTextWidth } from "../src/diagram/length-mark.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("APP_VERSION is 13.5.84", () => {
-  assert.equal(APP_VERSION, "13.5.84");
+test("APP_VERSION is 13.5.85", () => {
+  assert.equal(APP_VERSION, "13.5.85");
 });
 
 test("computeExportTextScale is 1 unless autoScaleText is explicitly true", () => {
@@ -196,7 +196,7 @@ test("2013-P2-Q30 pie titles do not overlap at canvas size", () => {
 
 test("ai.html setMeta says autoScaleText true is opt-in and the bank stays 2012–2026 (260)", () => {
   const html = readFileSync(resolve(root, "ai.html"), "utf8");
-  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.84\)<\/title>/);
+  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.85\)<\/title>/);
   assert.match(html, /autoScaleText:true/);
   assert.match(html, /預設 false，與畫布 1:1 一致/);
   assert.equal(html.includes("省略或 true 則放大"), false);
