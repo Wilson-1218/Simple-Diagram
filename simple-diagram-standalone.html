@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261130-release-v13.5.84" />
-  <title>Simple Diagram · v13.5.84</title>
+  <meta name="simple-diagram-build" content="20261130-release-v13.5.85" />
+  <title>Simple Diagram · v13.5.85</title>
   <style>
 :root {
   --bg: #e8e6e1;
@@ -2325,7 +2325,7 @@ body.dark-canvas .coord-curve-row {
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.5.84</span>
+            <span class="brand-sub">v13.5.85</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -3874,7 +3874,7 @@ square:4</textarea>
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.84",
+      title_doc: "Simple Diagram · v13.5.85",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -4238,7 +4238,7 @@ square:4</textarea>
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.84",
+      title_doc: "Simple Diagram · v13.5.85",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -9177,6 +9177,10 @@ square:4</textarea>
         if (!Number.isFinite(pos)) continue;
         const item = { pos };
         if (t.label != null && String(t.label) !== "") item.label = String(t.label);
+        if (t.ox != null && t.ox !== "" && Number.isFinite(Number(t.ox))) item.ox = Number(t.ox);
+        else if (t.dx != null && t.dx !== "" && Number.isFinite(Number(t.dx))) item.dx = Number(t.dx);
+        if (t.oy != null && t.oy !== "" && Number.isFinite(Number(t.oy))) item.oy = Number(t.oy);
+        else if (t.dy != null && t.dy !== "" && Number.isFinite(Number(t.dy))) item.dy = Number(t.dy);
         out.push(item);
       } else {
         const n = Number(t);
@@ -9399,6 +9403,8 @@ square:4</textarea>
         u: t.pos,
         parts: { kind: "text", text: coordTickText(t) },
         explicit: true,
+        ox: Number(t.ox ?? t.dx) || 0,
+        oy: Number(t.oy ?? t.dy) || 0,
       }));
     }
     if (!coordAngleAxisOn(plot)) {
@@ -9521,10 +9527,12 @@ square:4</textarea>
           !coordOriginZeroLabelSuppressed(plot, tick.u, plain) &&
           (tick.explicit || !coordNearZero(tick.u))
         ) {
+          const lx = p.x + (Number(tick.ox) || 0);
+          const ly = p.y + tickLen + 1 + (Number(tick.oy) || 0);
           if (tick.explicit && tick.parts && tick.parts.kind === "text" && mathTextHasScript(tick.parts.text)) {
-            paintMathOrPlain(c, tick.parts.text, p.x, p.y + tickLen + 1, fontPx, color, true, "center", "top", false, true);
+            paintMathOrPlain(c, tick.parts.text, lx, ly, fontPx, color, true, "center", "top", false, true);
           } else {
-            paintCoordTickLabel(c, tick.parts, p.x, p.y + tickLen + 1, fontPx, color);
+            paintCoordTickLabel(c, tick.parts, lx, ly, fontPx, color);
           }
         }
       }
@@ -9540,7 +9548,9 @@ square:4</textarea>
         c.stroke();
         const tx = coordTickText(t);
         if (!tx || coordOriginZeroLabelSuppressed(plot, t.pos, tx)) continue;
-        paintMathOrPlain(c, tx, labelAt.x, labelAt.y, fontPx, color, true, "right", "middle", false, true);
+        const shiftX = Number(t.ox ?? t.dx) || 0;
+        const shiftY = Number(t.oy ?? t.dy) || 0;
+        paintMathOrPlain(c, tx, labelAt.x + shiftX, labelAt.y + shiftY, fontPx, color, true, "right", "middle", false, true);
       }
     } else if (showDefaultTicks) {
       for (const v of coordIntegerTicks(plot.ymin, plot.ymax, plot.yStep)) {
@@ -9643,9 +9653,24 @@ square:4</textarea>
   function boxWhiskerTickPosLocal(t) {
     return typeof t === "object" && t != null ? Number(t.pos) : Number(t);
   }
+  function plainBoxWhiskerTickTextLocal(label) {
+    const s = String(label);
+    const stripped = s.replace(/^\$+|\$+$/g, "");
+    if (
+      stripped &&
+      stripped !== s &&
+      !stripped.includes("_") &&
+      !stripped.includes("^") &&
+      !stripped.includes("\\sqrt") &&
+      !stripped.includes("√")
+    ) {
+      return stripped;
+    }
+    return s;
+  }
   function boxWhiskerTickLabelLocal(t) {
     if (typeof t === "object" && t != null && t.label != null && String(t.label) !== "") {
-      return String(t.label);
+      return plainBoxWhiskerTickTextLocal(String(t.label));
     }
     return null;
   }
@@ -10393,8 +10418,9 @@ square:4</textarea>
         : t.size != null && Number(t.size) > 0
           ? Math.max(8, Number(t.size) * Math.min(view.scale, 1.6))
           : Math.max(11, 13 * Math.min(view.scale, 1.6));
-      // Screen stays roman (today's canvas). Export follows svgStatChart.
-      const fontStyle = exporting && t.italic !== false ? "italic " : "";
+      // Explicit italic:true (a one-letter stem-leaf unknown) is italic on screen
+      // and on export. italic:false stays roman. Unset stays roman on screen.
+      const fontStyle = t.italic === true || (exporting && t.italic !== false) ? "italic " : "";
       c.font = `${fontStyle}${fs}px "STIX Two Text", "Times New Roman", serif`;
       const s = map(t.x, t.y);
       c.save();
@@ -11344,10 +11370,12 @@ square:4</textarea>
           !coordOriginZeroLabelSuppressed(plot, tick.u, plain) &&
           (tick.explicit || !coordNearZero(tick.u))
         ) {
+          const lx = p.x + (Number(tick.ox) || 0);
+          const ly = p.y + tickLen + 1 + (Number(tick.oy) || 0);
           if (tick.explicit && tick.parts && mathTextHasScript(tick.parts.text || "")) {
-            body += svgMathTextTag(tick.parts.text, p.x, p.y + tickLen + 1, fontPx, haloAttrs, "middle", "hanging", true);
+            body += svgMathTextTag(tick.parts.text, lx, ly, fontPx, haloAttrs, "middle", "hanging", true);
           } else {
-            body += svgCoordTickLabel(tick.parts, p.x, p.y + tickLen + 1, fontPx, "#111");
+            body += svgCoordTickLabel(tick.parts, lx, ly, fontPx, "#111");
           }
         }
       }
@@ -11360,7 +11388,9 @@ square:4</textarea>
         body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
         const tx = coordTickText(t);
         if (!tx || coordOriginZeroLabelSuppressed(plot, t.pos, tx)) continue;
-        body += svgMathTextTag(tx, labelX, p.y, fontPx, haloAttrs, "end", "middle", true);
+        const shiftX = Number(t.ox ?? t.dx) || 0;
+        const shiftY = Number(t.oy ?? t.dy) || 0;
+        body += svgMathTextTag(tx, labelX + shiftX, p.y + shiftY, fontPx, haloAttrs, "end", "middle", true);
       }
     } else if (showDefaultTicks) {
       for (const v of coordIntegerTicks(plot.ymin, plot.ymax, plot.yStep)) {
@@ -17581,7 +17611,7 @@ ${body}</svg>`;
     // Stable 38-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.84",
+      version: "13.5.85",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],

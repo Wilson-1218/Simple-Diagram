@@ -37,8 +37,8 @@ function point(doc, id) {
   return doc.points.find((p) => p.id === id);
 }
 
-test("APP_VERSION is 13.5.84 and the bank is 260 with 51 ids from 2022–2025", () => {
-  assert.equal(APP_VERSION, "13.5.84");
+test("APP_VERSION is 13.5.85 and the bank is 260 with 51 ids from 2022–2025", () => {
+  assert.equal(APP_VERSION, "13.5.85");
   assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year >= 2022 && t.year <= 2025).length, 51);
   assert.equal(searchDseTemplates({ year: "2022", paper: "P1" }).length, 3);
@@ -157,6 +157,6 @@ test("year pills include 2022–2025 and the help dialog stays free of a changel
   const helpStart = html.indexOf('id="shortcutsDialog"');
   const helpEnd = html.indexOf("</dialog>", helpStart);
   const help = html.slice(helpStart, helpEnd);
-  assert.equal(help.includes("v13.5.84"), false);
+  assert.equal(help.includes("v13.5.85"), false);
   assert.equal(help.includes("更新說明"), false);
 });

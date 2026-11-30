@@ -35,10 +35,29 @@ export function coordWorldFromAxis(plot, u, v) {
 }
 
 /**
- * Custom ticks: number array, or objects {pos|x|y, label?}.
+ * Optional pixel nudge for a tick's text. The mark stays on the math position.
+ * ox/oy win over the aliases dx/dy. Omitted or non-finite stays 0.
+ * @param {object|null|undefined} tick
+ */
+export function coordTickPixelShift(tick) {
+  return {
+    x: Number(tick && (tick.ox ?? tick.dx)) || 0,
+    y: Number(tick && (tick.oy ?? tick.dy)) || 0,
+  };
+}
+
+function copyCoordTickOffset(item, t) {
+  if (t.ox != null && t.ox !== "" && Number.isFinite(Number(t.ox))) item.ox = Number(t.ox);
+  else if (t.dx != null && t.dx !== "" && Number.isFinite(Number(t.dx))) item.dx = Number(t.dx);
+  if (t.oy != null && t.oy !== "" && Number.isFinite(Number(t.oy))) item.oy = Number(t.oy);
+  else if (t.dy != null && t.dy !== "" && Number.isFinite(Number(t.dy))) item.dy = Number(t.dy);
+}
+
+/**
+ * Custom ticks: number array, or objects {pos|x|y, label?, ox|dx?, oy|dy?}.
  * Returns null when the field is omitted (caller keeps default integer ticks).
  * @param {unknown} raw
- * @returns {null | Array<{ pos: number, label?: string }>}
+ * @returns {null | Array<{ pos: number, label?: string, ox?: number, oy?: number, dx?: number, dy?: number }>}
  */
 export function normalizeCoordTicks(raw) {
   if (!Array.isArray(raw)) return null;
@@ -51,6 +70,7 @@ export function normalizeCoordTicks(raw) {
       if (!Number.isFinite(pos)) continue;
       const item = { pos };
       if (t.label != null && String(t.label) !== "") item.label = String(t.label);
+      copyCoordTickOffset(item, t);
       out.push(item);
     } else {
       const n = Number(t);
@@ -854,10 +874,11 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
       body += `<line x1="${p.x.toFixed(2)}" y1="${(p.y - tickLen).toFixed(2)}" x2="${p.x.toFixed(2)}" y2="${(p.y + tickLen).toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
       const label = coordTickText(t);
       if (label && !coordOriginZeroLabelSuppressed(plot, t.pos, label)) {
+        const shift = coordTickPixelShift(t);
         body += svgPaintedText({
           text: label,
-          x: p.x,
-          y: p.y + tickLen + 1,
+          x: p.x + shift.x,
+          y: p.y + tickLen + 1 + shift.y,
           fontPx,
           italicIfPlain: true,
           anchor: "middle",
@@ -883,10 +904,11 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
       body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
       const label = coordTickText(t);
       if (label && !coordOriginZeroLabelSuppressed(plot, t.pos, label)) {
+        const shift = coordTickPixelShift(t);
         body += svgPaintedText({
           text: label,
-          x: labelX,
-          y: p.y,
+          x: labelX + shift.x,
+          y: p.y + shift.y,
           fontPx,
           italicIfPlain: true,
           anchor: "end",

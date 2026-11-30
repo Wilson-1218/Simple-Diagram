@@ -51,10 +51,32 @@ export function boxWhiskerTickPos(t) {
   return typeof t === "object" && t != null ? Number(t.pos) : Number(t);
 }
 
+/**
+ * Drop wrapping dollars when the inside is a plain letter or number.
+ * Subscripts, superscripts, and radicals stay intact so the math renderer
+ * still receives the original string, coordinates, and font size.
+ * @param {string} label
+ */
+export function plainBoxWhiskerTickText(label) {
+  const s = String(label);
+  const stripped = s.replace(/^\$+|\$+$/g, "");
+  if (
+    stripped &&
+    stripped !== s &&
+    !stripped.includes("_") &&
+    !stripped.includes("^") &&
+    !stripped.includes("\\sqrt") &&
+    !stripped.includes("√")
+  ) {
+    return stripped;
+  }
+  return s;
+}
+
 /** @param {number|{pos:number,label?:string}} t */
 export function boxWhiskerTickLabel(t) {
   if (typeof t === "object" && t != null && t.label != null && String(t.label) !== "") {
-    return String(t.label);
+    return plainBoxWhiskerTickText(String(t.label));
   }
   return null;
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Simple Diagram · AI JSON Guide (v13.5.84)</title>
+<title>Simple Diagram · AI JSON Guide (v13.5.85)</title>
 <style>
 :root{--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--code:#f5f5f4;--accent:#0f766e}
 *{box-sizing:border-box}
@@ -25,7 +25,7 @@ ul{margin:0 0 .5rem;padding-left:1.1em}
 </head>
 <body>
 <main>
-<h1>Simple Diagram · AI JSON Guide (v13.5.84)</h1>
+<h1>Simple Diagram · AI JSON Guide (v13.5.85)</h1>
 <p class="lede">給 Gemini／Claude／GPT：讀本頁 → 輸出 ops JSON 陣列 [{ "op": "...", ... }] → 使用者在 App 按「貼上 JSON」。</p>
 <p class="links">
 <a href="./">← Open app</a>
@@ -148,7 +148,7 @@ ul{margin:0 0 .5rem;padding-left:1.1em}
 <p>先 addCoordPlot，再 addCurve。數學 y 向上，世界 +y 向下：<code>x=ox+u·xUnitPx</code>，<code>y=oy−v·yUnitPx</code>（無分軸時用 unitPx）。</p>
 <ul>
 <li>必填 ox, oy。unitPx 預設 40。xUnitPx、yUnitPx 可不同。xmin…ymax 預設 −2…6。xStep、yStep 預設 1。</li>
-<li>xTicks／yTicks 給了就只畫這些：數字或 {pos,label}（pos 也接受 x／y）。原點已標 O 時，位置 0 且標籤為 0 的文字略過，刻度線仍在。</li>
+<li>xTicks／yTicks 給了就只畫這些：數字或 {pos,label}（pos 也接受 x／y）。可選 ox（別名 dx）與 oy（別名 dy）只平移刻度文字，刻度線仍在數學位置。原點已標 O 時，位置 0 且標籤為 0 的文字略過，刻度線仍在。</li>
 <li>axisLabelX／Y 省略才是 "x"／"y"；"" 或 false 隱藏。單字 y 在箭尖旁；較長的 axisLabelY 放在箭尖左側。可含數學（§3）。axisLabelXPos：below（預設）｜right。</li>
 <li>showOrigin、showTicks、showTickLabels 預設 true。showTickLabels:false 隱藏預設刻度與數字，不影響明確 ticks。xAngleUnit：rad（預設）｜deg，只作用於 sin／cos／tan。angleAxisOn 預設 false。curves 可在建立時帶入。id 給 addCurve.plotId。feasibleRegion 一個物件，feasibleRegions 為陣列；省略不畫，同時給則都畫。</li>
 </ul>
