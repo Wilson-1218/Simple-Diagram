@@ -36,8 +36,8 @@ function blankText(value) {
   return value == null || String(value).trim() === "";
 }
 
-test("APP_VERSION is 13.5.80", () => {
-  assert.equal(APP_VERSION, "13.5.80");
+test("APP_VERSION is 13.5.81", () => {
+  assert.equal(APP_VERSION, "13.5.81");
   assert.equal(DSE_TEMPLATES.length, 198);
   assert.equal(MAX_PNG_DIM, 4096);
   assert.equal(MAX_PNG_AREA, 12_000_000);

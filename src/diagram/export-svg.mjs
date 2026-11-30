@@ -474,19 +474,19 @@ function equalMarkDrawStrokes(basis, group, side, halfLen, gap) {
   return strokes;
 }
 
-function svgArrowHead(tipX, tipY, dirX, dirY, size) {
+function svgArrowHead(tipX, tipY, dirX, dirY, size, halfW) {
   const len = Math.hypot(dirX, dirY) || 1;
   const ux = dirX / len;
   const uy = dirY / len;
   const px = -uy;
   const py = ux;
   const back = size;
-  const half = size * 0.45;
+  const half = halfW != null ? halfW : size * 0.45;
   const x1 = tipX - ux * back + px * half;
   const y1 = tipY - uy * back + py * half;
   const x2 = tipX - ux * back - px * half;
   const y2 = tipY - uy * back - py * half;
-  return `<path d="M${tipX.toFixed(2)},${tipY.toFixed(2)} L${x1.toFixed(2)},${y1.toFixed(2)} L${x2.toFixed(2)},${y2.toFixed(2)} Z" fill="#111" stroke="none"/>\n`;
+  return `<polygon points="${tipX.toFixed(2)},${tipY.toFixed(2)} ${x1.toFixed(2)},${y1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)}" fill="#111" stroke="none"/>\n`;
 }
 
 /**
@@ -511,7 +511,7 @@ export function angleLabelRadius(rad, fontPx) {
  * @param {(x:number,y:number)=>{x:number,y:number}} toS
  * @param {ReturnType<typeof resolveInkBudget>} ink
  */
-function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111") {
+function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111", coordScale = 1) {
   const seg = (doc.segments || []).find((s) => s.id === ll.segmentId);
   if (!seg) return "";
   const aw = pts.get(seg.a);
@@ -536,12 +536,20 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111") {
   if (style === "dim") {
     const parts = dimMarkParts(frame, fontPx, ll.text || "", designSc);
     const { tick0, tick1, lineA, lineB, arrow0, arrow1 } = parts;
+    // Fixed world size. coordScale only maps into toS user units.
+    // Do not multiply by textScale, designSc, uuPerMm, or exportScale.
+    const headLen = DIM_ARROW_HEAD_LEN * coordScale;
+    const headHalf = DIM_ARROW_HEAD_HALF * coordScale;
+    const shaft0x = frame.p0.x + frame.dx * headLen;
+    const shaft0y = frame.p0.y + frame.dy * headLen;
+    const shaft1x = frame.p1.x - frame.dx * headLen;
+    const shaft1y = frame.p1.y - frame.dy * headLen;
     out += `<line x1="${tick0.x0.toFixed(2)}" y1="${tick0.y0.toFixed(2)}" x2="${tick0.x1.toFixed(2)}" y2="${tick0.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
     out += `<line x1="${tick1.x0.toFixed(2)}" y1="${tick1.y0.toFixed(2)}" x2="${tick1.x1.toFixed(2)}" y2="${tick1.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
-    out += `<line x1="${lineA.x0.toFixed(2)}" y1="${lineA.y0.toFixed(2)}" x2="${lineA.x1.toFixed(2)}" y2="${lineA.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
-    out += `<line x1="${lineB.x0.toFixed(2)}" y1="${lineB.y0.toFixed(2)}" x2="${lineB.x1.toFixed(2)}" y2="${lineB.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
-    out += svgArrowHead(arrow0.tip.x, arrow0.tip.y, arrow0.dir.x, arrow0.dir.y, arrow0.size);
-    out += svgArrowHead(arrow1.tip.x, arrow1.tip.y, arrow1.dir.x, arrow1.dir.y, arrow1.size);
+    out += `<line x1="${shaft0x.toFixed(2)}" y1="${shaft0y.toFixed(2)}" x2="${lineA.x1.toFixed(2)}" y2="${lineA.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
+    out += `<line x1="${lineB.x0.toFixed(2)}" y1="${lineB.y0.toFixed(2)}" x2="${shaft1x.toFixed(2)}" y2="${shaft1y.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
+    out += svgArrowHead(arrow0.tip.x, arrow0.tip.y, arrow0.dir.x, arrow0.dir.y, headLen, headHalf);
+    out += svgArrowHead(arrow1.tip.x, arrow1.tip.y, arrow1.dir.x, arrow1.dir.y, headLen, headHalf);
     lx = parts.label.x;
     ly = parts.label.y;
   } else if (style === "arcs") {
@@ -586,6 +594,24 @@ export const REF_STROKE_SPAN = 320;
 export const STROKE_SCALE_FLOOR = 0.48;
 /** World-unit collinear distance and minimum overlap. Touching endpoints do not merge. */
 export const COLLINEAR_EPS = 0.5;
+/** Dimension arrow, world units. Width is 2 × half. Not scaled by text or export. */
+export const DIM_ARROW_HEAD_LEN = 7.5;
+export const DIM_ARROW_HEAD_HALF = 3.2;
+/** Large-sheet stroke boost: viewBox span above this (world units) thickens 1.5px ink. */
+export const EXPORT_SPAN_BOOST_REF = 1400;
+export const EXPORT_SPAN_BOOST_CAP = 2.4;
+
+/**
+ * 1 below the reference span. Above it, min(cap, span/ref).
+ * Pass the viewBox in world units (SVG viewBox ÷ opts.scale).
+ * @param {number} vbW
+ * @param {number} vbH
+ */
+export function exportSpanBoost(vbW, vbH) {
+  const span = Math.max(Number(vbW) || 0, Number(vbH) || 0);
+  if (!(span > EXPORT_SPAN_BOOST_REF)) return 1;
+  return Math.min(EXPORT_SPAN_BOOST_CAP, span / EXPORT_SPAN_BOOST_REF);
+}
 
 /**
  * Scale applied to export stroke widths when the tight geometry span is under 320.
@@ -614,11 +640,22 @@ function segmentLength(s) {
   return Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
 }
 
+function endpointsWithin(a, b, eps) {
+  const near = (x1, y1, x2, y2) => Math.hypot(x1 - x2, y1 - y2) < eps;
+  const forward = near(a.x1, a.y1, b.x1, b.y1) && near(a.x2, a.y2, b.x2, b.y2);
+  const reverse = near(a.x1, a.y1, b.x2, b.y2) && near(a.x2, a.y2, b.x1, b.y1);
+  return forward || reverse;
+}
+
 /**
- * Parallel (unit-direction sin) and both endpoints within eps of the line,
- * with a strict overlap longer than eps. A shared endpoint alone is not overlap.
+ * Merge only when all four endpoints match within eps (either direction),
+ * or the segments are strictly collinear and their projections overlap.
+ * Collinear means the cross product and both perpendicular distances are
+ * within eps. Equal slope alone never merges a parallel edge.
+ * A shared endpoint alone is not overlap.
  */
 function segmentsCollinearOverlap(a, b, eps) {
+  if (endpointsWithin(a, b, eps)) return true;
   const adx = a.x2 - a.x1;
   const ady = a.y2 - a.y1;
   const alen = Math.hypot(adx, ady);
@@ -626,10 +663,11 @@ function segmentsCollinearOverlap(a, b, eps) {
   const bdy = b.y2 - b.y1;
   const blen = Math.hypot(bdx, bdy);
   if (alen < 1e-9 || blen < 1e-9) return false;
+  // |a × b| / |a| is |b|·|sin θ| in the same units as the coordinates.
+  const crossPx = Math.abs(adx * bdy - ady * bdx) / alen;
+  if (crossPx > eps) return false;
   const aux = adx / alen;
   const auy = ady / alen;
-  const sin = Math.abs(aux * (bdy / blen) - auy * (bdx / blen));
-  if (sin > 0.02) return false;
   const dist = (px, py) => Math.abs((px - a.x1) * -auy + (py - a.y1) * aux);
   if (dist(b.x1, b.y1) > eps || dist(b.x2, b.y2) > eps) return false;
   const proj = (px, py) => (px - a.x1) * aux + (py - a.y1) * auy;
@@ -776,13 +814,19 @@ export function documentToSvg(doc, opts = {}) {
     y: (y - b.minY) * scale,
   });
   // opts.scale enlarges coordinates, the viewBox, and the outer width/height.
-  // Geometry stroke-width and stroke-dasharray stay at the scale=1 value:
-  // main 1.5 × spanNorm, aux 1.2 × spanNorm. spanNorm is max(0.48, span/320)
-  // below 320 and 1 otherwise, including when autoScaleText is false.
+  // Geometry stroke-width and stroke-dasharray stay free of opts.scale:
+  // main 1.5 × spanNorm × spanBoost, aux 1.2 × spanNorm.
+  // spanNorm is max(0.48, span/320) below 320 and 1 otherwise, including
+  // when autoScaleText is false. spanBoost uses the world viewBox
+  // (SVG viewBox ÷ opts.scale) and stays 1 until that span exceeds 1400.
   // Fonts, point radius, and millimetre offsets still follow the ink budget.
   let ink = autoScale ? resolveInkBudget(w, h, opts) : canvasMatchInk(scale * strokeScale);
   const spanNorm = opts.normalizeStroke !== false ? smallSpanStrokeScale(geometrySpan(doc)) : 1;
-  const mainStrokeW = +(1.5 * spanNorm).toFixed(3);
+  const spanBoost = exportSpanBoost(worldW, worldH);
+  const mainStrokeW =
+    spanBoost > 1
+      ? +((1.5 * spanNorm * spanBoost).toFixed(2))
+      : +((1.5 * spanNorm).toFixed(3));
   const auxStrokeW = +(1.2 * spanNorm).toFixed(3);
   const dashUnit = mainStrokeW / DEFAULT_MIN_STROKE_MM;
   ink = {
@@ -799,7 +843,7 @@ export function documentToSvg(doc, opts = {}) {
   const helpersShow = layers.helpersShow !== false;
   const shown = (el) => elementShown(el, layers);
   const strokeOf = (el, fallback = "#111") => elementStroke(el, { fallback });
-  const sw = ink.stroke.toFixed(3);
+  const sw = spanBoost > 1 ? ink.stroke.toFixed(2) : ink.stroke.toFixed(3);
   const markLw = ink.markStroke.toFixed(3);
 
   let body = "";
@@ -1291,8 +1335,14 @@ export function documentToSvg(doc, opts = {}) {
 
   for (const cp of doc.coordPlots || []) {
     if (!cp || typeof cp !== "object") continue;
-    const curves = (cp.curves || []).filter((c) => shown(c));
-    const plot = curves.length === (cp.curves || []).length ? cp : { ...cp, curves };
+    // Omitted curves still draw both axes, their open arrows, and axis names.
+    const rawCurves = Array.isArray(cp.curves) ? cp.curves : [];
+    const curves = rawCurves.filter((c) => shown(c));
+    const plot = !Array.isArray(cp.curves)
+      ? { ...cp, curves: [] }
+      : curves.length === rawCurves.length
+        ? cp
+        : { ...cp, curves };
     body += svgCoordPlot(plot, toS, {
       stroke: ink.stroke,
       fontPx: ink.fontForSize(defaultFont),
@@ -1473,7 +1523,7 @@ export function documentToSvg(doc, opts = {}) {
     }
     for (const ll of doc.lengthLabels || []) {
       if (!shown(ll)) continue;
-      body += svgLengthLabel(ll, doc, pts, toS, ink, strokeOf(ll));
+      body += svgLengthLabel(ll, doc, pts, toS, ink, strokeOf(ll), scale);
     }
   }
 
