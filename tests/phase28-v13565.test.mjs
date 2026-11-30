@@ -13,8 +13,8 @@ import {
   sampleMinorArc,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.81", () => {
-  assert.equal(APP_VERSION, "13.5.81");
+test("APP_VERSION is 13.5.82", () => {
+  assert.equal(APP_VERSION, "13.5.82");
 });
 
 function pt(doc, id) {

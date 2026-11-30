@@ -31,12 +31,12 @@ function point(doc, id) {
   return doc.points.find((p) => p.id === id);
 }
 
-test("APP_VERSION is 13.5.81", () => {
-  assert.equal(APP_VERSION, "13.5.81");
+test("APP_VERSION is 13.5.82", () => {
+  assert.equal(APP_VERSION, "13.5.82");
 });
 
 test("one insertTemplate with no clash keeps v13.5.76 ids and coordinates", () => {
-  assert.equal(DSE_TEMPLATES.length, 198);
+  assert.equal(DSE_TEMPLATES.length, 249);
   for (const id of ["2018-P2-Q41", "2019-P1-Q8", "2019-P2-Q38", "2020-P1-Q19", "2020-P2-Q39"]) {
     const via = applyOps(null, [{ op: "insertTemplate", id }]);
     const direct = applyOps(null, findDseTemplate(id).ops);
