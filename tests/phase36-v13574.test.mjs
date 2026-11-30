@@ -31,8 +31,8 @@ function lineEls(svg) {
   return [...svg.matchAll(/<line\b([^/]*)\/>/g)].map((m) => m[0]);
 }
 
-test("APP_VERSION is 13.5.83", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+test("APP_VERSION is 13.5.84", () => {
+  assert.equal(APP_VERSION, "13.5.84");
 });
 
 test("2018-P2-Q23 stroke widths are the measured small-span values", () => {
@@ -253,7 +253,7 @@ test("copy and download PNG keep the SVG raster path and set pixel size", () => 
   const app = readFileSync(resolve(root, "app.js"), "utf8");
   const raster = app.slice(app.indexOf("function svgDocumentToPngBlob"), app.indexOf("function downloadPngBlob"));
   assert.match(raster, /documentToSvg\(doc/);
-  assert.match(raster, /autoScaleText: doc\.autoScaleText !== false/);
+  assert.match(raster, /autoScaleText: doc\.autoScaleText === true/);
   assert.match(raster, /pixelWidth: w/);
   assert.match(raster, /pixelHeight: h/);
   assert.match(raster, /fillStyle = "#ffffff"/);

@@ -92,10 +92,10 @@ test("documentToSvg stroke/fonts independent of export scale for fixed frame", (
   assert.ok(lines1.includes("1.200"));
   const fs1 = fontSizes(svg1)[0];
   const fs4 = fontSizes(svg4)[0];
-  const pt1 = (fs1 / uu1) / (25.4 / 72);
-  const pt4 = (fs4 / uu4) / (25.4 / 72);
-  assert.ok(pt1 >= 7.5 && pt1 <= 8.5, `label pt@1=${pt1}`);
-  assert.ok(pt4 >= 7.5 && pt4 <= 8.5, `label pt@4=${pt4}`);
+  // Canvas 1:1: a size-16 label is 16px at scale 1 and 64px at scale 4.
+  assert.ok(Math.abs(fs1 - 16) < 0.05, `font@1=${fs1}`);
+  assert.ok(Math.abs(fs4 - 64) < 0.05, `font@4=${fs4}`);
+  assert.ok(uu1 > 0 && uu4 > uu1);
   assert.ok(svg1.includes("<polyline"), "parallelMarks present @scale1");
   assert.ok(svg4.includes("<polyline"), "parallelMarks present @scale4");
 });
@@ -152,6 +152,6 @@ test("tiny angle arc keeps digits outside the arc", () => {
 });
 
 test("APP_VERSION bumped for small-frame ink", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+  assert.equal(APP_VERSION, "13.5.84");
   assert.equal(DEFAULT_FRAME_HEIGHT_MM, 40);
 });

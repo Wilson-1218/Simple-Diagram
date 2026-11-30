@@ -12,8 +12,8 @@ import { APP_VERSION, applyOps, approxTextWidth, documentToSvg } from "../src/di
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("APP_VERSION is 13.5.83", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+test("APP_VERSION is 13.5.84", () => {
+  assert.equal(APP_VERSION, "13.5.84");
 });
 
 function triangle(extra = {}) {

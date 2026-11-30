@@ -3,16 +3,6 @@
  * Horizontal (default) or vertical; axis tick positions are caller-supplied only.
  */
 
-import { approxTextWidth } from "./length-mark.mjs";
-
-/** documentToSvg defaults: 54×40mm frame, 8pt labels, pad 24 at scale 2. */
-const EXPORT_FRAME_W_MM = 54;
-const EXPORT_FRAME_H_MM = 40;
-const EXPORT_LABEL_PT = 8;
-const PT_TO_MM = 25.4 / 72;
-const EXPORT_PAD_BOTH = 24;
-const EXPORT_MIN_WORLD = 20;
-
 function num(v, fallback) {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
@@ -602,48 +592,6 @@ export function boxWhiskerParts(bw) {
   };
 }
 
-/** World-space font of an export tick (fontForSize 14) at the default frame. */
-function boxExportFontWorld(worldW, worldH) {
-  const uuPerWorld = Math.max(
-    Math.max(1e-6, worldW) / EXPORT_FRAME_W_MM,
-    Math.max(1e-6, worldH) / EXPORT_FRAME_H_MM
-  );
-  return (14 / 16) * EXPORT_LABEL_PT * PT_TO_MM * uuPerWorld;
-}
-
-/** Corners of the painted axis label, including halo slack so SVG does not clip it. */
-function axisLabelCorners(label, font) {
-  const tw = approxTextWidth(label.text, font) * 1.5;
-  const th = Math.max(font * 1.45, 8);
-  const anchor = label.anchor;
-  const baseline = label.baseline;
-  let x0;
-  let x1;
-  if (anchor === "start") {
-    x0 = label.x;
-    x1 = label.x + tw;
-  } else if (anchor === "end") {
-    x0 = label.x - tw;
-    x1 = label.x;
-  } else {
-    x0 = label.x - tw / 2;
-    x1 = label.x + tw / 2;
-  }
-  let y0;
-  let y1;
-  if (baseline === "hanging") {
-    y0 = label.y;
-    y1 = label.y + th;
-  } else if (baseline === "middle") {
-    y0 = label.y - th / 2;
-    y1 = label.y + th / 2;
-  } else {
-    y0 = label.y - th;
-    y1 = label.y + th * 0.35;
-  }
-  return { x0, y0, x1, y1 };
-}
-
 /** Expand world bounds to cover a box-whisker, including the full axisLabel. */
 export function addBoxWhiskerBounds(bw, add) {
   const p = boxWhiskerParts(bw);
@@ -667,20 +615,21 @@ export function addBoxWhiskerBounds(bw, add) {
   for (const t of p.tickLabels || []) push(t.x, t.y);
   for (const o of p.outliers) push(o.x, o.y);
   if (p.axisLabel && xs.length) {
-    // Font comes from the geometry box only. Feeding the label's own width
-    // back in diverges for long titles ("Number of online hours") and blows
-    // the auto viewBox out to ~1e10, so an uncropped PNG is a white sheet.
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
-    const worldW = Math.max(EXPORT_MIN_WORLD, maxX - minX) + EXPORT_PAD_BOTH;
-    const worldH = Math.max(EXPORT_MIN_WORLD, maxY - minY) + EXPORT_PAD_BOTH;
-    const span = Math.max(worldW, worldH);
-    const factor = span > 420 ? Math.max(1, span / 340) : 1;
-    const corners = axisLabelCorners(p.axisLabel, boxExportFontWorld(worldW, worldH) * factor);
-    push(corners.x0, corners.y0);
-    push(corners.x1, corners.y1);
+    const text = String(p.axisLabel.text || "");
+    const horizontal = p.axis && Math.abs(p.axis.y1 - p.axis.y2) < 1e-6;
+    if (horizontal) {
+      // Linear estimate. Do not feed the label width back into the font
+      // or a long title diverges and the viewBox becomes a blank sheet.
+      const axisMax = Math.max(p.axis.x1, p.axis.x2);
+      const axisY = p.axis.y1;
+      push(axisMax + 14 + text.length * 8.5, axisY);
+      push(Math.min(p.axis.x1, p.axis.x2), axisY + 32);
+    } else {
+      const fs = 14;
+      const tw = Math.max(fs, text.length * 8.5);
+      push(p.axisLabel.x - tw / 2, p.axisLabel.y - fs);
+      push(p.axisLabel.x + tw / 2, p.axisLabel.y + fs * 0.45);
+    }
   }
   for (let i = 0; i < xs.length; i++) add(xs[i], ys[i]);
 }

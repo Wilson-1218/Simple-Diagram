@@ -15,8 +15,8 @@ import {
   documentToSvg,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.83", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+test("APP_VERSION is 13.5.84", () => {
+  assert.equal(APP_VERSION, "13.5.84");
 });
 
 /** 2017 P2 batch 2, the figure that used to export as a blank sheet. */
@@ -203,10 +203,10 @@ test("uncropped 8-in-1 export viewBox stays finite and tight", () => {
   const svg = documentToSvg(doc);
   const vb = svg.match(/viewBox="([^"]+)"/);
   assert.ok(vb);
-  assert.equal(vb[1], "0 0 2970.26 1891.00");
+  assert.equal(vb[1], "0 0 2773.00 1891.00");
   const width = Number(svg.match(/\bwidth="([^"]+)"/)[1]);
   const height = Number(svg.match(/\bheight="([^"]+)"/)[1]);
-  assert.equal(width, 2971);
+  assert.equal(width, 2773);
   assert.equal(height, 1891);
   assert.ok(width < 4096 && height < 4096);
   assert.ok(width * height < 12_000_000);
@@ -228,7 +228,7 @@ test("uncropped 8-in-1 export viewBox stays finite and tight", () => {
   for (const m of svg.matchAll(/\b(?:x1|y1|x2|y2|cx|cy|x|y)="(-?[0-9.]+)"/g)) {
     const v = Number(m[1]);
     const horiz = /x/.test(m[0]);
-    if (horiz ? v < -1 || v > 2971 : v < -1 || v > 1892) outside += 1;
+    if (horiz ? v < -1 || v > width + 1 : v < -1 || v > height + 1) outside += 1;
   }
   assert.equal(outside, 0);
 });
@@ -273,7 +273,7 @@ test("addTangent endpoints keep coordinates and omit the black dot", () => {
   assert.ok(dCircle);
   assert.equal(attrNum(dCircle[1], "cx"), 184);
   assert.equal(attrNum(dCircle[1], "cy"), 64);
-  assert.equal(attrNum(dCircle[1], "r"), 2.86);
+  assert.equal(attrNum(dCircle[1], "r"), 6.4);
   assert.match(dCircle[1], /fill="#111"/);
 
   const crossed = applyOps(null, [

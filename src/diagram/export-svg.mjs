@@ -190,6 +190,7 @@ function boundsOf(doc, pad = 24) {
       /* skip corrupt */
     }
   }
+  addLengthLabelBounds(doc, add);
   if (doc.exportCrop) {
     minX = doc.exportCrop.minX;
     minY = doc.exportCrop.minY;
@@ -317,18 +318,81 @@ function canvasMatchInk(exportScale) {
 }
 
 /**
- * autoScaleText false on the option, on doc.meta, or on the document
- * freezes text and stroke at scale 1. An explicit option true still
- * yields to meta false. Otherwise the option wins over doc.autoScaleText.
+ * Explicit true enables span scaling. Omitted and false stay off, so export
+ * matches the canvas. Option false and doc.meta false still win. Option true
+ * still wins over a document false. setMeta stores the flag on the document,
+ * not on doc.meta.
  * @param {object} doc
  * @param {object} [opts]
  */
 function autoScaleTextEnabled(doc, opts) {
   if (opts && opts.autoScaleText === false) return false;
   if (doc && doc.meta && doc.meta.autoScaleText === false) return false;
-  if (opts && opts.autoScaleText != null) return true;
-  if (doc && doc.meta && doc.meta.autoScaleText != null) return doc.meta.autoScaleText !== false;
-  return !doc || doc.autoScaleText !== false;
+  if (opts && opts.autoScaleText === true) return true;
+  if (doc && doc.meta && doc.meta.autoScaleText === true) return true;
+  if (doc && doc.autoScaleText === true) return true;
+  return false;
+}
+
+/**
+ * Text multiplier for export. Default (omitted or false) is 1.
+ * Explicit autoScaleText true uses min(2.2, span/420) above a span of 420.
+ * @param {object} doc
+ * @param {number} span
+ * @param {object} [opts]
+ */
+export function computeExportTextScale(doc, span, opts) {
+  if (!autoScaleTextEnabled(doc, opts)) return 1;
+  if (!Number.isFinite(span) || span <= 420) return 1;
+  return Math.min(2.2, Math.max(1, span / 420));
+}
+
+/**
+ * World-space extent of length labels, including dim extension ticks and
+ * the label width, so the auto viewBox does not clip "96 cm".
+ * @param {object} doc
+ * @param {(x:number,y:number)=>void} add
+ */
+function addLengthLabelBounds(doc, add) {
+  const pts = pointMap(doc);
+  const uu = CANVAS_LINE_PX / DEFAULT_MIN_STROKE_MM;
+  for (const ll of doc.lengthLabels || []) {
+    if (!ll) continue;
+    const seg = (doc.segments || []).find((s) => s.id === ll.segmentId);
+    if (!seg) continue;
+    const a = pts.get(seg.a);
+    const b = pts.get(seg.b);
+    if (!a || !b) continue;
+    add(a.x, a.y);
+    add(b.x, b.y);
+    const style = normalizeLengthStyle(ll.style);
+    const side = ll.side === -1 ? -1 : 1;
+    const offMm = style === "text" ? 2.2 : style === "ends" ? 1.6 : 2.8;
+    const frame = lengthOffsetFrame(a, b, side, offMm * uu);
+    add(frame.p0.x, frame.p0.y);
+    add(frame.p1.x, frame.p1.y);
+    if (style === "dim") {
+      const tick = Math.max(6, 8 * (uu / 0.75));
+      const px = -frame.dy;
+      const py = frame.dx;
+      add(frame.p0.x - px * tick, frame.p0.y - py * tick);
+      add(frame.p0.x + px * tick, frame.p0.y + py * tick);
+      add(frame.p1.x - px * tick, frame.p1.y - py * tick);
+      add(frame.p1.x + px * tick, frame.p1.y + py * tick);
+    }
+    const fontSize = Number(ll.size) > 0 ? Number(ll.size) : 16;
+    const half = (String(ll.text || "").length * fontSize * 0.55) / 2 + 18;
+    const horizontal = normalizeLengthOrient(ll.orient) === "horizontal";
+    let tx = horizontal ? 1 : frame.dx;
+    let ty = horizontal ? 0 : frame.dy;
+    const tlen = Math.hypot(tx, ty) || 1;
+    tx /= tlen;
+    ty /= tlen;
+    add(frame.mx - tx * half, frame.my - ty * half);
+    add(frame.mx + tx * half, frame.my + ty * half);
+    add(frame.mx - ty * fontSize * 0.7, frame.my + tx * fontSize * 0.7);
+    add(frame.mx + ty * fontSize * 0.45, frame.my - tx * fontSize * 0.45);
+  }
 }
 
 function paperTextHalo(fontPx, ink) {
@@ -801,12 +865,10 @@ export function documentToSvg(doc, opts = {}) {
   const b = boundsOf(doc, pad / scale);
   const worldW = b.maxX - b.minX;
   const worldH = b.maxY - b.minY;
-  const autoScale = autoScaleTextEnabled(doc, opts);
-  // False: text and strokes share scale 1. Do not compute max(1, span/340).
-  let textScale = 1;
-  const strokeScale = 1;
-  if (autoScale) textScale = readableInkScale(worldW, worldH);
-  const defaultFont = 14 * textScale;
+  // Omitted autoScaleText is canvas 1:1. Explicit true multiplies every
+  // font by computeExportTextScale (span/420, cap 2.2). Strokes stay on spanNorm.
+  const textScale = computeExportTextScale(doc, Math.max(worldW, worldH), opts);
+  const defaultFont = 14;
   const w = Math.max(40, worldW * scale);
   const h = Math.max(40, worldH * scale);
   const toS = (x, y) => ({
@@ -820,7 +882,16 @@ export function documentToSvg(doc, opts = {}) {
   // when autoScaleText is false. spanBoost uses the world viewBox
   // (SVG viewBox ÷ opts.scale) and stays 1 until that span exceeds 1400.
   // Fonts, point radius, and millimetre offsets still follow the ink budget.
-  let ink = autoScale ? resolveInkBudget(w, h, opts) : canvasMatchInk(scale * strokeScale);
+  let ink = canvasMatchInk(scale);
+  if (textScale !== 1) {
+    const inner = ink.fontForSize.bind(ink);
+    ink = {
+      ...ink,
+      fontForSize(size) {
+        return inner(size) * textScale;
+      },
+    };
+  }
   const spanNorm = opts.normalizeStroke !== false ? smallSpanStrokeScale(geometrySpan(doc)) : 1;
   const spanBoost = exportSpanBoost(worldW, worldH);
   const mainStrokeW =
@@ -1398,12 +1469,10 @@ export function documentToSvg(doc, opts = {}) {
         dy1 /= n1;
         dx2 /= n2;
         dy2 /= n2;
-        // size 10 → ~2.6mm on paper; scales with attribute.
+        // Canvas pixels. Omitted size is 10, times textScale only when autoScaleText is true.
         const sizeAttr =
           ra.size != null && Number.isFinite(Number(ra.size)) ? Number(ra.size) : 10 * textScale;
-        const sizeUu = autoScale
-          ? ink.mm(Math.max(2.2, (sizeAttr / 10) * 2.6))
-          : sizeAttr * scale * strokeScale;
+        const sizeUu = sizeAttr * scale;
         p1 = { x: sv.x + dx1 * sizeUu, y: sv.y + dy1 * sizeUu };
         p2 = {
           x: sv.x + dx1 * sizeUu + dx2 * sizeUu,

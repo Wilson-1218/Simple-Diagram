@@ -12,7 +12,7 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION bumped for solids phase 7", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+  assert.equal(APP_VERSION, "13.5.84");
   assert.ok(OP_NAMES.includes("add3DPolyhedron"));
 });
 
@@ -240,7 +240,8 @@ test("addRightAngle mode 3d and skew draw the world parallelogram", () => {
   assert.ok(Math.abs(d3.d12 - d3.d23) < 0.25);
   assert.ok(Math.abs(d3.d12 - 12 * 2) < 0.2, `3d side ${d3.d12}`);
   assert.ok(Math.abs(dA.d12 - d3.d12) < 0.05);
-  assert.ok(Math.abs(d2.d12 - d3.d12) > 8, `2d side ${d2.d12} vs 3d ${d3.d12}`);
+  assert.ok(Math.abs(d2.d12 - 12 * 2) < 0.2, `2d side ${d2.d12}`);
+  assert.ok(Math.abs(d2.d12 - d3.d12) < 0.2, `2d side ${d2.d12} vs 3d ${d3.d12}`);
 });
 
 test("add3DPolyhedron front edge is solid and back-only edge is dashed", () => {

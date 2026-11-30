@@ -302,4 +302,11 @@ export function addBarChartBounds(bc, add) {
     add(p.yLabel.x + 8, p.yLabel.y);
   }
   for (const t of p.tickLabels) add(t.x - 4, t.y);
+  // Y-axis ticks and the rotated title, category row, and optional title.
+  add(bc.x - 58, bc.y);
+  add(bc.x + bc.plotW, bc.y + 52);
+  if (bc.title) {
+    add(bc.x, bc.y - bc.plotH - 42);
+    add(bc.x + bc.plotW, bc.y - bc.plotH - 42);
+  }
 }

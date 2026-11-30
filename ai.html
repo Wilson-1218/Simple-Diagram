@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Simple Diagram · AI JSON Guide (v13.5.83)</title>
+<title>Simple Diagram · AI JSON Guide (v13.5.84)</title>
 <style>
 :root{--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--code:#f5f5f4;--accent:#0f766e}
 *{box-sizing:border-box}
@@ -25,7 +25,7 @@ ul{margin:0 0 .5rem;padding-left:1.1em}
 </head>
 <body>
 <main>
-<h1>Simple Diagram · AI JSON Guide (v13.5.83)</h1>
+<h1>Simple Diagram · AI JSON Guide (v13.5.84)</h1>
 <p class="lede">給 Gemini／Claude／GPT：讀本頁 → 輸出 ops JSON 陣列 [{ "op": "...", ... }] → 使用者在 App 按「貼上 JSON」。</p>
 <p class="links">
 <a href="./">← Open app</a>
@@ -44,7 +44,7 @@ ul{margin:0 0 .5rem;padding-left:1.1em}
 <li>世界座標，<strong>+y 向下</strong>。建議 x ≈ 100–600、y ≈ 100–500。預設視窗 <code>{x:400,y:300,scale:2}</code>。</li>
 <li><code>style</code>：<code>solid</code> 實線｜<code>dashed</code> 短虛線／隱藏棱｜<code>dotted</code> 細點線／構造線｜<code>dashdot</code> 點劃線／平面邊界。</li>
 <li><code>setView</code>：<code>x</code>, <code>y</code> 為視窗中心，<code>scale</code> &gt; 0。</li>
-<li><code>setMeta</code>：<code>autoScaleText:false</code> 停用大跨度自動放大字級（省略或 true 則放大）。<code>hideExportPoints</code> 預設 true：匯出隱藏一般小黑點，只留 <code>showDot:true</code> 或 <code>marker</code> 為 <code>x</code>｜<code>foot</code>。另可設 <code>name</code> <code>gridSnap</code> <code>gridMode</code>（square｜triangle）<code>labelFontSize</code> <code>rightAngleSize</code> <code>layers</code> <code>nextLetter</code>。</li>
+<li><code>setMeta</code>：<code>autoScaleText:true</code> 啟用大跨度自動放大字級（預設 false，與畫布 1:1 一致）。<code>hideExportPoints</code> 預設 true：匯出隱藏一般小黑點，只留 <code>showDot:true</code> 或 <code>marker</code> 為 <code>x</code>｜<code>foot</code>。另可設 <code>name</code> <code>gridSnap</code> <code>gridMode</code>（square｜triangle）<code>labelFontSize</code> <code>rightAngleSize</code> <code>layers</code> <code>nextLetter</code>。</li>
 <li><code>role:"question"|"solution"</code> 或 <code>solution:true</code>：詳解紅 <code>#dc2626</code>，由 <code>solutionShow</code> 控制。幾何、記號、填色、曲線與複合 op 可加 <code>role</code>、<code>color</code>（明確色優先）與正整數 <code>solutionStep</code>；複合 op 會傳給展開出的點、線與記號。</li>
 <li><code>setLayers</code>：<code>gridShow</code> <code>coordsShow</code> <code>coordsLock</code> <code>helpersShow</code> <code>helpersLock</code>（記號層，預設 false）<code>solutionShow</code>（預設 true；false 只是不畫 role 為 solution 的元素）<code>solutionMaxStep</code>（只顯示無步數或步數 ≤ 該值者；省略則全畫）。可平鋪，或放在 <code>layers</code>。</li>
 </ul>

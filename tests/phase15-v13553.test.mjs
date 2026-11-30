@@ -12,8 +12,8 @@ import {
   svgStatChart,
 } from "../src/diagram/index.mjs";
 
-test("APP_VERSION is 13.5.83", () => {
-  assert.equal(APP_VERSION, "13.5.83");
+test("APP_VERSION is 13.5.84", () => {
+  assert.equal(APP_VERSION, "13.5.84");
 });
 
 function chartSvg(op, scale = 2) {
@@ -369,7 +369,19 @@ test("readable defaults grow only when the world span exceeds 420", () => {
   assert.equal(bigPin.rightAngles[0].size, 10);
   const bigOmit = leg(big);
   const bigFixed = leg(bigPin);
-  assert.ok(bigOmit.len > bigFixed.len * 1.2);
+  assert.ok(Math.abs(bigOmit.len - bigFixed.len) < 0.05);
+  const bigOn = applyOps(null, [
+    { op: "setMeta", autoScaleText: true },
+    { op: "addPoint", id: "A", x: 0, y: 0 },
+    { op: "addPoint", id: "B", x: 500, y: 0 },
+    { op: "addPoint", id: "C", x: 0, y: 40 },
+    { op: "addSegment", a: "A", b: "B" },
+    { op: "addSegment", a: "A", b: "C" },
+    { op: "addRightAngle", vertex: "A", arm1: "B", arm2: "C" },
+  ]);
+  const bigForced = leg(bigOn);
+  assert.ok(bigForced.len > bigFixed.len);
+  assert.ok(bigForced.len <= bigFixed.len * 2.2 + 0.05);
 
   const ticks = applyOps(null, [
     { op: "addPoint", id: "Far", x: 0, y: 0 },
@@ -393,15 +405,11 @@ test("readable defaults grow only when the world span exceeds 420", () => {
   ]);
   const svg = documentToSvg(ticks, { scale: 2 });
   const vb = svg.match(/viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
-  const viewW = Number(vb[1]);
-  const viewH = Number(vb[2]);
-  const worldW = viewW / 2;
-  const worldH = viewH / 2;
-  const ink = resolveInkBudget(viewW, viewH);
-  const expectedTick = ink.fontForSize(14 * readableInkScale(worldW, worldH));
-  const tickFs = Number(svg.match(/font-size="([0-9.]+)"[^>]*>T10</)[1]);
-  assert.ok(Math.abs(tickFs - expectedTick) < 0.15, `${tickFs} vs ${expectedTick}`);
+  const worldW = Number(vb[1]) / 2;
+  const worldH = Number(vb[2]) / 2;
   assert.ok(readableInkScale(worldW, worldH) > 1);
+  const tickFs = Number(svg.match(/font-size="([0-9.]+)"[^>]*>T10</)[1]);
+  assert.ok(Math.abs(tickFs - 28) < 0.15, tickFs);
   const pinnedFs = Number(svg.match(/font-size="([0-9.]+)"[^>]*>pinned/)[1]);
-  assert.ok(Math.abs(pinnedFs - ink.fontForSize(18)) < 0.15);
+  assert.ok(Math.abs(pinnedFs - 36) < 0.15, pinnedFs);
 });

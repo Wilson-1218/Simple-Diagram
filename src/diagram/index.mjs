@@ -77,6 +77,7 @@ export {
 } from "./macros.mjs";
 export {
   documentToSvg,
+  computeExportTextScale,
   readableInkScale,
   resolveInkBudget,
   inkUserUnitsPerMm,
