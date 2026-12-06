@@ -117,10 +117,22 @@ test("packet coordinates and sections for the 2026 templates", () => {
   assert.equal(q20.section, "A");
   assert.equal(op("2026-P2-Q20", "D").x, 150);
   assert.equal(op("2026-P2-Q20", "D").y, 335);
+  assert.equal(op("2026-P2-Q20", "C").y, 275);
+  assert.equal(op("2026-P2-Q20", "B").y, 275);
   assert.equal(op("2026-P2-Q20", "F").x, 470);
-  assert.equal(op("2026-P2-Q20", "F").y, 83);
+  assert.equal(op("2026-P2-Q20", "F").y, 95);
   assert.equal(op("2026-P2-Q20", "E").m, 1);
   assert.equal(op("2026-P2-Q20", "E").n, 3);
+  const via20 = applyOps(null, [{ op: "insertTemplate", id: "2026-P2-Q20" }]);
+  const d20 = point(via20, "D");
+  const c20 = point(via20, "C");
+  const b20 = point(via20, "B");
+  const e20 = point(via20, "E");
+  const f20 = point(via20, "F");
+  assert.equal(b20.y - f20.y, 3 * (d20.y - c20.y));
+  // D, E, F must be strictly collinear (cross product = 0)
+  const cross20 = (e20.x - d20.x) * (f20.y - d20.y) - (e20.y - d20.y) * (f20.x - d20.x);
+  assert.equal(cross20, 0);
 
   assert.equal(findDseTemplate("2026-P2-Q22").section, "A");
   assert.equal(op("2026-P2-Q22", "TL").x, 170);
