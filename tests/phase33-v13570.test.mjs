@@ -238,3 +238,53 @@ test("insertTemplate still builds rightTri", () => {
   assert.ok(doc.points.length >= 3);
   assert.equal(findDseTemplate("rightTri"), null);
 });
+
+test("2012-P2-Q41 places B at the exact intersection of semicircle PBQ and circle ABC", () => {
+  const doc = applyOps(null, [{ op: "insertTemplate", id: "2012-P2-Q41" }]);
+  const v = validateDiagram(doc);
+  assert.equal(v.ok, true, (v.errors || []).join("; "));
+  // Helper circle cSemi must be removed after constructing B
+  assert.deepEqual(
+    doc.circles.map((c) => c.id),
+    ["cTop"]
+  );
+  const pt = (id) => doc.points.find((p) => p.id === id);
+  const dist = (u, w) => Math.hypot(u.x - w.x, u.y - w.y);
+  const [P, Q, O, K, B, C, A] = ["P", "Q", "O", "K", "B", "C", "A"].map(pt);
+
+  // Semicircle PBQ: OP = OB = OQ = 135
+  assert.ok(Math.abs(dist(O, P) - 135) < 1e-9);
+  assert.ok(Math.abs(dist(O, Q) - 135) < 1e-9);
+  assert.ok(Math.abs(dist(O, B) - dist(O, P)) < 1e-9);
+
+  // Circle ABC tangent to PQ at O: KO = KB = KC = KA = 166
+  assert.equal(K.x, O.x);
+  assert.ok(Math.abs(dist(K, O) - 166) < 1e-9);
+  assert.ok(Math.abs(dist(K, B) - 166) < 1e-9);
+  assert.ok(Math.abs(dist(K, C) - 166) < 1e-9);
+  assert.ok(Math.abs(dist(K, A) - 166) < 1e-9);
+
+  // Angles match stem: ∠BPQ ≈ 12°, ∠BOQ ≈ 24°, ∠BAC ≈ 36°
+  const angleBOQ = (Math.atan2(O.y - B.y, B.x - O.x) * 180) / Math.PI;
+  const angleBPQ = (Math.atan2(P.y - B.y, B.x - P.x) * 180) / Math.PI;
+  const angleBAC =
+    (Math.acos(
+      ((C.x - A.x) * (B.x - A.x) + (C.y - A.y) * (B.y - A.y)) / (dist(A, C) * dist(A, B))
+    ) *
+      180) /
+    Math.PI;
+  assert.ok(Math.abs(angleBPQ - 12) < 0.05, `angleBPQ=${angleBPQ}`);
+  assert.ok(Math.abs(angleBOQ - 24) < 0.05, `angleBOQ=${angleBOQ}`);
+  assert.ok(Math.abs(angleBAC - 36) < 0.05, `angleBAC=${angleBAC}`);
+
+  // C lies strictly on segment PB
+  const cross = (C.x - P.x) * (B.y - P.y) - (C.y - P.y) * (B.x - P.x);
+  assert.ok(Math.abs(cross) < 1e-6, `cross=${cross}`);
+  assert.ok(C.x > P.x && C.x < B.x);
+
+  // Scoped second insertion also succeeds and removes its own cSemi
+  const twice = applyOps(doc, [{ op: "insertTemplate", id: "2012-P2-Q41", dx: 400 }]);
+  assert.equal(validateDiagram(twice).ok, true);
+  assert.equal(twice.circles.length, 2);
+});
+

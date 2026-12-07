@@ -30916,8 +30916,8 @@ export const DSE_TEMPLATES = [
       {
         "op": "addPoint",
         "id": "P",
-        "x": 170,
-        "y": 360,
+        "x": 215,
+        "y": 370,
         "label": "P",
         "labelOx": -10,
         "labelOy": 16
@@ -30925,8 +30925,8 @@ export const DSE_TEMPLATES = [
       {
         "op": "addPoint",
         "id": "Q",
-        "x": 530,
-        "y": 360,
+        "x": 485,
+        "y": 370,
         "label": "Q",
         "labelOx": 10,
         "labelOy": 16
@@ -30962,7 +30962,7 @@ export const DSE_TEMPLATES = [
         "op": "addPoint",
         "id": "K",
         "x": 350,
-        "y": 240,
+        "y": 204,
         "hidden": true
       },
       {
@@ -30972,25 +30972,25 @@ export const DSE_TEMPLATES = [
         "throughId": "O"
       },
       {
-        "op": "addPoint",
-        "id": "B_dir",
-        "x": 550,
-        "y": 284,
-        "hidden": true
+        "op": "addCircle",
+        "id": "cSemi",
+        "centerId": "O",
+        "throughId": "Q"
       },
       {
         "op": "addIntersection",
         "id": "B",
         "of1": "cTop",
-        "of2": {
-          "type": "line",
-          "a": "O",
-          "b": "B_dir"
-        },
+        "of2": "cSemi",
         "pick": "right",
         "label": "B",
-        "labelOx": 14,
-        "labelOy": -4
+        "labelOx": 16,
+        "labelOy": 4
+      },
+      {
+        "op": "remove",
+        "type": "circle",
+        "id": "cSemi"
       },
       {
         "op": "addSegment",
@@ -31005,14 +31005,14 @@ export const DSE_TEMPLATES = [
         "of2": "cTop",
         "avoidPointId": "B",
         "label": "C",
-        "labelOx": -8,
-        "labelOy": 16
+        "labelOx": -16,
+        "labelOy": -18
       },
       {
         "op": "addPoint",
         "id": "A_dir",
         "x": 230,
-        "y": 140,
+        "y": 104,
         "hidden": true
       },
       {
@@ -31027,7 +31027,7 @@ export const DSE_TEMPLATES = [
         "pick": "left",
         "label": "A",
         "labelOx": -14,
-        "labelOy": -8
+        "labelOy": -10
       },
       {
         "op": "addSegment",
