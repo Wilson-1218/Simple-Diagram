@@ -215,9 +215,15 @@ export function coordDisplayedTickPositions(plot, axis) {
     return out;
   }
   if (plot.showTicks === false || plot.showTickLabels === false) return [];
-  const min = Number(axis === "x" ? plot.xmin : plot.ymin);
-  const max = Number(axis === "x" ? plot.xmax : plot.ymax);
+  const f = coordPlotFrame(plot);
+  const min = axis === "x" ? f.xmin : f.ymin;
+  const max = axis === "x" ? f.xmax : f.ymax;
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
+  if (axis === "x" && f.xLog) return logGridValues(min, max, false).major;
+  if (axis === "y" && f.yLog) return logGridValues(min, max, false).major;
+  if (axis === "x" && plot.angleAxisOn) {
+    return coordAngleTicks(min, max, coordIsDeg(plot)).map((t) => t.pos);
+  }
   const step = axis === "x" ? plot.xStep : plot.yStep;
   return coordIntegerTicks(min, max, step);
 }
@@ -237,6 +243,7 @@ export function coordAxisShowsTickLabel(plot, axis, math) {
  * @returns {{ pos: number, neg: number }}
  */
 export function coordAxisOverhangPx(plot) {
+  if (plot && plot.showArrows === false) return { pos: 0, neg: 0 };
   const unitPx = num(plot && plot.unitPx, 40);
   const showDefault = plot && plot.showTicks !== false && plot.showTickLabels !== false;
   const explicit = !!(plot && (Array.isArray(plot.xTicks) || Array.isArray(plot.yTicks)));
@@ -278,11 +285,81 @@ export function coordYAxisNamePlace(text, arrow) {
   return { anchor: "end", align: "right", dx, dy: 6 };
 }
 
-/** "below" is the historical spot under the +x arrow. "right" sits on the axis. */
+/** "below" is the historical spot under the +x arrow. "right" sits on the axis. "bottom" centers under the x-axis. */
 export function coordXAxisNamePlacement(plot) {
   const raw = plot && plot.axisLabelXPos;
   if (raw == null || raw === "") return "below";
-  return String(raw).trim().toLowerCase() === "right" ? "right" : "below";
+  const v = String(raw).trim().toLowerCase();
+  if (v === "right") return "right";
+  if (v === "bottom" || v === "center") return "bottom";
+  return "below";
+}
+
+/** "auto" (legacy tip/left), "top" (centered above y-arrow), or "side" (rotated −90° along left of y-axis). */
+export function coordYAxisNamePlacement(plot) {
+  const raw = plot && plot.axisLabelYPos;
+  if (raw == null || raw === "") return "auto";
+  const v = String(raw).trim().toLowerCase();
+  if (v === "top") return "top";
+  if (v === "side" || v === "rotate" || v === "left-side") return "side";
+  return "auto";
+}
+
+/** Plain single-variable axis names stay italic; multi-word/SI-unit/CJK titles stay upright. */
+function shouldItalicizeAxisLabel(text) {
+  const s = String(text || "").trim();
+  if (!s) return true;
+  if (/[\s/()\u4e00-\u9fff]/.test(s)) return false;
+  return true;
+}
+
+/** Format log-axis decade ticks cleanly (scientific 10^{n} for |e|>=3 or e<=-2). */
+function formatLogTickLabel(v) {
+  if (!(v > 0) || !Number.isFinite(v)) return String(v);
+  const e = Math.round(Math.log10(v));
+  if (Math.abs(v - Math.pow(10, e)) / Math.max(1e-12, Math.abs(v)) < 1e-6) {
+    if (e >= 3 || e <= -2) return `10^{${e}}`;
+    if (e === -1) return "0.1";
+    return String(Math.round(Math.pow(10, e)));
+  }
+  return String(Math.round(v * 1e6) / 1e6);
+}
+
+/** Generate clean π-fraction or degree x-ticks when angleAxisOn is true. */
+export function coordAngleTicks(xmin, xmax, isDeg) {
+  const out = [];
+  if (!Number.isFinite(xmin) || !Number.isFinite(xmax) || !(xmax > xmin)) return out;
+  const span = xmax - xmin;
+  if (isDeg) {
+    const step = span > 540 ? 180 : span > 200 ? 90 : span > 90 ? 45 : 30;
+    const k0 = Math.ceil((xmin - 1e-9) / step);
+    const k1 = Math.floor((xmax + 1e-9) / step);
+    for (let k = k0; k <= k1; k++) {
+      const pos = k * step;
+      if (Math.abs(pos) < 1e-8) continue;
+      out.push({ pos, label: `${pos}°` });
+    }
+    return out;
+  }
+  const halfPi = Math.PI / 2;
+  const stepDen = span > Math.PI * 5 ? 1 : span > Math.PI * 1.4 ? 2 : 4;
+  const step = Math.PI / stepDen;
+  const k0 = Math.ceil((xmin - 1e-9) / step);
+  const k1 = Math.floor((xmax + 1e-9) / step);
+  const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+  for (let k = k0; k <= k1; k++) {
+    if (k === 0) continue;
+    const pos = k * step;
+    const g = gcd(Math.abs(k), stepDen);
+    const n = Math.abs(k) / g;
+    const d = stepDen / g;
+    const sign = k < 0 ? "−" : "";
+    const numStr = n === 1 ? "π" : `${n}π`;
+    const label = d === 1 ? `${sign}${numStr}` : `${sign}${numStr}/${d}`;
+    out.push({ pos, label });
+  }
+  void halfPi;
+  return out;
 }
 
 /** Curve samples that enter computeBounds stay inside the axis rectangle ± this. */
@@ -310,7 +387,10 @@ function inkWidth(text, fs) {
   const s = visibleAxisInk(text);
   let w = 0;
   for (const ch of s) {
-    w += /[ijlI1|.,:;'!]/.test(ch) ? 0.35 : /[mwMW√]/.test(ch) ? 0.9 : 0.55;
+    if (/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch)) w += 1.0;
+    else if (/[ijlI1|.,:;'!]/.test(ch)) w += 0.35;
+    else if (/[mwMW√]/.test(ch)) w += 0.9;
+    else w += 0.55;
   }
   return Math.max(fs * 0.55, w * fs);
 }
@@ -400,6 +480,7 @@ export function coordPlotBounds(plot) {
   const tickLen = 8;
   const xExplicit = normalizeCoordTicks(plot.xTicks);
   const yExplicit = normalizeCoordTicks(plot.yTicks);
+  const showDefaultTicks = showAxes && plot.showTicks !== false && plot.showTickLabels !== false;
   if (showAxes && xExplicit) {
     for (const t of xExplicit) {
       const label = coordTickText(t);
@@ -407,6 +488,16 @@ export function coordPlotBounds(plot) {
       const shift = coordTickPixelShift(t);
       const wx = coordWorldX(samplePlot, t.pos);
       if (Number.isFinite(wx)) includeText(wx + shift.x, axisY + tickLen + 1 + shift.y, label, "middle", "hanging");
+    }
+  } else if (showDefaultTicks) {
+    const xItems = f.xLog
+      ? logGridValues(xmin, xmax, false).major.map((u) => ({ pos: u, label: formatLogTickLabel(u) }))
+      : plot.angleAxisOn
+        ? coordAngleTicks(xmin, xmax, coordIsDeg(plot))
+        : coordIntegerTicks(xmin, xmax, plot.xStep).map((u) => ({ pos: u, label: String(u) }));
+    for (const t of xItems) {
+      const wx = coordWorldX(samplePlot, t.pos);
+      if (Number.isFinite(wx)) includeText(wx, axisY + tickLen + 1, t.label, "middle", "hanging");
     }
   }
   if (showAxes && yExplicit) {
@@ -417,24 +508,46 @@ export function coordPlotBounds(plot) {
       const wy = coordWorldY(samplePlot, t.pos);
       if (Number.isFinite(wy)) includeText(axisX - 8 + shift.x, wy + shift.y, label, "end", "middle");
     }
+  } else if (showDefaultTicks) {
+    const yItems = f.yLog
+      ? logGridValues(ymin, ymax, false).major.map((v) => ({ pos: v, label: formatLogTickLabel(v) }))
+      : coordIntegerTicks(ymin, ymax, plot.yStep).map((v) => ({ pos: v, label: String(v) }));
+    for (const t of yItems) {
+      const wy = coordWorldY(samplePlot, t.pos);
+      if (Number.isFinite(wy)) includeText(axisX - 8, wy, t.label, "end", "middle");
+    }
   }
   const drawOrigin = showAxes && (plot.showOrigin === true || (plot.showOrigin !== false && f.xZeroIn && f.yZeroIn));
   if (drawOrigin) includeText(axisX - 4, axisY + 3, "O", "end", "hanging");
   const lx = showAxes ? coordAxisLabelText(plot.axisLabelX, "x") : "";
   const ly = showAxes ? coordAxisLabelText(plot.axisLabelY, "y") : "";
   if (lx) {
-    if (coordXAxisNamePlacement(plot) === "right") {
+    const xPosMode = coordXAxisNamePlacement(plot);
+    if (xPosMode === "right") {
       includeText(xRight + oh.pos + 18, axisY, lx, "start", "middle");
+    } else if (xPosMode === "bottom") {
+      includeText((xLeft + xRight) / 2, yBottom + 26, lx, "middle", "hanging");
     } else {
       includeText(xRight + oh.pos + 4, axisY + 2, lx, "start", "hanging");
     }
   }
   if (ly) {
-    const place = coordYAxisNamePlace(ly);
+    const yPosMode = coordYAxisNamePlacement(plot);
     const tipX = axisX;
     const tipY = yTop - oh.pos;
-    const anchor = place.anchor === "end" ? "end" : "start";
-    includeText(tipX + place.dx, tipY + place.dy, ly, anchor, "auto");
+    if (yPosMode === "top") {
+      includeText(tipX, tipY - 6, ly, "middle", "auto");
+    } else if (yPosMode === "side") {
+      const sideX = xLeft - 42;
+      const sideY = (yTop + yBottom) / 2;
+      const tw = inkWidth(ly, COORD_BOUNDS_FONT);
+      include(sideX - 10, sideY - tw / 2);
+      include(sideX + 10, sideY + tw / 2);
+    } else {
+      const place = coordYAxisNamePlace(ly);
+      const anchor = place.anchor === "end" ? "end" : "start";
+      includeText(tipX + place.dx, tipY + place.dy, ly, anchor, "auto");
+    }
   }
   if (plot.scaleBar) {
     const sbText = typeof plot.scaleBar === "string" ? plot.scaleBar : String(plot.scaleBar.text || "");
@@ -449,13 +562,21 @@ export function addCoordPlotBounds(plot, add) {
   add(b.maxX, b.maxY);
 }
 
-/** Integer (or stepped) ticks in [min, max], skipping 0. step defaults to 1. */
+/** Integer (or stepped) ticks in [min, max], skipping 0. step defaults to 1. Capped at 500 to prevent OOM on huge ranges. */
 export function coordIntegerTicks(min, max, step) {
-  const stepN = positiveOr(step, 1);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || !(max >= min)) return [];
+  let stepN = positiveOr(step, 1);
+  const span = max - min;
+  if (span / stepN > 500) {
+    const rough = span / 10;
+    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(rough, 1e-9))));
+    const norm = rough / mag;
+    stepN = norm >= 5 ? 5 * mag : norm >= 2 ? 2 * mag : mag;
+  }
   const out = [];
   const k0 = Math.ceil((min - 1e-9) / stepN);
   const k1 = Math.floor((max + 1e-9) / stepN);
-  for (let k = k0; k <= k1; k++) {
+  for (let k = k0; k <= k1 && out.length < 500; k++) {
     let v = k * stepN;
     if (Math.abs(v) < 1e-8) continue;
     if (Math.abs(v - Math.round(v)) < 1e-8) v = Math.round(v);
@@ -522,27 +643,157 @@ export function coordCurveInk(curve, theme) {
   return theme === "dark" ? COORD_CURVE_INK_DARK : COORD_CURVE_INK_PAPER;
 }
 
+function evalPiecewiseCurveY(curve, x) {
+  const rawPts =
+    (curve.params && Array.isArray(curve.params.points) ? curve.params.points : null) ||
+    (Array.isArray(curve.points) ? curve.points : []);
+  if (!rawPts.length) return NaN;
+  const runs = [];
+  let cur = [];
+  for (const raw of rawPts) {
+    const pt = parseCurvePoint(raw);
+    if (!pt) {
+      if (cur.length >= 2) runs.push(cur);
+      cur = [];
+      continue;
+    }
+    cur.push(pt);
+  }
+  if (cur.length >= 2) runs.push(cur);
+  const isSpline = curve.type === "spline";
+  const tension = curve.params && curve.params.tension != null ? Number(curve.params.tension) : 0.5;
+  const s = Math.max(0, Math.min(1, Number.isFinite(tension) ? tension : 0.5));
+  for (const run of runs) {
+    for (let i = 0; i < run.length - 1; i++) {
+      const p1 = run[i];
+      const p2 = run[i + 1];
+      const lo = Math.min(p1.u, p2.u);
+      const hi = Math.max(p1.u, p2.u);
+      if (x < lo - 1e-9 || x > hi + 1e-9) continue;
+      if (Math.abs(p2.u - p1.u) < 1e-12) continue;
+      if (!isSpline || run.length <= 2) {
+        const t = (x - p1.u) / (p2.u - p1.u);
+        return p1.v + t * (p2.v - p1.v);
+      }
+      // Binary search parameter t on monotonic Hermite x(t) for Catmull-Rom spline
+      const p0 = run[Math.max(0, i - 1)];
+      const p3 = run[Math.min(run.length - 1, i + 2)];
+      const m1u = s * (p2.u - p0.u);
+      const m1v = s * (p2.v - p0.v);
+      const m2u = s * (p3.u - p1.u);
+      const m2v = s * (p3.v - p1.v);
+      const evalU = (t) => {
+        const t2 = t * t;
+        const t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * p1.u + (t3 - 2 * t2 + t) * m1u + (-2 * t3 + 3 * t2) * p2.u + (t3 - t2) * m2u;
+      };
+      const evalV = (t) => {
+        const t2 = t * t;
+        const t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * p1.v + (t3 - 2 * t2 + t) * m1v + (-2 * t3 + 3 * t2) * p2.v + (t3 - t2) * m2v;
+      };
+      const inc = p2.u >= p1.u;
+      let a = 0;
+      let b = 1;
+      for (let k = 0; k < 32; k++) {
+        const mid = (a + b) / 2;
+        const um = evalU(mid);
+        if ((inc && um < x) || (!inc && um > x)) a = mid;
+        else b = mid;
+      }
+      return evalV((a + b) / 2);
+    }
+  }
+  return NaN;
+}
+
 export function coordEvalY(curve, x, plot) {
   const p = curve.params || {};
   const type = curve.type || "none";
   if (type === "line") return (p.m ?? 1) * x + (p.c ?? 0);
   if (type === "quad") return (p.a ?? 1) * x * x + (p.b ?? 0) * x + (p.c ?? 0);
+  if (type === "cubic") {
+    return (p.a ?? 1) * x * x * x + (p.b ?? 0) * x * x + (p.c ?? 0) * x + (p.d ?? 0);
+  }
+  if (type === "poly") {
+    const coeffs = Array.isArray(p.coeffs) ? p.coeffs : [];
+    if (!coeffs.length) return NaN;
+    let acc = 0;
+    for (let i = coeffs.length - 1; i >= 0; i--) {
+      acc = acc * x + (Number(coeffs[i]) || 0);
+    }
+    return acc;
+  }
+  if (type === "reciprocal") {
+    const a = p.a ?? 1;
+    const h = p.h ?? 0;
+    const k = p.k ?? 0;
+    const pow = p.p ?? 1;
+    const dx = x - h;
+    if (Math.abs(dx) < 1e-6) return NaN;
+    const denom = Math.pow(dx, pow);
+    if (!Number.isFinite(denom) || Math.abs(denom) < 1e-12) return NaN;
+    return a / denom + k;
+  }
+  if (type === "normal") {
+    const mu = p.mu ?? 0;
+    const sigma = p.sigma ?? 1;
+    if (!(sigma > 0)) return NaN;
+    const A = p.A != null && Number.isFinite(Number(p.A)) ? Number(p.A) : 1 / (sigma * Math.sqrt(2 * Math.PI));
+    const z = (x - mu) / sigma;
+    return A * Math.exp(-0.5 * z * z);
+  }
+  if (type === "power") {
+    const a = p.a ?? 1;
+    const pow = p.p ?? 2;
+    const h = p.h ?? 0;
+    const k = p.k ?? 0;
+    const dx = x - h;
+    if (dx < 0 && !Number.isInteger(pow)) return NaN;
+    return a * Math.pow(dx, pow) + k;
+  }
+  if (type === "sqrt") {
+    const a = p.a ?? 1;
+    const b = p.b ?? 1;
+    const h = p.h ?? 0;
+    const k = p.k ?? 0;
+    const inside = b * (x - h);
+    if (inside < 0) return NaN;
+    return a * Math.sqrt(inside) + k;
+  }
+  if (type === "abs") {
+    const a = p.a ?? 1;
+    const h = p.h ?? 0;
+    const k = p.k ?? 0;
+    return a * Math.abs(x - h) + k;
+  }
   if (type === "log" || type === "log10") {
-    if (x <= 0) return NaN;
+    const c = p.c ?? 1;
+    const h = p.h ?? 0;
+    const k = p.k ?? 0;
+    const arg = c * (x - h);
+    if (arg <= 0) return NaN;
     const base = type === "log10" ? 10 : coordLogBase(p);
     const denom = Math.log(base);
     if (!Number.isFinite(denom) || Math.abs(denom) < 1e-15) return NaN;
-    return (p.a ?? 1) * (Math.log(x) / denom);
+    return (p.a ?? 1) * (Math.log(arg) / denom) + k;
   }
   if (type === "ln") {
-    if (x <= 0) return NaN;
-    return (p.a ?? 1) * Math.log(x);
+    const c = p.c ?? 1;
+    const h = p.h ?? 0;
+    const k = p.k ?? 0;
+    const arg = c * (x - h);
+    if (arg <= 0) return NaN;
+    return (p.a ?? 1) * Math.log(arg) + k;
   }
   if (type === "exp") {
     const a = p.a ?? 1;
     const b = p.b ?? Math.E;
+    const k = p.k ?? 1;
+    const h = p.h ?? 0;
+    const d = p.d ?? 0;
     if (!(b > 0)) return NaN;
-    return a * Math.pow(b, x);
+    return a * Math.pow(b, k * (x - h)) + d;
   }
   if (type === "sin" || type === "cos" || type === "tan") {
     const A = p.A ?? 1;
@@ -558,6 +809,9 @@ export function coordEvalY(curve, x, plot) {
     }
     if (type === "sin") return A * Math.sin(arg) + D;
     return A * Math.cos(arg) + D;
+  }
+  if (type === "polyline" || type === "spline") {
+    return evalPiecewiseCurveY(curve, x);
   }
   return NaN;
 }
@@ -727,6 +981,37 @@ function coordCurveFormulaText(curve, mode, optPlot) {
     }
     return s;
   }
+  if (type === "cubic") {
+    if (alg) return "y = ax³+bx²+cx+d";
+    return "y = P(x)";
+  }
+  if (type === "poly") {
+    return "y = P(x)";
+  }
+  if (type === "reciprocal") {
+    if (alg) return "y = a/x";
+    const a = p.a ?? 1;
+    const h = p.h ?? 0;
+    const k = p.k ?? 0;
+    const denom = Math.abs(h) < 1e-12 ? "x" : `(x${h < 0 ? "+" : "−"}${coordFmtNum(Math.abs(h))})`;
+    let s = `y = ${coordFmtNum(a)}/${denom}`;
+    if (Math.abs(k) >= 1e-12) s += coordSignedJoin(true, k, coordFmtNum(Math.abs(k)));
+    return s;
+  }
+  if (type === "normal") {
+    return alg ? "N(μ, σ²)" : `N(${coordFmtNum(p.mu ?? 0)}, ${coordFmtNum(p.sigma ?? 1)}²)`;
+  }
+  if (type === "power") {
+    return alg ? "y = a·x^p" : `y = ${coordFmtNum(p.a ?? 1)}x^${coordFmtNum(p.p ?? 2)}`;
+  }
+  if (type === "sqrt") {
+    return alg ? "y = a√x" : `y = ${coordFmtNum(p.a ?? 1)}√x`;
+  }
+  if (type === "abs") {
+    const h = p.h ?? 0;
+    const inside = Math.abs(h) < 1e-12 ? "x" : `x${h < 0 ? "+" : "−"}${coordFmtNum(Math.abs(h))}`;
+    return alg ? "y = |x|" : `y = |${inside}|`;
+  }
   return "";
 }
 
@@ -868,9 +1153,12 @@ export function coordSampleOneCurve(plot, curve) {
     if (x < plot.xmin - 1e-9 || x > plot.xmax + 1e-9) return pts;
     return [coordWorldFromAxis(plot, x, plot.ymin), coordWorldFromAxis(plot, x, plot.ymax)];
   }
-  const needsPosX = type === "log" || type === "log10" || type === "ln";
+  const pObj = curve.params || {};
+  const needsPosX =
+    (type === "log" || type === "log10" || type === "ln") && (pObj.c ?? 1) > 0 && (pObj.h ?? 0) === 0;
   const isTrig = type === "sin" || type === "cos" || type === "tan";
-  const n = isTrig ? 280 : 160;
+  const isSpecial = isTrig || type === "reciprocal" || type === "normal" || type === "sqrt";
+  const n = isSpecial ? 280 : 160;
   let x0 = plot.xmin;
   let x1 = plot.xmax;
   if (dom) {
@@ -879,16 +1167,30 @@ export function coordSampleOneCurve(plot, curve) {
   }
   if (needsPosX) x0 = Math.max(x0, 1e-4);
   if (x1 <= x0) return pts;
+  const fSample = coordPlotFrame(plot);
+  const useLogX = fSample.xLog && x0 > 0 && x1 > x0;
+  const logX0 = useLogX ? Math.log10(x0) : 0;
+  const logX1 = useLogX ? Math.log10(x1) : 0;
+  const recipH = type === "reciprocal" ? (pObj.h ?? 0) : null;
   let prevU = null;
   let prevV = null;
   let prevIn = false;
   const yLo = plot.ymin;
   const yHi = plot.ymax;
   for (let i = 0; i <= n; i++) {
-    const u = x0 + ((x1 - x0) * i) / n;
+    const u = useLogX ? Math.pow(10, logX0 + ((logX1 - logX0) * i) / n) : x0 + ((x1 - x0) * i) / n;
     const v = coordEvalY(curve, u, plot);
     const finite = Number.isFinite(v);
     const inside = finite && v >= yLo - 1e-9 && v <= yHi + 1e-9;
+    const crossedRecip = recipH != null && prevU != null && prevU < recipH && u > recipH;
+    if (crossedRecip) {
+      pts.push(null);
+      if (inside) pts.push(coordWorldFromAxis(plot, u, v));
+      prevU = u;
+      prevV = finite ? v : null;
+      prevIn = inside;
+      continue;
+    }
     if (prevU != null && finite && Number.isFinite(prevV) && prevIn !== inside) {
       const edge = clipYEdge(prevU, prevV, u, v, yLo, yHi);
       if (edge) pts.push(coordWorldFromAxis(plot, edge.u, edge.v));
@@ -904,7 +1206,9 @@ export function coordSampleOneCurve(plot, curve) {
       pts.push(null);
     }
     if (inside) {
-      if (type === "tan" && prevIn && Math.abs(v - prevV) > (yHi - yLo) * 0.85) pts.push(null);
+      if ((type === "tan" || type === "reciprocal") && prevIn && Math.abs(v - prevV) > (yHi - yLo) * 0.85) {
+        pts.push(null);
+      }
       pts.push(coordWorldFromAxis(plot, u, v));
     }
     prevU = u;
@@ -1020,12 +1324,13 @@ export function curveLabelWorld(plot, curve) {
         if (near) hits.push({ x: (p.x + near.x) / 2, y: (p.y + near.y) / 2 });
       }
     }
+    const fLabel = coordPlotFrame(plot);
+    const axesVisible = plot.showAxes !== false;
     const gap = Math.max(6, unit * 0.16);
     let best = null;
     let bestScore = -Infinity;
     let fallback = null;
     let fallbackScore = -Infinity;
-    const scalesNow = coordAxisScales(plot);
     for (let i = 2; i < pts.length - 2; i += Math.max(1, Math.round(pts.length / 28))) {
       const fr = curveFrameAt(pts, i);
       for (const sign of [1, -1]) {
@@ -1034,22 +1339,18 @@ export function curveLabelWorld(plot, curve) {
           const x = pts[i].x + fr.nx * dist * sign;
           const y = pts[i].y + fr.ny * dist * sign;
           const box = labelInkBox(text, x, y);
-          const axisX = distBoxToHLine(box, plot.oy);
-          const axisY = distBoxToVLine(box, plot.ox);
-          const axis = Math.min(axisX, axisY);
+          const axisXDist = axesVisible ? distBoxToHLine(box, fLabel.axisY) : Infinity;
+          const axisYDist = axesVisible ? distBoxToVLine(box, fLabel.axisX) : Infinity;
+          const axis = Math.min(axisXDist, axisYDist);
           let curveClear = Infinity;
           for (const q of all) curveClear = Math.min(curveClear, distPointToBox(q.x, q.y, box));
           let hitClear = Infinity;
           for (const h of hits) hitClear = Math.min(hitClear, distPointToBox(h.x, h.y, box));
-          const uv = {
-            u: (x - plot.ox) / scalesNow.xUnitPx,
-            v: (plot.oy - y) / scalesNow.yUnitPx,
-          };
           const inside =
-            uv.u >= plot.xmin - 0.35 &&
-            uv.u <= plot.xmax + 0.35 &&
-            uv.v >= plot.ymin - 0.35 &&
-            uv.v <= plot.ymax + 0.35;
+            x >= fLabel.xLeft - 14 &&
+            x <= fLabel.xRight + 14 &&
+            y >= fLabel.yTop - 14 &&
+            y <= fLabel.yBottom + 14;
           const clear = Math.min(axis, curveClear, hitClear);
           const score = clear - grow * 4 + (inside ? 8 : 0);
           if (score > fallbackScore) {
@@ -1057,7 +1358,7 @@ export function curveLabelWorld(plot, curve) {
             fallback = { x, y };
           }
           if (axis < gap || curveClear < gap || hitClear < gap) continue;
-          if (Math.abs(uv.u) < 0.2 || Math.abs(uv.v) < 0.2) continue;
+          if (axesVisible && (Math.abs(x - fLabel.axisX) < 8 || Math.abs(y - fLabel.axisY) < 8)) continue;
           if (score > bestScore) {
             bestScore = score;
             best = { x, y };
@@ -1284,13 +1585,14 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
       const k1 = Math.floor((ymax + 1e-9) / stepY);
       for (let k = k0; k <= k1; k++) drawHGrid(k * stepY, true);
     }
-    if (!showAxes || plot.showFrame === true) {
-      body += `<rect x="${sTL.x.toFixed(2)}" y="${sTL.y.toFixed(2)}" width="${(sBR.x - sTL.x).toFixed(2)}" height="${(sBR.y - sTL.y).toFixed(2)}" fill="none" stroke="#888888" stroke-width="${Math.max(0.65, lwNum * 0.7).toFixed(2)}" />\n`;
-    }
+  }
+  if (!showAxes || plot.showFrame === true) {
+    body += `<rect x="${sTL.x.toFixed(2)}" y="${sTL.y.toFixed(2)}" width="${(sBR.x - sTL.x).toFixed(2)}" height="${(sBR.y - sTL.y).toFixed(2)}" fill="none" stroke="${plot.showFrame === true ? "#111" : "#888888"}" stroke-width="${Math.max(0.65, lwNum * 0.7).toFixed(2)}" />\n`;
   }
 
   // 3. Axes, arrows, axis breaks, ticks & axis labels
   const arrow = Math.max(7, lwNum * 3.2);
+  const showArrows = plot.showArrows !== false;
   if (showAxes) {
     const xNeg = toS(xLeft - (f.xZeroIn ? oh.neg : 0), axisY);
     const xPos = toS(xRight + oh.pos, axisY);
@@ -1298,8 +1600,10 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
     const yPos = toS(axisX, yTop - oh.pos);
     body += `<line x1="${xNeg.x.toFixed(2)}" y1="${xNeg.y.toFixed(2)}" x2="${xPos.x.toFixed(2)}" y2="${xPos.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" stroke-linecap="round" />\n`;
     body += `<line x1="${yNeg.x.toFixed(2)}" y1="${yNeg.y.toFixed(2)}" x2="${yPos.x.toFixed(2)}" y2="${yPos.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" stroke-linecap="round" />\n`;
-    body += svgOpenArrow(xPos.x, xPos.y, 0, arrow, lw);
-    body += svgOpenArrow(yPos.x, yPos.y, -Math.PI / 2, arrow, lw);
+    if (showArrows) {
+      body += svgOpenArrow(xPos.x, xPos.y, 0, arrow, lw);
+      body += svgOpenArrow(yPos.x, yPos.y, -Math.PI / 2, arrow, lw);
+    }
 
     if (plot.axisBreak && typeof plot.axisBreak === "object") {
       const bSize = Math.max(4, lwNum * 3);
@@ -1340,14 +1644,49 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
         }
       }
     } else if (showDefault) {
-      const xVals = f.xLog ? logGridValues(xmin, xmax, false).major : coordIntegerTicks(xmin, xmax, plot.xStep);
-      for (const u of xVals) {
-        const wx = coordWorldX(plot, u);
-        if (!Number.isFinite(wx)) continue;
-        const p = toS(wx, axisY);
-        body += `<line x1="${p.x.toFixed(2)}" y1="${(p.y - tickLen).toFixed(2)}" x2="${p.x.toFixed(2)}" y2="${(p.y + tickLen).toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
-        if (!coordNearZero(u) || !f.xZeroIn) {
-          body += `<text x="${p.x.toFixed(2)}" y="${(p.y + tickLen + 1).toFixed(2)}" ${haloAttrs} ${fam} font-size="${fontPx}" text-anchor="middle" dominant-baseline="hanging">${escapeXml(String(u))}</text>\n`;
+      if (f.xLog) {
+        for (const u of logGridValues(xmin, xmax, false).major) {
+          const wx = coordWorldX(plot, u);
+          if (!Number.isFinite(wx)) continue;
+          const p = toS(wx, axisY);
+          body += `<line x1="${p.x.toFixed(2)}" y1="${(p.y - tickLen).toFixed(2)}" x2="${p.x.toFixed(2)}" y2="${(p.y + tickLen).toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
+          body += svgPaintedText({
+            text: formatLogTickLabel(u),
+            x: p.x,
+            y: p.y + tickLen + 1,
+            fontPx,
+            italicIfPlain: false,
+            anchor: "middle",
+            baseline: "hanging",
+            halo,
+          });
+        }
+      } else if (plot.angleAxisOn) {
+        for (const t of coordAngleTicks(xmin, xmax, coordIsDeg(plot))) {
+          const wx = coordWorldX(plot, t.pos);
+          if (!Number.isFinite(wx)) continue;
+          const p = toS(wx, axisY);
+          body += `<line x1="${p.x.toFixed(2)}" y1="${(p.y - tickLen).toFixed(2)}" x2="${p.x.toFixed(2)}" y2="${(p.y + tickLen).toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
+          body += svgPaintedText({
+            text: t.label,
+            x: p.x,
+            y: p.y + tickLen + 1,
+            fontPx,
+            italicIfPlain: true,
+            anchor: "middle",
+            baseline: "hanging",
+            halo,
+          });
+        }
+      } else {
+        for (const u of coordIntegerTicks(xmin, xmax, plot.xStep)) {
+          const wx = coordWorldX(plot, u);
+          if (!Number.isFinite(wx)) continue;
+          const p = toS(wx, axisY);
+          body += `<line x1="${p.x.toFixed(2)}" y1="${(p.y - tickLen).toFixed(2)}" x2="${p.x.toFixed(2)}" y2="${(p.y + tickLen).toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
+          if (!coordNearZero(u) || !f.xZeroIn) {
+            body += `<text x="${p.x.toFixed(2)}" y="${(p.y + tickLen + 1).toFixed(2)}" ${haloAttrs} ${fam} font-size="${fontPx}" text-anchor="middle" dominant-baseline="hanging">${escapeXml(String(u))}</text>\n`;
+          }
         }
       }
     }
@@ -1374,36 +1713,69 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
         }
       }
     } else if (showDefault) {
-      const yVals = f.yLog ? logGridValues(ymin, ymax, false).major : coordIntegerTicks(ymin, ymax, plot.yStep);
-      for (const v of yVals) {
-        const wy = coordWorldY(plot, v);
-        if (!Number.isFinite(wy)) continue;
-        const p = toS(axisX, wy);
-        const labelX = toS(axisX - 8, wy).x;
-        body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
-        if (!coordNearZero(v) || !f.yZeroIn) {
-          body += `<text x="${labelX.toFixed(2)}" y="${p.y.toFixed(2)}" ${haloAttrs} ${fam} font-size="${fontPx}" text-anchor="end" dominant-baseline="middle">${escapeXml(String(v))}</text>\n`;
+      if (f.yLog) {
+        for (const v of logGridValues(ymin, ymax, false).major) {
+          const wy = coordWorldY(plot, v);
+          if (!Number.isFinite(wy)) continue;
+          const p = toS(axisX, wy);
+          const labelX = toS(axisX - 8, wy).x;
+          body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
+          body += svgPaintedText({
+            text: formatLogTickLabel(v),
+            x: labelX,
+            y: p.y,
+            fontPx,
+            italicIfPlain: false,
+            anchor: "end",
+            baseline: "middle",
+            halo,
+          });
+        }
+      } else {
+        for (const v of coordIntegerTicks(ymin, ymax, plot.yStep)) {
+          const wy = coordWorldY(plot, v);
+          if (!Number.isFinite(wy)) continue;
+          const p = toS(axisX, wy);
+          const labelX = toS(axisX - 8, wy).x;
+          body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
+          if (!coordNearZero(v) || !f.yZeroIn) {
+            body += `<text x="${labelX.toFixed(2)}" y="${p.y.toFixed(2)}" ${haloAttrs} ${fam} font-size="${fontPx}" text-anchor="end" dominant-baseline="middle">${escapeXml(String(v))}</text>\n`;
+          }
         }
       }
     }
 
     const drawOrigin = plot.showOrigin === true || (plot.showOrigin !== false && f.xZeroIn && f.yZeroIn);
     if (drawOrigin) {
-      body += `<text x="${(o.x - 4).toFixed(2)}" y="${(o.y + 3).toFixed(2)}" fill="#111" ${fam} font-size="${fontPx}" text-anchor="end" dominant-baseline="hanging">O</text>\n`;
+      body += `<text x="${(o.x - 4).toFixed(2)}" y="${(o.y + 3).toFixed(2)}" ${haloAttrs} ${fam} font-size="${fontPx}" text-anchor="end" dominant-baseline="hanging">O</text>\n`;
     }
 
     const lx = coordAxisLabelText(plot.axisLabelX, "x");
     const ly = coordAxisLabelText(plot.axisLabelY, "y");
     if (lx) {
-      if (coordXAxisNamePlacement(plot) === "right") {
+      const xPosMode = coordXAxisNamePlacement(plot);
+      const lxItalic = shouldItalicizeAxisLabel(lx);
+      if (xPosMode === "right") {
         body += svgPaintedText({
           text: lx,
           x: xPos.x + 18,
           y: xPos.y,
           fontPx,
-          italicIfPlain: true,
+          italicIfPlain: lxItalic,
           anchor: "start",
           baseline: "middle",
+          halo,
+        });
+      } else if (xPosMode === "bottom") {
+        const sMid = toS((xLeft + xRight) / 2, yBottom);
+        body += svgPaintedText({
+          text: lx,
+          x: sMid.x,
+          y: sMid.y + Math.max(22, fsNum * 1.75),
+          fontPx,
+          italicIfPlain: lxItalic,
+          anchor: "middle",
+          baseline: "hanging",
           halo,
         });
       } else {
@@ -1412,7 +1784,7 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
           x: xPos.x + 4,
           y: xPos.y + 2,
           fontPx,
-          italicIfPlain: true,
+          italicIfPlain: lxItalic,
           anchor: "start",
           baseline: "hanging",
           halo,
@@ -1420,17 +1792,46 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
       }
     }
     if (ly) {
-      const place = coordYAxisNamePlace(ly, arrow);
-      body += svgPaintedText({
-        text: ly,
-        x: yPos.x + place.dx,
-        y: yPos.y + place.dy,
-        fontPx,
-        italicIfPlain: true,
-        anchor: place.anchor,
-        baseline: "auto",
-        halo,
-      });
+      const yPosMode = coordYAxisNamePlacement(plot);
+      const lyItalic = shouldItalicizeAxisLabel(ly);
+      if (yPosMode === "top") {
+        body += svgPaintedText({
+          text: ly,
+          x: yPos.x,
+          y: yPos.y - 6,
+          fontPx,
+          italicIfPlain: lyItalic,
+          anchor: "middle",
+          baseline: "auto",
+          halo,
+        });
+      } else if (yPosMode === "side") {
+        const sMid = toS(xLeft, (yTop + yBottom) / 2);
+        const sideX = sMid.x - Math.max(36, fsNum * 2.6);
+        body += svgPaintedText({
+          text: ly,
+          x: sideX,
+          y: sMid.y,
+          fontPx,
+          italicIfPlain: lyItalic,
+          anchor: "middle",
+          baseline: "middle",
+          halo,
+          extra: `transform="rotate(-90 ${sideX.toFixed(2)} ${sMid.y.toFixed(2)})"`,
+        });
+      } else {
+        const place = coordYAxisNamePlace(ly, arrow);
+        body += svgPaintedText({
+          text: ly,
+          x: yPos.x + place.dx,
+          y: yPos.y + place.dy,
+          fontPx,
+          italicIfPlain: lyItalic,
+          anchor: place.anchor,
+          baseline: "auto",
+          halo,
+        });
+      }
     }
   }
 
@@ -1451,12 +1852,16 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
   for (const curve of curves) {
     let d = "";
     let pen = false;
+    let firstScreen = null;
+    let lastScreen = null;
     for (const pt of coordSampleOneCurve(samplePlot, curve)) {
       if (!pt) {
         pen = false;
         continue;
       }
       const s = toS(pt.x, pt.y);
+      if (!firstScreen) firstScreen = s;
+      lastScreen = s;
       if (!pen) {
         d += `M${s.x.toFixed(2)},${s.y.toFixed(2)}`;
         pen = true;
@@ -1466,6 +1871,20 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
       const dash = curveDashAttr(coordCurveStyle(curve), lw);
       const stroke = escapeXml(coordCurveInk(curve, "paper"));
       body += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${lw}" stroke-linejoin="round"${dash}${curveDataAttrs(curve)} />\n`;
+      if (Array.isArray(curve.endpoints) && firstScreen && lastScreen) {
+        const er = Math.max(3, lwNum * 2.3).toFixed(2);
+        const ends = [
+          [curve.endpoints[0], firstScreen],
+          [curve.endpoints[1], lastScreen],
+        ];
+        for (const [kind, sp] of ends) {
+          if (kind === "open") {
+            body += `<circle cx="${sp.x.toFixed(2)}" cy="${sp.y.toFixed(2)}" r="${er}" fill="#ffffff" stroke="${stroke}" stroke-width="${lw}" />\n`;
+          } else if (kind === "closed") {
+            body += `<circle cx="${sp.x.toFixed(2)}" cy="${sp.y.toFixed(2)}" r="${er}" fill="${stroke}" stroke="${stroke}" stroke-width="${lw}" />\n`;
+          }
+        }
+      }
     }
   }
 

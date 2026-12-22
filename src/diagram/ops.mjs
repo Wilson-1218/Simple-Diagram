@@ -25,6 +25,8 @@ import { normalizeFillPattern } from "./hatch.mjs";
 import { normalizeLengthSide } from "./length-mark.mjs";
 import {
   coordAxisShowsTickLabel,
+  coordEvalY,
+  coordPlotFrame,
   coordWorldFromAxis,
   curveLabelTExplicit,
   normalizeCoordTicks,
@@ -632,6 +634,17 @@ function curveExtras(c) {
     }
     extra.domain = [a, b];
   }
+  if (c.endpoints != null) {
+    if (!Array.isArray(c.endpoints) || c.endpoints.length < 2) {
+      throw new Error('curve endpoints must be [left, right] of "open" | "closed" | "none"');
+    }
+    const normEnd = (v) => {
+      const s = String(v || "none").trim().toLowerCase();
+      if (s === "open" || s === "closed" || s === "none") return s;
+      throw new Error(`invalid curve endpoint "${v}" (use "open" | "closed" | "none")`);
+    };
+    extra.endpoints = [normEnd(c.endpoints[0]), normEnd(c.endpoints[1])];
+  }
   return extra;
 }
 
@@ -672,6 +685,9 @@ function placePlotPoint(doc, op, nextId, ctx) {
     throw new Error(`${ctx}: u,v (or mathX,mathY) must be finite`);
   }
   const w = coordWorldFromAxis(plot, u, v);
+  if (!Number.isFinite(w.x) || !Number.isFinite(w.y)) {
+    throw new Error(`${ctx}: (${u}, ${v}) cannot be mapped on this plot (check log axis domain > 0)`);
+  }
   const id = resolveId(op, nextId, "p");
   if (doc.points.some((p) => p.id === id)) throw new Error(`${ctx}: duplicate id ${id}`);
   const p = { id, x: w.x, y: w.y };
@@ -693,8 +709,9 @@ function placePlotPoint(doc, op, nextId, ctx) {
 }
 
 function addAxisProjection(doc, nextId, plot, point, axis, math, style, tickLabel, appearance, forceTickLabel) {
-  const footW =
-    axis === "x" ? coordWorldFromAxis(plot, math, 0) : coordWorldFromAxis(plot, 0, math);
+  const f = coordPlotFrame(plot);
+  const footW = axis === "x" ? { x: point.x, y: f.axisY } : { x: f.axisX, y: point.y };
+  if (!Number.isFinite(footW.x) || !Number.isFinite(footW.y)) return;
   const foot = pushPoint(doc, nextId, footW.x, footW.y, undefined, undefined, true, appearance);
   if (foot.id !== point.id) pushSegment(doc, nextId, point.id, foot.id, style, undefined, appearance);
   if (tickLabel == null || String(tickLabel) === "") return;
@@ -727,6 +744,11 @@ const CURVE_TOPLEVEL_PARAM_KEYS = new Set([
   "c",
   "a",
   "b",
+  "d",
+  "p",
+  "mu",
+  "sigma",
+  "coeffs",
   "A",
   "B",
   "C",
@@ -759,13 +781,13 @@ function normalizeAndValidateCurve(raw, ctx, nextId) {
   }
   if (raw.type == null || String(raw.type).trim() === "") {
     throw new Error(
-      `${ctx}: curve "type" is required (one of: line, vline, quad, log, ln, exp, circle, sin, cos, tan, polyline, spline)`
+      `${ctx}: curve "type" is required (one of: line, vline, quad, cubic, poly, reciprocal, normal, power, sqrt, abs, log, ln, exp, circle, sin, cos, tan, polyline, spline)`
     );
   }
   const rawType = String(raw.type).trim();
   if (!CURVE_TYPES.has(rawType)) {
     throw new Error(
-      `${ctx}: unknown curve type "${rawType}". Allowed: line, vline, quad, log, ln, exp, circle, sin, cos, tan, polyline, spline`
+      `${ctx}: unknown curve type "${rawType}". Allowed: line, vline, quad, cubic, poly, reciprocal, normal, power, sqrt, abs, log, ln, exp, circle, sin, cos, tan, polyline, spline`
     );
   }
   const ctype = rawType === "log10" ? "log" : rawType;
@@ -830,6 +852,11 @@ function normalizeAndValidateCurve(raw, ctx, nextId) {
           throw new Error(`${ctx}: params.points must contain at least 2 finite [x,y] points`);
         }
         effectiveParams.points = cleaned;
+      } else if (pk === "coeffs") {
+        if (!Array.isArray(pv) || pv.length < 1 || !pv.every((n) => Number.isFinite(Number(n)))) {
+          throw new Error(`${ctx}: params.coeffs must be a non-empty array of finite numbers [c0, c1, ...]`);
+        }
+        effectiveParams.coeffs = pv.map((n) => Number(n));
       } else if (pk === "circleForm") {
         if (pv != null && pv !== "general" && pv !== "standard" && pv !== "center") {
           throw new Error(`${ctx}: params.circleForm must be "general" | "standard" | "center"`);
@@ -839,6 +866,9 @@ function normalizeAndValidateCurve(raw, ctx, nextId) {
       } else if (pv != null && !Number.isFinite(Number(pv))) {
         throw new Error(`${ctx}: params.${pk} must be a finite number`);
       }
+    }
+    if (ctype === "poly" && !Array.isArray(effectiveParams.coeffs)) {
+      throw new Error(`${ctx}: poly requires params.coeffs (array of finite numbers), e.g. ${spec.example}`);
     }
     if ((ctype === "polyline" || ctype === "spline") && !Array.isArray(effectiveParams.points)) {
       throw new Error(`${ctx}: ${ctype} requires params.points (array of ≥2 [x,y] pairs), e.g. ${spec.example}`);
@@ -860,6 +890,13 @@ function defaultCurveParams(type) {
   if (type === "line") return { m: -1, c: 4 };
   if (type === "vline") return { x: 0 };
   if (type === "quad") return { a: 1, b: 0, c: 0 };
+  if (type === "cubic") return { a: 1, b: 0, c: 0, d: 0 };
+  if (type === "poly") return { coeffs: [0, 1] };
+  if (type === "reciprocal") return { a: 1, h: 0, k: 0, p: 1 };
+  if (type === "normal") return { mu: 0, sigma: 1 };
+  if (type === "power") return { a: 1, p: 2, h: 0, k: 0 };
+  if (type === "sqrt") return { a: 1, b: 1, h: 0, k: 0 };
+  if (type === "abs") return { a: 1, h: 0, k: 0 };
   if (type === "log" || type === "log10") return { a: 1, base: 10 };
   if (type === "ln") return { a: 1 };
   if (type === "exp") return { a: 1, b: Math.E };
@@ -1124,7 +1161,14 @@ function applyAreaBetweenCurves(doc, op, nextId, ctx) {
   }
   const left = resolveCurveRef(plot, raw1, false);
   const raw2 = curveRef(op, 2);
-  const right = raw2 == null || raw2 === "" ? resolveCurveRef(plot, "xAxis", true) : resolveCurveRef(plot, raw2, true);
+  let right;
+  if (raw2 == null || raw2 === "" || String(raw2).trim().toLowerCase() === "xaxis" || String(raw2).trim().toLowerCase() === "x-axis") {
+    const fPlot = coordPlotFrame(plot);
+    const yBase = fPlot.yZeroIn ? 0 : fPlot.ymin;
+    right = { curve: { type: "line", params: { m: 0, c: yBase }, ephemeral: true } };
+  } else {
+    right = resolveCurveRef(plot, raw2, true);
+  }
   if (left.missing || right.missing || left.bad || right.bad || !left.curve || !right.curve) {
     warnSkip(ctx, "curve not found; skipped");
     return doc;
@@ -1172,6 +1216,7 @@ function applyAreaBetweenCurves(doc, op, nextId, ctx) {
       const pointIds = [];
       for (const pt of ring) {
         const w = coordWorldFromAxis(plot, pt.u, pt.v);
+        if (!Number.isFinite(w.x) || !Number.isFinite(w.y)) continue;
         pointIds.push(pushPoint(doc, nextId, w.x, w.y, undefined, undefined, true, op).id);
       }
       if (new Set(pointIds).size < 3) continue;
@@ -1816,6 +1861,37 @@ const DSE_WORLD_XY_OPS = new Set([
   "addEnergyLevels",
   "addCRO",
   "addOscilloscope",
+  "addPivot",
+  "addHinge",
+  "addFulcrum",
+  "addSpringBalance",
+  "addNewtonMeter",
+  "addRuler",
+  "addRetortStand",
+  "addHollowArrow",
+  "addThermometer",
+  "addBeaker",
+  "addPistonCylinder",
+  "addSyringe",
+  "addSerpentineCoil",
+  "addEyeCrossSection",
+  "addUltrasoundProbe",
+  "addCelestial",
+  "addSun",
+  "addStar",
+  "addAcoustic",
+  "addLoudspeaker",
+  "addMicrophone",
+  "addVibrator",
+  "addMagnet",
+  "addBarMagnet",
+  "addRotationArrow",
+  "addParticle",
+  "addCharge",
+  "addWireCross",
+  "addEnergyLevels",
+  "addCRO",
+  "addOscilloscope",
 ]);
 
 /** Shift world coordinates of one DSE template op. Label offsets stay put. */
@@ -1932,6 +2008,7 @@ const HANDLERS = {
       b,
       style: styleOr(op.style, "solid"),
     };
+    if (op.hidden === true) seg.hidden = true;
     stampAppearance(seg, op);
     doc.segments.push(seg);
     refreshAutoLabels(doc, [a, b]);
@@ -2163,7 +2240,39 @@ const HANDLERS = {
 
   addLengthLabel(doc, op, nextId) {
     const id = resolveId(op, nextId, "ll");
-    requireSegment(doc, op.segmentId, "addLengthLabel");
+    let pa = null;
+    let pb = null;
+    const row = { id };
+    if (op.segmentId != null && String(op.segmentId) !== "") {
+      requireSegment(doc, op.segmentId, "addLengthLabel");
+      const seg = doc.segments.find((s) => s.id === op.segmentId);
+      pa = seg ? pointById(doc, seg.a) : null;
+      pb = seg ? pointById(doc, seg.b) : null;
+      row.segmentId = op.segmentId;
+    } else if (op.a != null && op.b != null) {
+      const aId = requirePoint(doc, op.a, "addLengthLabel");
+      const bId = requirePoint(doc, op.b, "addLengthLabel");
+      pa = pointById(doc, aId);
+      pb = pointById(doc, bId);
+      row.a = aId;
+      row.b = bId;
+    } else if (op.x1 != null && op.y1 != null && op.x2 != null && op.y2 != null) {
+      const x1 = Number(op.x1);
+      const y1 = Number(op.y1);
+      const x2 = Number(op.x2);
+      const y2 = Number(op.y2);
+      if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) {
+        throw new Error("addLengthLabel: x1,y1,x2,y2 must be finite numbers");
+      }
+      pa = { x: x1, y: y1 };
+      pb = { x: x2, y: y2 };
+      row.x1 = x1;
+      row.y1 = y1;
+      row.x2 = x2;
+      row.y2 = y2;
+    } else {
+      throw new Error("addLengthLabel: segmentId, or (a, b) point IDs, or (x1, y1, x2, y2) required");
+    }
     const style =
       op.style === "dim" || op.style === 2 || op.style === "2"
         ? "dim"
@@ -2183,18 +2292,10 @@ const HANDLERS = {
       op.stroke === "solid" || op.stroke === "dashed" || op.stroke === "dotted"
         ? op.stroke
         : "dotted";
-    const seg = doc.segments.find((s) => s.id === op.segmentId);
-    const pa = seg ? pointById(doc, seg.a) : null;
-    const pb = seg ? pointById(doc, seg.b) : null;
-    /** @type {{ id: string, segmentId: string, text: string, side: 1|-1, style: string, orient: string, stroke?: string, size?: number }} */
-    const row = {
-      id,
-      segmentId: op.segmentId,
-      text: op.text != null ? String(op.text) : "",
-      side: normalizeLengthSide(op.side, pa, pb),
-      style,
-      orient,
-    };
+    row.text = op.text != null ? String(op.text) : "";
+    row.side = normalizeLengthSide(op.side, pa, pb);
+    row.style = style;
+    row.orient = orient;
     if (style === "arcs") row.stroke = stroke;
     if (op.size != null && Number.isFinite(Number(op.size))) {
       row.size = Math.min(48, Math.max(10, Math.round(Number(op.size))));
@@ -2472,6 +2573,7 @@ const HANDLERS = {
       style: styleOr(op.style, "solid"),
       mode,
     };
+    if (op.reflex === true) row.reflex = true;
     stampAppearance(row, op);
     doc.sectors.push(row);
     return doc;
@@ -2715,6 +2817,11 @@ const HANDLERS = {
         }
       }
       const n0 = doc.points.length;
+      const s0 = doc.segments.length;
+      const e0 = doc.ellipses.length;
+      const c0 = doc.circles.length;
+      const sec0 = doc.sectors.length;
+      const l0 = doc.labels.length;
       applyBuiltinTemplate(doc, kind, {
         dx: x0,
         dy: y0,
@@ -2728,6 +2835,12 @@ const HANDLERS = {
         labels: op.labels,
       });
       finishSolidExtras(doc, nextId, kind, doc.points.slice(n0), op, prefix);
+      for (let i = n0; i < doc.points.length; i++) stampAppearance(doc.points[i], op);
+      for (let i = s0; i < doc.segments.length; i++) stampAppearance(doc.segments[i], op);
+      for (let i = e0; i < doc.ellipses.length; i++) stampAppearance(doc.ellipses[i], op);
+      for (let i = c0; i < doc.circles.length; i++) stampAppearance(doc.circles[i], op);
+      for (let i = sec0; i < doc.sectors.length; i++) stampAppearance(doc.sectors[i], op);
+      for (let i = l0; i < doc.labels.length; i++) stampAppearance(doc.labels[i], op);
       return doc;
     }
 
@@ -2738,43 +2851,47 @@ const HANDLERS = {
           : String.fromCharCode(65 + i);
       registerShapeVertexAlias(doc, prefix, text, p.id);
       if (!(op.label || op.labels)) return;
-      HANDLERS.addLabel(doc, { pointId: p.id, text, ox: -10, oy: -12 }, nextId);
+      HANDLERS.addLabel(doc, { pointId: p.id, text, ox: -10, oy: -12, ...appearanceFields(op) }, nextId);
     };
 
     if (kind === "circle") {
       const cHint = prefix ? `${prefix}0` : op.centerId;
       const tHint = prefix ? `${prefix}1` : op.throughId;
-      const c = pushPoint(doc, nextId, x0, y0, cHint || undefined);
-      const t = pushPoint(doc, nextId, x0 + w, y0, tHint || undefined);
+      const c = pushPoint(doc, nextId, x0, y0, cHint || undefined, undefined, undefined, op);
+      const t = pushPoint(doc, nextId, x0 + w, y0, tHint || undefined, undefined, undefined, op);
       labelPoint(c, 0);
       labelPoint(t, 1);
       const id = resolveId(op, nextId, "cir");
-      doc.circles.push({
+      const cir = {
         id,
         centerId: c.id,
         throughId: t.id,
         style,
-      });
+      };
+      stampAppearance(cir, op);
+      doc.circles.push(cir);
       return doc;
     }
 
     if (kind === "semicircle") {
-      const a = pushPoint(doc, nextId, x0, y0, prefix ? `${prefix}0` : undefined);
-      const b = pushPoint(doc, nextId, x0 + w, y0, prefix ? `${prefix}1` : undefined);
-      const c = pushPoint(doc, nextId, x0 + w / 2, y0, prefix ? `${prefix}2` : undefined);
+      const a = pushPoint(doc, nextId, x0, y0, prefix ? `${prefix}0` : undefined, undefined, undefined, op);
+      const b = pushPoint(doc, nextId, x0 + w, y0, prefix ? `${prefix}1` : undefined, undefined, undefined, op);
+      const c = pushPoint(doc, nextId, x0 + w / 2, y0, prefix ? `${prefix}2` : undefined, undefined, undefined, op);
       labelPoint(a, 0);
       labelPoint(b, 1);
       labelPoint(c, 2);
-      pushSegment(doc, nextId, a.id, b.id, style, prefix ? `${prefix}s0` : undefined);
+      pushSegment(doc, nextId, a.id, b.id, style, prefix ? `${prefix}s0` : undefined, op);
       const id = resolveId(op, nextId, "sec");
-      doc.sectors.push({
+      const sec = {
         id,
         centerId: c.id,
         startId: a.id,
         endId: b.id,
         style,
         mode: "arc",
-      });
+      };
+      stampAppearance(sec, op);
+      doc.sectors.push(sec);
       return doc;
     }
 
@@ -2896,7 +3013,7 @@ const HANDLERS = {
       const a = ids[i];
       const b = ids[(i + 1) % ids.length];
       const segHint = prefix ? `${prefix}s${i}` : undefined;
-      pushSegment(doc, nextId, a, b, edgeStyle, segHint);
+      pushSegment(doc, nextId, a, b, edgeStyle, segHint, op);
     }
     return doc;
   },
@@ -3127,9 +3244,15 @@ const HANDLERS = {
     if (yStep != null) plot.yStep = yStep;
     if (xUnitPx != null) plot.xUnitPx = xUnitPx;
     if (yUnitPx != null) plot.yUnitPx = yUnitPx;
-    if (op.axisLabelXPos != null && String(op.axisLabelXPos).trim().toLowerCase() === "right") {
-      plot.axisLabelXPos = "right";
+    if (op.axisLabelXPos != null) {
+      const xp = String(op.axisLabelXPos).trim().toLowerCase();
+      if (xp === "right" || xp === "bottom") plot.axisLabelXPos = xp;
     }
+    if (op.axisLabelYPos != null) {
+      const yp = String(op.axisLabelYPos).trim().toLowerCase();
+      if (yp === "top" || yp === "side") plot.axisLabelYPos = yp;
+    }
+    if (op.showArrows === false) plot.showArrows = false;
     // Physics graph extensions (millimeter graph paper, log/reversed axes, markers, vertical bands, scale bar)
     if (op.showGrid === true) plot.showGrid = true;
     if (op.showAxes === false) plot.showAxes = false;
@@ -3233,17 +3356,19 @@ const HANDLERS = {
     const prefix = op.idPrefix != null ? String(op.idPrefix) : "";
     const idOf = new Map();
     for (const p of built.placed) {
-      const pt = pushPoint(doc, nextId, p.x, p.y, `${prefix}${p.key}`);
+      const pt = pushPoint(doc, nextId, p.x, p.y, `${prefix}${p.key}`, undefined, undefined, op);
       idOf.set(p.key, pt.id);
       if (p.text != null) {
-        doc.labels.push({
+        const lab = {
           id: nextId("lab"),
           pointId: pt.id,
           text: p.text,
           ox: p.ox,
           oy: p.oy,
           size: doc.labelFontSize || 16,
-        });
+        };
+        stampAppearance(lab, op);
+        doc.labels.push(lab);
       }
     }
     built.edges.forEach((e, i) => {
@@ -3253,7 +3378,8 @@ const HANDLERS = {
         idOf.get(e.a),
         idOf.get(e.b),
         e.style,
-        prefix ? `${prefix}s${i}` : undefined
+        prefix ? `${prefix}s${i}` : undefined,
+        op
       );
     });
     return doc;
@@ -3281,6 +3407,93 @@ const HANDLERS = {
   /** Shade between two graphs. addFill kind "betweenCurves" is the same op. */
   addAreaBetweenCurves(doc, op, nextId) {
     return applyAreaBetweenCurves(doc, op, nextId, "addAreaBetweenCurves");
+  },
+
+  /** Tangent (or normal:true) line to a coord-plot curve at x = u. */
+  addCurveTangent(doc, op, nextId) {
+    const plot = resolveCoordPlot(doc, op.plotId);
+    if (!plot) {
+      warnSkip("addCurveTangent", "coord plot not found; skipped");
+      return doc;
+    }
+    const ref = op.curve != null ? op.curve : op.curveId != null ? op.curveId : 0;
+    const resolved = resolveCurveRef(plot, ref, false);
+    if (resolved.missing || resolved.bad || !resolved.curve) {
+      throw new Error(`addCurveTangent: curve not found: ${ref}`);
+    }
+    const u0 = Number(op.u != null ? op.u : op.x != null ? op.x : op.mathX);
+    if (!Number.isFinite(u0)) throw new Error("addCurveTangent: u (or x) must be finite");
+    const y0 = coordEvalY(resolved.curve, u0, plot);
+    if (!Number.isFinite(y0)) {
+      throw new Error(`addCurveTangent: curve is undefined at u=${u0}`);
+    }
+    const h = Math.max(1e-5, Math.abs(u0) * 1e-5);
+    const yp = coordEvalY(resolved.curve, u0 + h, plot);
+    const ym = coordEvalY(resolved.curve, u0 - h, plot);
+    let slope;
+    if (Number.isFinite(yp) && Number.isFinite(ym)) slope = (yp - ym) / (2 * h);
+    else if (Number.isFinite(yp)) slope = (yp - y0) / h;
+    else if (Number.isFinite(ym)) slope = (y0 - ym) / h;
+    else throw new Error(`addCurveTangent: cannot compute derivative at u=${u0}`);
+    const isNormal = op.normal === true;
+    const id = resolveId(op, nextId, "curve");
+    let curveObj;
+    if (isNormal && Math.abs(slope) < 1e-9) {
+      curveObj = normalizeAndValidateCurve(
+        {
+          id,
+          type: "vline",
+          params: { x: u0 },
+          style: op.style || "dashed",
+          color: op.color,
+          label: op.label,
+          ...appearanceFields(op),
+        },
+        "addCurveTangent",
+        nextId
+      );
+    } else {
+      const m = isNormal ? -1 / slope : slope;
+      const c = y0 - m * u0;
+      let domain = op.domain;
+      if (domain == null && op.halfSpan != null && Number.isFinite(Number(op.halfSpan)) && Number(op.halfSpan) > 0) {
+        const hs = Number(op.halfSpan);
+        domain = [u0 - hs, u0 + hs];
+      }
+      curveObj = normalizeAndValidateCurve(
+        {
+          id,
+          type: "line",
+          params: { m, c },
+          domain,
+          style: op.style || "dashed",
+          color: op.color,
+          label: op.label,
+          ...appearanceFields(op),
+        },
+        "addCurveTangent",
+        nextId
+      );
+    }
+    if (!Array.isArray(plot.curves)) plot.curves = [];
+    plot.curves.push(curveObj);
+    if (op.showPoint === true || op.pointId != null || op.pointLabel != null) {
+      placePlotPoint(
+        doc,
+        {
+          plotId: plot.id,
+          id: op.pointId,
+          u: u0,
+          v: y0,
+          label: op.pointLabel,
+          marker: op.marker,
+          ...appearanceFields(op),
+        },
+        nextId,
+        "addCurveTangent"
+      );
+    }
+    return doc;
   },
 
   setView(doc, op) {
@@ -3566,6 +3779,66 @@ const HANDLERS = {
   addCRO(doc, op, nextId) {
     return pushPhysicsItem(doc, op, nextId, "cro", "cro");
   },
+
+  /** HKDSE Physics P1: mechanical fulcrum triangle or wall pin hinge. */
+  addPivot(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "pivot", "piv");
+  },
+
+  /** HKDSE Physics P1: hanging/pulling spring balance (Newton meter) with pointer & hook. */
+  addSpringBalance(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "springBalance", "sbal");
+  },
+
+  /** HKDSE Physics P1: graduated metre rule / linear scale bar. */
+  addRuler(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "ruler", "rul");
+  },
+
+  /** HKDSE Physics P1: laboratory retort stand with base, vertical rod, bosshead and clamp jaws. */
+  addRetortStand(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "retortStand", "rstd");
+  },
+
+  /** HKDSE Physics P1: block outline arrow for motion, beam, or heat-flow direction. */
+  addHollowArrow(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "hollowArrow", "harr");
+  },
+
+  /** HKDSE Physics P1: liquid-in-glass thermometer (straight or 90° bent). */
+  addThermometer(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "thermometer", "thm");
+  },
+
+  /** HKDSE Physics P1: open glass beaker with optional liquid level & water ripples. */
+  addBeaker(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "beaker", "bkr");
+  },
+
+  /** HKDSE Physics P1: trapped gas piston-cylinder or syringe with hatched piston & rod. */
+  addPistonCylinder(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "pistonCylinder", "pist");
+  },
+
+  /** HKDSE Physics P1: serpentine immersion heater / cooling coil tube. */
+  addSerpentineCoil(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "serpentineCoil", "scoil");
+  },
+
+  /** HKDSE Physics P1 (Medical): eyeball cross-section with cornea, iris, lens, optic axis & retina. */
+  addEyeCrossSection(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "eyeCrossSection", "eyec");
+  },
+
+  /** HKDSE Physics P1 (Medical): ultrasound transducer probe + gel + layered tissue stack. */
+  addUltrasoundProbe(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "ultrasoundProbe", "usnd");
+  },
+
+  /** HKDSE Physics P1 (Astronomy): celestial sun (with corona rays), 5-point star, or ringed planet. */
+  addCelestial(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "celestial", "cel");
+  },
 };
 
 /** Aliases for AI-friendly names */
@@ -3615,6 +3888,12 @@ HANDLERS.addBarMagnet = HANDLERS.addMagnet;
 HANDLERS.addCharge = HANDLERS.addParticle;
 HANDLERS.addWireCross = HANDLERS.addParticle;
 HANDLERS.addOscilloscope = HANDLERS.addCRO;
+HANDLERS.addHinge = (doc, op, nextId) => HANDLERS.addPivot(doc, { ...op, style: "hinge" }, nextId);
+HANDLERS.addFulcrum = (doc, op, nextId) => HANDLERS.addPivot(doc, { ...op, style: "fulcrum" }, nextId);
+HANDLERS.addNewtonMeter = HANDLERS.addSpringBalance;
+HANDLERS.addSyringe = HANDLERS.addPistonCylinder;
+HANDLERS.addSun = (doc, op, nextId) => HANDLERS.addCelestial(doc, { ...op, body: "sun" }, nextId);
+HANDLERS.addStar = (doc, op, nextId) => HANDLERS.addCelestial(doc, { ...op, body: "star" }, nextId);
 
 function resolvePhysicsCoord(doc, ref, ctx) {
   if (typeof ref === "string" && ref.trim() !== "") {
@@ -3666,6 +3945,19 @@ function resolvePhysicsOpPoints(doc, op, kind) {
       if (typeof entry === "string") {
         const p = resolvePhysicsCoord(doc, entry, ctx);
         return p ? [p.x, p.y] : entry;
+      }
+      return entry;
+    });
+  }
+  if (Array.isArray(raw.sources)) {
+    raw.sources = raw.sources.map((entry) => {
+      if (typeof entry === "string") {
+        const p = resolvePhysicsCoord(doc, entry, ctx);
+        return p ? { x: p.x, y: p.y } : entry;
+      }
+      if (entry && typeof entry === "object" && !Array.isArray(entry) && entry.at != null && entry.x == null && entry.y == null) {
+        const p = resolvePhysicsCoord(doc, entry.at, ctx);
+        if (p) return { ...entry, x: p.x, y: p.y };
       }
       return entry;
     });

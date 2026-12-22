@@ -336,7 +336,7 @@ export function applyBearing(doc, op, nextId, api) {
   /** @type {Record<string, string>} */
   const axisId = { N: tip.id };
   if (op.showCross === true || op.showCross === "true") {
-    const tick = 14;
+    const tick = Math.max(48, Math.round(northLen * 0.78));
     const east = pushPoint(doc, nextId, at.x + tick, at.y, undefined, undefined, true, op);
     const west = pushPoint(doc, nextId, at.x - tick, at.y, undefined, undefined, true, op);
     const south = pushPoint(doc, nextId, at.x, at.y + tick, undefined, undefined, true, op);
@@ -575,7 +575,7 @@ export function applyPieChart(doc, op, nextId, api) {
   for (const row of placed) {
     const patternRaw = row.slice.pattern != null ? row.slice.pattern : op.pattern;
     const pattern = patternRaw != null && patternRaw !== "" ? String(patternRaw) : "solid";
-    const hatch = pattern.trim().toLowerCase() === "hatch";
+    const hatch = pattern.trim().toLowerCase() !== "solid" && pattern.trim().toLowerCase() !== "";
     const explicitSliceColor = row.slice.color != null && row.slice.color !== "";
     const explicitOpColor = op.color != null && op.color !== "";
     const color = explicitSliceColor

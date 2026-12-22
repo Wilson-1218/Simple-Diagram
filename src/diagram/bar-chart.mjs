@@ -6,7 +6,12 @@
  * data area (where category axis meets value axis).
  */
 
-import { hatchStrokesInRect, normalizeFillPattern } from "./hatch.mjs";
+import {
+  hatchStrokesInRect,
+  normalizeFillPattern,
+  isPatternedFill,
+  patternPrimitivesInRect,
+} from "./hatch.mjs";
 import { approxTextWidth } from "./length-mark.mjs";
 
 function num(v, fallback) {
@@ -169,6 +174,7 @@ export function barChartParts(bc) {
   const barW = Math.max(2, slot - gap);
   const bars = [];
   const hatch = [];
+  const stippleDots = [];
   for (let i = 0; i < n; i++) {
     const val = bc.values[i];
     const bx = bc.x + i * slot + gap / 2;
@@ -183,12 +189,12 @@ export function barChartParts(bc) {
       label: bc.categories[i],
     };
     bars.push(bar);
-    if (bc.barPattern === "hatch" && bar.h > 1e-6) {
-      for (const s of hatchStrokesInRect(bar.x, bar.y, bar.w, bar.h, {
+    if (isPatternedFill(bc.barPattern) && bar.h > 1e-6) {
+      const prims = patternPrimitivesInRect(bar.x, bar.y, bar.w, bar.h, bc.barPattern, {
         spacing: bc.hatchSpacing,
-      })) {
-        hatch.push(s);
-      }
+      });
+      for (const s of prims.lines) hatch.push(s);
+      for (const d of prims.dots) stippleDots.push(d);
     }
   }
 
@@ -273,6 +279,7 @@ export function barChartParts(bc) {
     title,
     frameSides,
     hatch,
+    stippleDots,
   };
 }
 

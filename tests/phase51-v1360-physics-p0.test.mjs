@@ -16,10 +16,10 @@ import {
 } from "../src/diagram/index.mjs";
 import { callTool } from "../mcp/server.mjs";
 
-test("P0 catalog & registries: 105 ops, 21 circuit components, 24 physics kinds, 7 fill patterns", () => {
-  assert.equal(OP_NAMES.length, 105);
+test("P0 catalog & registries: 124 ops, 21 circuit components, 36 physics kinds, 7 fill patterns", () => {
+  assert.equal(OP_NAMES.length, 124);
   assert.equal(CIRCUIT_COMPONENTS.size, 21);
-  assert.equal(PHYSICS_KINDS.size, 24);
+  assert.equal(PHYSICS_KINDS.size, 36);
   assert.equal(FILL_PATTERNS.size, 7);
   for (const name of OP_NAMES) {
     assert.ok(OP_CATALOG[name], `OP_CATALOG missing ${name}`);
@@ -304,7 +304,7 @@ test("P0 optics, waves, EM & atomic primitives E2E: wavefronts, particleWave, sp
 
 test("MCP discovery exposes all P0 physics ops, 21 circuit components, and updated guides", () => {
   const phyList = JSON.parse(callTool("list_ops", { category: "physics" }).content[0].text);
-  assert.equal(phyList.opCount, 41);
+  assert.equal(phyList.opCount, 59);
   assert.equal(phyList.circuitComponents.length, 21);
   assert.ok(phyList.circuitComponents.includes("transformer"));
   assert.ok(phyList.circuitComponents.includes("photocell"));

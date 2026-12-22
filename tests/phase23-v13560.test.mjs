@@ -371,8 +371,14 @@ async function connectPage(wsUrl, url) {
   });
   let id = 0;
   const pending = new Map();
+  let onLoad = null;
   ws.addEventListener("message", (ev) => {
     const msg = JSON.parse(ev.data);
+    if (msg.method === "Page.loadEventFired" && onLoad) {
+      const fn = onLoad;
+      onLoad = null;
+      fn();
+    }
     if (msg.id && pending.has(msg.id)) {
       const p = pending.get(msg.id);
       pending.delete(msg.id);
@@ -389,11 +395,16 @@ async function connectPage(wsUrl, url) {
       ws.send(JSON.stringify(packet));
     });
   }
-  const { targetId } = await send("Target.createTarget", { url });
+  const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   const call = (method, params = {}) => send(method, params, sessionId);
   await call("Runtime.enable");
   await call("Page.enable");
+  const loaded = new Promise((res) => {
+    onLoad = res;
+  });
+  await call("Page.navigate", { url });
+  await loaded;
   return {
     eval(expression, awaitPromise) {
       return call("Runtime.evaluate", {

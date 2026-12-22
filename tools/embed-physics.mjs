@@ -17,7 +17,15 @@ const appPath = path.join(root, "app.js");
 const BEGIN = "/* @@PHYSICS_ENGINE_BEGIN@@ */";
 const END = "/* @@PHYSICS_ENGINE_END@@ */";
 
-const FILES = ["core.mjs", "circuits.mjs", "mechanics.mjs", "optics-waves.mjs", "electromagnetism.mjs", "atomic-lab.mjs"];
+const FILES = [
+  "core.mjs",
+  "circuits.mjs",
+  "mechanics.mjs",
+  "optics-waves.mjs",
+  "electromagnetism.mjs",
+  "atomic-lab.mjs",
+  "lab-medical.mjs",
+];
 
 function stripModuleSyntax(src) {
   return src
@@ -61,6 +69,18 @@ export function buildPhysicsEmbedBody() {
         case "particle": return particleParts(item);
         case "energyLevels": return energyLevelsParts(item);
         case "cro": return croParts(item);
+        case "pivot": return pivotParts(item);
+        case "springBalance": return springBalanceParts(item);
+        case "ruler": return rulerParts(item);
+        case "retortStand": return retortStandParts(item);
+        case "hollowArrow": return hollowArrowParts(item);
+        case "thermometer": return thermometerParts(item);
+        case "beaker": return beakerParts(item);
+        case "pistonCylinder": return pistonCylinderParts(item);
+        case "serpentineCoil": return serpentineCoilParts(item);
+        case "eyeCrossSection": return eyeCrossSectionParts(item);
+        case "ultrasoundProbe": return ultrasoundProbeParts(item);
+        case "celestial": return celestialParts(item);
         default: return emptyParts();
       }
     }
@@ -78,7 +98,18 @@ export function buildPhysicsEmbedBody() {
       for (const pl of parts.polylines) { for (const p of pl.points || []) add(p.x, p.y); }
       for (const pg of parts.polygons) { for (const p of pg.points || []) add(p.x, p.y); }
       for (const c of parts.circles) { add(c.cx - c.r, c.cy - c.r); add(c.cx + c.r, c.cy + c.r); }
-      for (const a of parts.arcs) { add(a.cx - a.r, a.cy - a.r); add(a.cx + a.r, a.cy + a.r); }
+      for (const a of parts.arcs) {
+        add(a.cx + Math.cos(a.a0) * a.r, a.cy + Math.sin(a.a0) * a.r);
+        add(a.cx + Math.cos(a.a1) * a.r, a.cy + Math.sin(a.a1) * a.r);
+        let sweep = a.ccw ? a.a0 - a.a1 : a.a1 - a.a0;
+        while (sweep < 0) sweep += Math.PI * 2;
+        if (sweep > Math.PI * 2) sweep = Math.PI * 2;
+        for (const ang of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+          let diff = a.ccw ? a.a0 - ang : ang - a.a0;
+          while (diff < 0) diff += Math.PI * 2;
+          if (diff <= sweep + 1e-6) add(a.cx + Math.cos(ang) * a.r, a.cy + Math.sin(ang) * a.r);
+        }
+      }
       for (const t of parts.texts) {
         const fs = Number(t.size) > 0 ? Number(t.size) : 14;
         const tw = Math.max(fs * 0.6, String(t.text || "").length * fs * 0.56);

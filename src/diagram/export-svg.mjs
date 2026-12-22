@@ -175,6 +175,7 @@ function boundsOf(doc, pad = 24) {
     add(c.x + r, c.y + r);
   }
   for (const raw of doc.boxWhiskers || []) {
+    if (!elementShown(raw, doc.layers)) continue;
     try {
       addBoxWhiskerBounds(normalizeBoxWhisker(raw), add);
     } catch {
@@ -374,10 +375,26 @@ function addLengthLabelBounds(doc, add) {
   const uu = CANVAS_LINE_PX / DEFAULT_MIN_STROKE_MM;
   for (const ll of doc.lengthLabels || []) {
     if (!ll) continue;
-    const seg = (doc.segments || []).find((s) => s.id === ll.segmentId);
-    if (!seg) continue;
-    const a = pts.get(seg.a);
-    const b = pts.get(seg.b);
+    let a = null;
+    let b = null;
+    if (ll.segmentId) {
+      const seg = (doc.segments || []).find((s) => s.id === ll.segmentId);
+      if (seg) {
+        a = pts.get(seg.a);
+        b = pts.get(seg.b);
+      }
+    } else if (ll.a && ll.b) {
+      a = pts.get(ll.a);
+      b = pts.get(ll.b);
+    } else if (
+      Number.isFinite(Number(ll.x1)) &&
+      Number.isFinite(Number(ll.y1)) &&
+      Number.isFinite(Number(ll.x2)) &&
+      Number.isFinite(Number(ll.y2))
+    ) {
+      a = { x: Number(ll.x1), y: Number(ll.y1) };
+      b = { x: Number(ll.x2), y: Number(ll.y2) };
+    }
     if (!a || !b) continue;
     add(a.x, a.y);
     add(b.x, b.y);
@@ -554,7 +571,7 @@ function equalMarkDrawStrokes(basis, group, side, halfLen, gap) {
   return strokes;
 }
 
-function svgArrowHead(tipX, tipY, dirX, dirY, size, halfW) {
+function svgArrowHead(tipX, tipY, dirX, dirY, size, halfW, fillHex = "#111") {
   const len = Math.hypot(dirX, dirY) || 1;
   const ux = dirX / len;
   const uy = dirY / len;
@@ -566,7 +583,7 @@ function svgArrowHead(tipX, tipY, dirX, dirY, size, halfW) {
   const y1 = tipY - uy * back + py * half;
   const x2 = tipX - ux * back - px * half;
   const y2 = tipY - uy * back - py * half;
-  return `<polygon points="${tipX.toFixed(2)},${tipY.toFixed(2)} ${x1.toFixed(2)},${y1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)}" fill="#111" stroke="none"/>\n`;
+  return `<polygon points="${tipX.toFixed(2)},${tipY.toFixed(2)} ${x1.toFixed(2)},${y1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)}" fill="${fillHex}" stroke="none"/>\n`;
 }
 
 /**
@@ -592,10 +609,26 @@ export function angleLabelRadius(rad, fontPx) {
  * @param {ReturnType<typeof resolveInkBudget>} ink
  */
 function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111", coordScale = 1) {
-  const seg = (doc.segments || []).find((s) => s.id === ll.segmentId);
-  if (!seg) return "";
-  const aw = pts.get(seg.a);
-  const bw = pts.get(seg.b);
+  let aw = null;
+  let bw = null;
+  if (ll.segmentId) {
+    const seg = (doc.segments || []).find((s) => s.id === ll.segmentId);
+    if (seg) {
+      aw = pts.get(seg.a);
+      bw = pts.get(seg.b);
+    }
+  } else if (ll.a && ll.b) {
+    aw = pts.get(ll.a);
+    bw = pts.get(ll.b);
+  } else if (
+    Number.isFinite(Number(ll.x1)) &&
+    Number.isFinite(Number(ll.y1)) &&
+    Number.isFinite(Number(ll.x2)) &&
+    Number.isFinite(Number(ll.y2))
+  ) {
+    aw = { x: Number(ll.x1), y: Number(ll.y1) };
+    bw = { x: Number(ll.x2), y: Number(ll.y2) };
+  }
   if (!aw || !bw) return "";
   const a = toS(aw.x, aw.y);
   const b = toS(bw.x, bw.y);
@@ -628,8 +661,8 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111", coordScale = 1)
     out += `<line x1="${tick1.x0.toFixed(2)}" y1="${tick1.y0.toFixed(2)}" x2="${tick1.x1.toFixed(2)}" y2="${tick1.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
     out += `<line x1="${shaft0x.toFixed(2)}" y1="${shaft0y.toFixed(2)}" x2="${lineA.x1.toFixed(2)}" y2="${lineA.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
     out += `<line x1="${lineB.x0.toFixed(2)}" y1="${lineB.y0.toFixed(2)}" x2="${shaft1x.toFixed(2)}" y2="${shaft1y.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
-    out += svgArrowHead(arrow0.tip.x, arrow0.tip.y, arrow0.dir.x, arrow0.dir.y, headLen, headHalf);
-    out += svgArrowHead(arrow1.tip.x, arrow1.tip.y, arrow1.dir.x, arrow1.dir.y, headLen, headHalf);
+    out += svgArrowHead(arrow0.tip.x, arrow0.tip.y, arrow0.dir.x, arrow0.dir.y, headLen, headHalf, inkHex);
+    out += svgArrowHead(arrow1.tip.x, arrow1.tip.y, arrow1.dir.x, arrow1.dir.y, headLen, headHalf, inkHex);
     lx = parts.label.x;
     ly = parts.label.y;
   } else if (style === "arcs") {
@@ -657,13 +690,30 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111", coordScale = 1)
     ly = parts.label.y;
   }
   const deg = (ang * 180) / Math.PI;
-  const tf = `translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${deg.toFixed(2)})`;
-  const common =
-    `transform="${tf}" text-anchor="middle" dominant-baseline="middle" ` +
-    `font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fontPx.toFixed(1)}"`;
   const halo = paperTextHalo(fontPx, ink);
-  // White-paper halo (stroke under fill via paint-order)
-  out += `<text ${common} fill="${inkHex}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill">${escapeXml(ll.text || "")}</text>\n`;
+  const rawText = ll.text || "";
+  if (parseMathRuns(rawText)) {
+    const tf = `translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${deg.toFixed(2)})`;
+    out += `<g transform="${tf}">\n`;
+    out += svgPaintedText({
+      text: rawText,
+      x: 0,
+      y: 0,
+      fontPx,
+      italicIfPlain: true,
+      anchor: "middle",
+      baseline: "middle",
+      fill: inkHex,
+      halo,
+    });
+    out += `</g>\n`;
+  } else {
+    const tf = `translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${deg.toFixed(2)})`;
+    const common =
+      `transform="${tf}" text-anchor="middle" dominant-baseline="middle" ` +
+      `font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fontPx.toFixed(1)}"`;
+    out += `<text ${common} fill="${inkHex}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill">${escapeXml(rawText)}</text>\n`;
+  }
   const attrs = svgDataAttrs(ll);
   return attrs ? `<g${attrs}>\n${out}</g>\n` : out;
 }
@@ -961,10 +1011,12 @@ export function documentToSvg(doc, opts = {}) {
       const spacing = Math.max(2, Number(f.hatchSpacing) || 8) * scale;
       const prims = patternPrimitivesForPolygon(screenPts, pattern, { spacing });
       const strokeCol = paint.color || HATCH_INK_PAPER;
+      const opAttr = paint.opacity < 0.999 ? ` opacity="${paint.opacity.toFixed(3)}"` : "";
+      const patSw = (Number(sw) * 0.85).toFixed(3);
       defs += `<clipPath id="${clipId}"><path d="${d}" /></clipPath>\n`;
-      body += `<g clip-path="url(#${clipId})"${svgDataAttrs(f)}>\n`;
+      body += `<g clip-path="url(#${clipId})"${opAttr}${svgDataAttrs(f)}>\n`;
       for (const s of prims.lines) {
-        body += `<line x1="${s.x1.toFixed(2)}" y1="${s.y1.toFixed(2)}" x2="${s.x2.toFixed(2)}" y2="${s.y2.toFixed(2)}" stroke="${strokeCol}" stroke-width="${sw}" stroke-linecap="butt" />\n`;
+        body += `<line x1="${s.x1.toFixed(2)}" y1="${s.y1.toFixed(2)}" x2="${s.x2.toFixed(2)}" y2="${s.y2.toFixed(2)}" stroke="${strokeCol}" stroke-width="${patSw}" stroke-linecap="butt" />\n`;
       }
       for (const dot of prims.dots) {
         body += `<circle cx="${dot.cx.toFixed(2)}" cy="${dot.cy.toFixed(2)}" r="${dot.r.toFixed(2)}" fill="${strokeCol}" stroke="none" />\n`;
@@ -1239,7 +1291,7 @@ export function documentToSvg(doc, opts = {}) {
 
   const drawableSegs = [];
   for (const seg of doc.segments || []) {
-    if (!shown(seg)) continue;
+    if (!shown(seg) || seg.hidden === true) continue;
     const a = pts.get(seg.a);
     const bpt = pts.get(seg.b);
     if (!a || !bpt) continue;
@@ -1268,6 +1320,7 @@ export function documentToSvg(doc, opts = {}) {
   }
 
   for (const raw of doc.boxWhiskers || []) {
+    if (!shown(raw)) continue;
     let bw;
     try {
       bw = normalizeBoxWhisker(raw);
@@ -1394,6 +1447,10 @@ export function documentToSvg(doc, opts = {}) {
       const b = toS(s.x2, s.y2);
       body += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="#111" stroke-width="${sw}" stroke-linecap="butt" />\n`;
     }
+    for (const d of parts.stippleDots || []) {
+      const c = toS(d.cx, d.cy);
+      body += `<circle cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${Math.max(0.6, d.r * scale).toFixed(2)}" fill="#111" />\n`;
+    }
     if (bc.showAxes) {
       body += line(parts.axisX, false);
       body += line(parts.axisY, false);
@@ -1435,7 +1492,8 @@ export function documentToSvg(doc, opts = {}) {
     }
   }
 
-  for (const cp of doc.coordPlots || []) {
+  const coordsShow = !doc.layers || doc.layers.coordsShow !== false;
+  if (coordsShow) for (const cp of doc.coordPlots || []) {
     if (!cp || typeof cp !== "object") continue;
     // Omitted curves still draw both axes, their open arrows, and axis names.
     const rawCurves = Array.isArray(cp.curves) ? cp.curves : [];
@@ -1451,16 +1509,6 @@ export function documentToSvg(doc, opts = {}) {
       markStroke: ink.markStroke,
       oneToOne: !!ink.oneToOne,
     });
-  }
-
-  // Foreground physics elements (circuit components, wires, blocks, pulleys, springs, lenses, rays, waves, slits, vectors, coils)
-  for (const ph of doc.physics || []) {
-    if (!ph || !shown(ph) || PHYSICS_BG_KINDS.has(ph.kind)) continue;
-    try {
-      body += svgPhysicsItem(ph, toS, ink, scale);
-    } catch {
-      /* skip corrupt */
-    }
   }
 
   if (helpersShow) {

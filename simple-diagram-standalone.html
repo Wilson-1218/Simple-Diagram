@@ -5769,17 +5769,25 @@ square:4</textarea>
       } else {
         minX = 0; minY = 0; maxX = canvas.width; maxY = canvas.height;
       }
-      const strokes = hatchStrokesInRectScreen(minX, minY, maxX - minX, maxY - minY, spacing);
+      const pat = normalizeFillPatternLocal(fill && fill.pattern);
+      const prims = patternPrimitivesInRectScreen(minX, minY, maxX - minX, maxY - minY, pat, spacing);
       // Dark screen: remap default-dark hatch (#111/#000) to light slate; export stays paper ink
-      ctx.strokeStyle = hatchInkForScreen(paint.color);
+      const inkCol = hatchInkForScreen(paint.color);
+      ctx.strokeStyle = inkCol;
+      ctx.fillStyle = inkCol;
       ctx.globalAlpha = paint.opacity;
       ctx.lineWidth = Math.max(1, LINE_WIDTH * 0.85);
       ctx.setLineDash([]);
-      for (const s of strokes) {
+      for (const s of prims.lines) {
         ctx.beginPath();
         ctx.moveTo(s.x1, s.y1);
         ctx.lineTo(s.x2, s.y2);
         ctx.stroke();
+      }
+      for (const d of prims.dots) {
+        ctx.beginPath();
+        ctx.arc(d.cx, d.cy, d.r, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     } else {
@@ -5815,11 +5823,11 @@ square:4</textarea>
   }
 
   /** Screen-space hatch lines (mirrors src/diagram/hatch.mjs for canvas). */
-  function hatchStrokesInRectScreen(x, y, w, h, spacing) {
+  function hatchStrokesInRectScreen(x, y, w, h, spacing, angleOpt) {
     const rw = Number(w), rh = Number(h);
     if (!(rw > 1e-6) || !(rh > 1e-6)) return [];
     const sp = Math.max(2, spacing || 8);
-    const angle = -Math.PI / 4;
+    const angle = Number.isFinite(Number(angleOpt)) ? Number(angleOpt) : -Math.PI / 4;
     const dx = Math.cos(angle), dy = Math.sin(angle);
     const nx = -dy, ny = dx;
     const corners = [[x, y], [x + rw, y], [x, y + rh], [x + rw, y + rh]];
@@ -5836,6 +5844,62 @@ square:4</textarea>
       if (seg) strokes.push(seg);
     }
     return strokes;
+  }
+  /** Multi-pattern primitives in screen space (mirrors src/diagram/hatch.mjs patternPrimitivesInRect). */
+  function patternPrimitivesInRectScreen(x, y, w, h, pattern, spacing) {
+    const pat = normalizeFillPatternLocal(pattern);
+    const rw = Number(w), rh = Number(h);
+    if (!(rw > 1e-6) || !(rh > 1e-6) || pat === "solid") return { lines: [], dots: [] };
+    const sp = Math.max(2, spacing || 8);
+    if (pat === "hatch") return { lines: hatchStrokesInRectScreen(x, y, rw, rh, sp, -Math.PI / 4), dots: [] };
+    if (pat === "hatch-rev") return { lines: hatchStrokesInRectScreen(x, y, rw, rh, sp, Math.PI / 4), dots: [] };
+    if (pat === "crosshatch") {
+      return {
+        lines: hatchStrokesInRectScreen(x, y, rw, rh, sp, -Math.PI / 4).concat(
+          hatchStrokesInRectScreen(x, y, rw, rh, sp, Math.PI / 4)
+        ),
+        dots: [],
+      };
+    }
+    if (pat === "vertical") {
+      const lines = [];
+      for (let px = x + sp * 0.5; px <= x + rw - 1e-6; px += sp) {
+        lines.push({ x1: px, y1: y, x2: px, y2: y + rh });
+      }
+      return { lines, dots: [] };
+    }
+    if (pat === "water") {
+      const lines = [];
+      const rowGap = Math.max(4, sp * 0.85);
+      const dashLen = Math.max(4, sp * 1.1);
+      const colGap = dashLen * 1.9;
+      let row = 0;
+      for (let py = y + rowGap * 0.6; py <= y + rh - 1e-6; py += rowGap) {
+        const off = (row % 2) * (colGap * 0.5);
+        for (let px = x - colGap + off; px <= x + rw; px += colGap) {
+          const x1 = Math.max(x, px);
+          const x2 = Math.min(x + rw, px + dashLen);
+          if (x2 - x1 > 1) lines.push({ x1, y1: py, x2, y2: py });
+        }
+        row++;
+      }
+      return { lines, dots: [] };
+    }
+    if (pat === "stipple") {
+      const dots = [];
+      const step = Math.max(3.5, sp * 0.85);
+      const r = Math.max(0.65, Math.min(1.6, step * 0.13));
+      let row = 0;
+      for (let py = y + step * 0.45; py <= y + rh - 1e-6; py += step) {
+        const off = (row % 2) * (step * 0.5);
+        for (let px = x + step * 0.35 + off; px <= x + rw - 1e-6; px += step) {
+          dots.push({ cx: px, cy: py, r });
+        }
+        row++;
+      }
+      return { lines: [], dots };
+    }
+    return { lines: [], dots: [] };
   }
   function clipLineToAabb(px, py, dx, dy, x, y, w, h) {
     const len = Math.hypot(dx, dy) || 1;
@@ -6604,7 +6668,9 @@ square:4</textarea>
     let delta = a1 - a0;
     while (delta <= -Math.PI) delta += Math.PI * 2;
     while (delta > Math.PI) delta -= Math.PI * 2;
-    // Minor arc; canvas angles increase clockwise with y-down + atan2.
+    if (sec.reflex && Math.abs(delta) < Math.PI) {
+      delta = delta > 0 ? delta - Math.PI * 2 : delta + Math.PI * 2;
+    }
     const anticlockwise = delta < 0;
     return { c, s, e, r, a0, a1, delta, anticlockwise, mode: sec.mode === "sector" ? "sector" : "arc" };
   }
@@ -9138,22 +9204,61 @@ square:4</textarea>
     const type = curve.type || "none";
     if (type === "line") return (p.m ?? 1) * x + (p.c ?? 0);
     if (type === "quad") return (p.a ?? 1) * x * x + (p.b ?? 0) * x + (p.c ?? 0);
+    if (type === "cubic") return (p.a ?? 1) * x * x * x + (p.b ?? 0) * x * x + (p.c ?? 0) * x + (p.d ?? 0);
+    if (type === "poly") {
+      const coeffs = Array.isArray(p.coeffs) ? p.coeffs : [];
+      if (!coeffs.length) return NaN;
+      let acc = 0;
+      for (let i = coeffs.length - 1; i >= 0; i--) acc = acc * x + (Number(coeffs[i]) || 0);
+      return acc;
+    }
+    if (type === "reciprocal") {
+      const dx = x - (p.h ?? 0);
+      if (Math.abs(dx) < 1e-6) return NaN;
+      const denom = Math.pow(dx, p.p ?? 1);
+      if (!Number.isFinite(denom) || Math.abs(denom) < 1e-12) return NaN;
+      return (p.a ?? 1) / denom + (p.k ?? 0);
+    }
+    if (type === "normal") {
+      const mu = p.mu ?? 0;
+      const sigma = p.sigma ?? 1;
+      if (!(sigma > 0)) return NaN;
+      const A = p.A != null && Number.isFinite(Number(p.A)) ? Number(p.A) : 1 / (sigma * Math.sqrt(2 * Math.PI));
+      const z = (x - mu) / sigma;
+      return A * Math.exp(-0.5 * z * z);
+    }
+    if (type === "power") {
+      const dx = x - (p.h ?? 0);
+      const pow = p.p ?? 2;
+      if (dx < 0 && !Number.isInteger(pow)) return NaN;
+      return (p.a ?? 1) * Math.pow(dx, pow) + (p.k ?? 0);
+    }
+    if (type === "sqrt") {
+      const inside = (p.b ?? 1) * (x - (p.h ?? 0));
+      if (inside < 0) return NaN;
+      return (p.a ?? 1) * Math.sqrt(inside) + (p.k ?? 0);
+    }
+    if (type === "abs") {
+      return (p.a ?? 1) * Math.abs(x - (p.h ?? 0)) + (p.k ?? 0);
+    }
     if (type === "log" || type === "log10") {
-      if (x <= 0) return NaN;
+      const arg = (p.c ?? 1) * (x - (p.h ?? 0));
+      if (arg <= 0) return NaN;
       const base = type === "log10" ? 10 : coordLogBase(p);
       const denom = Math.log(base);
       if (!Number.isFinite(denom) || Math.abs(denom) < 1e-15) return NaN;
-      return (p.a ?? 1) * (Math.log(x) / denom);
+      return (p.a ?? 1) * (Math.log(arg) / denom) + (p.k ?? 0);
     }
     if (type === "ln") {
-      if (x <= 0) return NaN;
-      return (p.a ?? 1) * Math.log(x);
+      const arg = (p.c ?? 1) * (x - (p.h ?? 0));
+      if (arg <= 0) return NaN;
+      return (p.a ?? 1) * Math.log(arg) + (p.k ?? 0);
     }
     if (type === "exp") {
       const a = p.a ?? 1;
       const b = p.b ?? Math.E;
       if (!(b > 0)) return NaN;
-      return a * Math.pow(b, x);
+      return a * Math.pow(b, (p.k ?? 1) * (x - (p.h ?? 0))) + (p.d ?? 0);
     }
     if (type === "sin" || type === "cos" || type === "tan") {
       const A = p.A ?? 1;
@@ -9340,8 +9445,8 @@ square:4</textarea>
   }
 
   function coordCurveStyleOf(curve) {
-    const s = curve && curve.style;
-    return s === "dashed" || s === "dotted" || s === "solid" ? s : "solid";
+    const s = curve && (curve.style || curve.lineStyle);
+    return s === "dashed" || s === "dotted" || s === "dashdot" || s === "solid" ? s : "solid";
   }
 
   /** null when omitted; otherwise the ticks to draw (may be empty). */
@@ -9633,8 +9738,8 @@ square:4</textarea>
   function strokeCoordPolyline(c, toScreen, pts, style) {
     const prevDash = c.getLineDash();
     const prevCap = c.lineCap;
-    if (style === "dashed" || style === "dotted") {
-      c.setLineDash(STYLE_DASH[style] || []);
+    if (style === "dashed" || style === "dotted" || style === "dashdot") {
+      c.setLineDash(STYLE_DASH[style] || (style === "dashdot" ? [8, 3, 2, 3] : []));
       c.lineCap = "butt";
     } else {
       c.setLineDash([]);
@@ -9661,137 +9766,313 @@ square:4</textarea>
   /** Draw one coord plot. toScreen(wx,wy)->{x,y}; lw in screen px. */
   function paintCoordPlot(c, plot, toScreen, lw, fontPx, ink, highlight) {
     if (!plot) return;
-    const scales = coordPlotScales(plot);
+    const f = coordPlotFrameLocal(plot);
+    const scales = f.scales;
+    const showAxes = plot.showAxes !== false;
+    const showArrows = plot.showArrows !== false;
     const color = highlight ? "#1a5fb4" : ink || "#111";
-    const o = toScreen(plot.ox, plot.oy);
-    const oh = coordAxisOverhangPx(plot);
-    const xNeg = toScreen(plot.ox + plot.xmin * scales.xUnitPx - oh.neg, plot.oy);
-    const xPos = toScreen(plot.ox + plot.xmax * scales.xUnitPx + oh.pos, plot.oy);
-    const yNeg = toScreen(plot.ox, plot.oy - plot.ymin * scales.yUnitPx + oh.neg);
-    const yPos = toScreen(plot.ox, plot.oy - plot.ymax * scales.yUnitPx - oh.pos);
+    const o = toScreen(f.axisX, f.axisY);
+    const oh = showAxes && showArrows ? coordAxisOverhangPx(plot) : { pos: 0, neg: 0 };
+    const sTL = toScreen(f.xLeft, f.yTop);
+    const sBR = toScreen(f.xRight, f.yBottom);
+    const xNeg = toScreen(f.xLeft - (f.xZeroIn ? oh.neg : 0), f.axisY);
+    const xPos = toScreen(f.xRight + oh.pos, f.axisY);
+    const yNeg = toScreen(f.axisX, f.yBottom + (f.yZeroIn ? oh.neg : 0));
+    const yPos = toScreen(f.axisX, f.yTop - oh.pos);
+    const arrow = Math.max(7, lw * 3.2);
+
+    // 1. Vertical shaded bands
+    if (Array.isArray(plot.vBands)) {
+      c.save();
+      for (const band of plot.vBands) {
+        if (!band || typeof band !== "object") continue;
+        const w1 = coordWorldFromAxis(plot, band.from, f.ymin);
+        const w2 = coordWorldFromAxis(plot, band.to, f.ymax);
+        if (!Number.isFinite(w1.x) || !Number.isFinite(w2.x)) continue;
+        const p1 = toScreen(Math.min(w1.x, w2.x), f.yTop);
+        const p2 = toScreen(Math.max(w1.x, w2.x), f.yBottom);
+        c.fillStyle = hexToRgba(band.color || "#888888", Number.isFinite(Number(band.opacity)) ? Number(band.opacity) : 0.16);
+        c.fillRect(p1.x, p1.y, Math.max(0.5, p2.x - p1.x), Math.max(0.5, p2.y - p1.y));
+        if (band.label) {
+          paintMathOrPlain(c, String(band.label), (p1.x + p2.x) / 2, p1.y + (p2.y - p1.y) * 0.14, fontPx * 0.85, color, false, "center", "middle", false, true);
+        }
+      }
+      c.restore();
+    }
+
+    // 2. Gridlines (major + minorGrid + log grid)
+    const minorSub = Number.isInteger(Number(plot.minorGrid)) && Number(plot.minorGrid) >= 2 ? Number(plot.minorGrid) : 0;
+    const wantGrid = plot.showGrid === true || minorSub >= 2 || !showAxes;
+    const logValsLocal = (min, max, incMinor) => {
+      const major = [], minor = [];
+      if (!(min > 0 && max > min)) return { major, minor };
+      const e0 = Math.floor(Math.log10(min)), e1 = Math.ceil(Math.log10(max));
+      for (let e = e0; e <= e1; e++) {
+        const base = Math.pow(10, e);
+        if (base >= min * (1 - 1e-9) && base <= max * (1 + 1e-9)) major.push(base);
+        if (incMinor) {
+          for (let m = 2; m <= 9; m++) {
+            const v = m * base;
+            if (v > min * (1 + 1e-9) && v < max * (1 - 1e-9)) minor.push(v);
+          }
+        }
+      }
+      return { major, minor };
+    };
+    if (wantGrid) {
+      c.save();
+      c.setLineDash([]);
+      const majorCol = darkCanvas ? "rgba(255,255,255,0.22)" : "#b8b8b8";
+      const minorCol = darkCanvas ? "rgba(255,255,255,0.10)" : "#e2e2e2";
+      const drawVG = (u, maj) => {
+        const wp = coordWorldFromAxis(plot, u, f.ymin);
+        if (!Number.isFinite(wp.x)) return;
+        const sx = toScreen(wp.x, f.yTop).x;
+        c.strokeStyle = maj ? majorCol : minorCol;
+        c.lineWidth = maj ? Math.max(0.5, lw * 0.55) : Math.max(0.3, lw * 0.32);
+        c.beginPath(); c.moveTo(sx, sTL.y); c.lineTo(sx, sBR.y); c.stroke();
+      };
+      const drawHG = (v, maj) => {
+        const wp = coordWorldFromAxis(plot, f.xmin, v);
+        if (!Number.isFinite(wp.y)) return;
+        const sy = toScreen(f.xLeft, wp.y).y;
+        c.strokeStyle = maj ? majorCol : minorCol;
+        c.lineWidth = maj ? Math.max(0.5, lw * 0.55) : Math.max(0.3, lw * 0.32);
+        c.beginPath(); c.moveTo(sTL.x, sy); c.lineTo(sBR.x, sy); c.stroke();
+      };
+      if (f.xLog) {
+        const lg = logValsLocal(f.xmin, f.xmax, plot.minorGrid !== false);
+        for (const u of lg.minor) drawVG(u, false);
+        for (const u of lg.major) drawVG(u, true);
+      } else {
+        const stepX = Number(plot.gridStepX ?? plot.gridStep ?? plot.xStep) > 0 ? Number(plot.gridStepX ?? plot.gridStep ?? plot.xStep) : 1;
+        if (minorSub >= 2) {
+          const ms = stepX / minorSub;
+          for (let k = Math.ceil((f.xmin - 1e-9) / ms); k <= Math.floor((f.xmax + 1e-9) / ms); k++) {
+            if (k % minorSub !== 0) drawVG(k * ms, false);
+          }
+        }
+        for (let k = Math.ceil((f.xmin - 1e-9) / stepX); k <= Math.floor((f.xmax + 1e-9) / stepX); k++) drawVG(k * stepX, true);
+      }
+      if (f.yLog) {
+        const lg = logValsLocal(f.ymin, f.ymax, plot.minorGrid !== false);
+        for (const v of lg.minor) drawHG(v, false);
+        for (const v of lg.major) drawHG(v, true);
+      } else {
+        const stepY = Number(plot.gridStepY ?? plot.gridStep ?? plot.yStep) > 0 ? Number(plot.gridStepY ?? plot.gridStep ?? plot.yStep) : 1;
+        if (minorSub >= 2) {
+          const ms = stepY / minorSub;
+          for (let k = Math.ceil((f.ymin - 1e-9) / ms); k <= Math.floor((f.ymax + 1e-9) / ms); k++) {
+            if (k % minorSub !== 0) drawHG(k * ms, false);
+          }
+        }
+        for (let k = Math.ceil((f.ymin - 1e-9) / stepY); k <= Math.floor((f.ymax + 1e-9) / stepY); k++) drawHG(k * stepY, true);
+      }
+      c.restore();
+    }
+    if (!showAxes || plot.showFrame === true) {
+      c.save();
+      c.strokeStyle = plot.showFrame === true ? color : (darkCanvas ? "#888" : "#888888");
+      c.lineWidth = Math.max(0.65, lw * 0.7);
+      c.setLineDash([]);
+      c.strokeRect(sTL.x, sTL.y, sBR.x - sTL.x, sBR.y - sTL.y);
+      c.restore();
+    }
+
+    // 3. Axes, arrows, axis breaks, ticks, labels
     c.strokeStyle = color;
     c.fillStyle = color;
     c.lineWidth = lw;
     c.lineCap = "round";
     c.lineJoin = "round";
     c.setLineDash([]);
-    c.beginPath();
-    c.moveTo(xNeg.x, xNeg.y);
-    c.lineTo(xPos.x, xPos.y);
-    c.moveTo(yNeg.x, yNeg.y);
-    c.lineTo(yPos.x, yPos.y);
-    c.stroke();
-    const arrow = Math.max(7, lw * 3.2);
-    strokeArrowHead(c, xPos.x, xPos.y, Math.atan2(xPos.y - o.y, xPos.x - o.x), arrow);
-    strokeArrowHead(c, yPos.x, yPos.y, Math.atan2(yPos.y - o.y, yPos.x - o.x), arrow);
-
-    const tickLen = Math.max(4, lw * 2.2);
-    // 「顯示軸上數值」off → hide default tick marks (axis lines + O stay).
-    // Explicit xTicks/yTicks still draw marks and labels.
-    const showDefaultTicks = plot.showTicks !== false && plot.showTickLabels !== false;
-    const xEntries = coordXAxisTickEntries(plot);
-    const yExplicit = normalizeCoordTicks(plot.yTicks);
-    const drawX = xEntries.length && (xEntries[0].explicit || showDefaultTicks);
-    if (drawX) {
-      for (const tick of xEntries) {
-        const p = toScreen(plot.ox + tick.u * scales.xUnitPx, plot.oy);
-        c.beginPath();
-        c.moveTo(p.x, p.y - tickLen);
-        c.lineTo(p.x, p.y + tickLen);
-        c.stroke();
-        // Skip ≈0 label — origin "O" already marks the origin (avoid "O0").
-        // Explicit custom text other than "0" still draws. The tick mark stays.
-        const plain = tick.parts && tick.parts.kind === "text" ? tick.parts.text : "";
-        if (
-          !coordOriginZeroLabelSuppressed(plot, tick.u, plain) &&
-          (tick.explicit || !coordNearZero(tick.u))
-        ) {
-          const lx = p.x + (Number(tick.ox) || 0);
-          const ly = p.y + tickLen + 1 + (Number(tick.oy) || 0);
-          if (tick.explicit && tick.parts && tick.parts.kind === "text" && mathTextHasScript(tick.parts.text)) {
-            paintMathOrPlain(c, tick.parts.text, lx, ly, fontPx, color, true, "center", "top", false, true);
+    if (showAxes) {
+      c.beginPath();
+      c.moveTo(xNeg.x, xNeg.y);
+      c.lineTo(xPos.x, xPos.y);
+      c.moveTo(yNeg.x, yNeg.y);
+      c.lineTo(yPos.x, yPos.y);
+      c.stroke();
+      if (showArrows) {
+        strokeArrowHead(c, xPos.x, xPos.y, 0, arrow);
+        strokeArrowHead(c, yPos.x, yPos.y, -Math.PI / 2, arrow);
+      }
+      if (plot.axisBreak && typeof plot.axisBreak === "object") {
+        const bs = Math.max(4, lw * 3);
+        const drawBreak = (bx, by, horiz) => {
+          c.save();
+          c.strokeStyle = edPaper();
+          c.lineWidth = lw * 2.5;
+          c.beginPath();
+          if (horiz) { c.moveTo(bx - bs, by); c.lineTo(bx + bs, by); }
+          else { c.moveTo(bx, by + bs); c.lineTo(bx, by - bs); }
+          c.stroke();
+          c.strokeStyle = color;
+          c.lineWidth = lw;
+          c.beginPath();
+          if (horiz) {
+            c.moveTo(bx - bs, by); c.lineTo(bx - bs * 0.5, by - bs * 0.7);
+            c.lineTo(bx + bs * 0.5, by + bs * 0.7); c.lineTo(bx + bs, by);
           } else {
-            paintCoordTickLabel(c, tick.parts, lx, ly, fontPx, color);
+            c.moveTo(bx, by + bs); c.lineTo(bx - bs * 0.7, by + bs * 0.5);
+            c.lineTo(bx + bs * 0.7, by - bs * 0.5); c.lineTo(bx, by - bs);
+          }
+          c.stroke();
+          c.restore();
+        };
+        if (plot.axisBreak.x) drawBreak(o.x + Math.min(18, (xPos.x - o.x) * 0.12), o.y, true);
+        if (plot.axisBreak.y) drawBreak(o.x, o.y - Math.min(18, (o.y - yPos.y) * 0.12), false);
+      }
+
+      const tickLen = Math.max(4, lw * 2.2);
+      const showDefaultTicks = plot.showTicks !== false && plot.showTickLabels !== false;
+      const xExplicit = normalizeCoordTicks(plot.xTicks);
+      const yExplicit = normalizeCoordTicks(plot.yTicks);
+      if (xExplicit) {
+        for (const t of xExplicit) {
+          const wp = coordWorldFromAxis(plot, t.pos, f.ymin);
+          if (!Number.isFinite(wp.x)) continue;
+          const p = toScreen(wp.x, f.axisY);
+          c.beginPath(); c.moveTo(p.x, p.y - tickLen); c.lineTo(p.x, p.y + tickLen); c.stroke();
+          const tx = coordTickText(t);
+          if (tx && !coordOriginZeroLabelSuppressed(plot, t.pos, tx)) {
+            const lx = p.x + (Number(t.ox ?? t.dx) || 0);
+            const ly = p.y + tickLen + 1 + (Number(t.oy ?? t.dy) || 0);
+            paintMathOrPlain(c, tx, lx, ly, fontPx, color, true, "center", "top", false, true);
+          }
+        }
+      } else if (showDefaultTicks) {
+        if (f.xLog) {
+          for (const u of logValsLocal(f.xmin, f.xmax, false).major) {
+            const wp = coordWorldFromAxis(plot, u, f.ymin);
+            if (!Number.isFinite(wp.x)) continue;
+            const p = toScreen(wp.x, f.axisY);
+            c.beginPath(); c.moveTo(p.x, p.y - tickLen); c.lineTo(p.x, p.y + tickLen); c.stroke();
+            const e = Math.round(Math.log10(u));
+            const lbl = e >= 3 || e <= -2 ? `10^{${e}}` : String(u);
+            paintMathOrPlain(c, lbl, p.x, p.y + tickLen + 1, fontPx, color, false, "center", "top", false, true);
+          }
+        } else {
+          const xEntries = coordXAxisTickEntries(plot);
+          for (const tick of xEntries) {
+            const wp = coordWorldFromAxis(plot, tick.u, f.ymin);
+            if (!Number.isFinite(wp.x)) continue;
+            const p = toScreen(wp.x, f.axisY);
+            c.beginPath(); c.moveTo(p.x, p.y - tickLen); c.lineTo(p.x, p.y + tickLen); c.stroke();
+            const plain = tick.parts && tick.parts.kind === "text" ? tick.parts.text : "";
+            if (!coordOriginZeroLabelSuppressed(plot, tick.u, plain) && (tick.explicit || !coordNearZero(tick.u) || !f.xZeroIn)) {
+              const lx = p.x + (Number(tick.ox) || 0);
+              const ly = p.y + tickLen + 1 + (Number(tick.oy) || 0);
+              paintCoordTickLabel(c, tick.parts, lx, ly, fontPx, color);
+            }
           }
         }
       }
-    }
-    if (yExplicit) {
-      for (const t of yExplicit) {
-        const worldY = plot.oy - t.pos * scales.yUnitPx;
-        const p = toScreen(plot.ox, worldY);
-        const labelAt = toScreen(plot.ox - 8, worldY);
-        c.beginPath();
-        c.moveTo(p.x - tickLen, p.y);
-        c.lineTo(p.x + tickLen, p.y);
-        c.stroke();
-        const tx = coordTickText(t);
-        if (!tx || coordOriginZeroLabelSuppressed(plot, t.pos, tx)) continue;
-        const shiftX = Number(t.ox ?? t.dx) || 0;
-        const shiftY = Number(t.oy ?? t.dy) || 0;
-        paintMathOrPlain(c, tx, labelAt.x + shiftX, labelAt.y + shiftY, fontPx, color, true, "right", "middle", false, true);
-      }
-    } else if (showDefaultTicks) {
-      for (const v of coordIntegerTicks(plot.ymin, plot.ymax, plot.yStep)) {
-        const worldY = plot.oy - v * scales.yUnitPx;
-        const p = toScreen(plot.ox, worldY);
-        const labelAt = toScreen(plot.ox - 8, worldY);
-        c.beginPath();
-        c.moveTo(p.x - tickLen, p.y);
-        c.lineTo(p.x + tickLen, p.y);
-        c.stroke();
-        if (!coordNearZero(v)) {
-          c.font = `italic ${fontPx}px "STIX Two Text", "Times New Roman", serif`;
-          c.textAlign = "right";
-          c.textBaseline = "middle";
-          const tx = String(v);
-          paintTextHalo(c, tx, labelAt.x, labelAt.y, fontPx);
-          c.fillStyle = color;
-          c.fillText(tx, labelAt.x, labelAt.y);
+      if (yExplicit) {
+        for (const t of yExplicit) {
+          const wp = coordWorldFromAxis(plot, f.xmin, t.pos);
+          if (!Number.isFinite(wp.y)) continue;
+          const p = toScreen(f.axisX, wp.y);
+          const labelAt = toScreen(f.axisX - 8, wp.y);
+          c.beginPath(); c.moveTo(p.x - tickLen, p.y); c.lineTo(p.x + tickLen, p.y); c.stroke();
+          const tx = coordTickText(t);
+          if (!tx || coordOriginZeroLabelSuppressed(plot, t.pos, tx)) continue;
+          const shiftX = Number(t.ox ?? t.dx) || 0;
+          const shiftY = Number(t.oy ?? t.dy) || 0;
+          paintMathOrPlain(c, tx, labelAt.x + shiftX, labelAt.y + shiftY, fontPx, color, true, "right", "middle", false, true);
+        }
+      } else if (showDefaultTicks) {
+        const yVals = f.yLog ? logValsLocal(f.ymin, f.ymax, false).major : coordIntegerTicks(f.ymin, f.ymax, plot.yStep);
+        for (const v of yVals) {
+          const wp = coordWorldFromAxis(plot, f.xmin, v);
+          if (!Number.isFinite(wp.y)) continue;
+          const p = toScreen(f.axisX, wp.y);
+          const labelAt = toScreen(f.axisX - 8, wp.y);
+          c.beginPath(); c.moveTo(p.x - tickLen, p.y); c.lineTo(p.x + tickLen, p.y); c.stroke();
+          if (f.yLog) {
+            const e = Math.round(Math.log10(v));
+            const lbl = e >= 3 || e <= -2 ? `10^{${e}}` : String(v);
+            paintMathOrPlain(c, lbl, labelAt.x, labelAt.y, fontPx, color, false, "right", "middle", false, true);
+          } else if (!coordNearZero(v) || !f.yZeroIn) {
+            c.font = `italic ${fontPx}px "STIX Two Text", "Times New Roman", serif`;
+            c.textAlign = "right";
+            c.textBaseline = "middle";
+            const tx = String(v);
+            paintTextHalo(c, tx, labelAt.x, labelAt.y, fontPx);
+            c.fillStyle = color;
+            c.fillText(tx, labelAt.x, labelAt.y);
+          }
         }
       }
-    }
-    if (plot.showOrigin !== false) {
-      c.font = `italic ${fontPx}px "STIX Two Text", "Times New Roman", serif`;
-      c.textAlign = "right";
-      c.textBaseline = "top";
-      paintTextHalo(c, "O", o.x - 4, o.y + 3, fontPx);
-      c.fillStyle = color;
-      c.fillText("O", o.x - 4, o.y + 3);
-    }
-    const lx = coordAxisNameText(plot.axisLabelX, "x");
-    const ly = coordAxisNameText(plot.axisLabelY, "y");
-    if (lx) {
-      if (coordXNameOnRight(plot)) {
-        paintMathOrPlain(c, lx, xPos.x + 18, xPos.y, fontPx, color, true, "left", "middle", false, true);
-      } else {
-        paintMathOrPlain(c, lx, xPos.x + 4, xPos.y + 2, fontPx, color, true, "left", "top", false, true);
+      const drawOrigin = plot.showOrigin === true || (plot.showOrigin !== false && f.xZeroIn && f.yZeroIn);
+      if (drawOrigin) {
+        c.font = `italic ${fontPx}px "STIX Two Text", "Times New Roman", serif`;
+        c.textAlign = "right";
+        c.textBaseline = "top";
+        paintTextHalo(c, "O", o.x - 4, o.y + 3, fontPx);
+        c.fillStyle = color;
+        c.fillText("O", o.x - 4, o.y + 3);
       }
-    }
-    if (ly) {
-      const place = coordYAxisNamePlace(ly, arrow);
-      paintMathOrPlain(
-        c,
-        ly,
-        yPos.x + place.dx,
-        yPos.y + place.dy,
-        fontPx,
-        color,
-        true,
-        place.align,
-        "bottom",
-        false,
-        true
-      );
+      const lx = coordAxisNameText(plot.axisLabelX, "x");
+      const ly = coordAxisNameText(plot.axisLabelY, "y");
+      if (lx) {
+        const xPosMode = String(plot.axisLabelXPos || "").trim().toLowerCase();
+        const lxItalic = !/[\s/()\u4e00-\u9fff]/.test(lx);
+        if (xPosMode === "right") {
+          paintMathOrPlain(c, lx, xPos.x + 18, xPos.y, fontPx, color, lxItalic, "left", "middle", false, true);
+        } else if (xPosMode === "bottom" || xPosMode === "center") {
+          const sMid = toScreen((f.xLeft + f.xRight) / 2, f.yBottom);
+          paintMathOrPlain(c, lx, sMid.x, sMid.y + Math.max(22, fontPx * 1.75), fontPx, color, lxItalic, "center", "top", false, true);
+        } else {
+          paintMathOrPlain(c, lx, xPos.x + 4, xPos.y + 2, fontPx, color, lxItalic, "left", "top", false, true);
+        }
+      }
+      if (ly) {
+        const yPosMode = String(plot.axisLabelYPos || "").trim().toLowerCase();
+        const lyItalic = !/[\s/()\u4e00-\u9fff]/.test(ly);
+        if (yPosMode === "top") {
+          paintMathOrPlain(c, ly, yPos.x, yPos.y - 6, fontPx, color, lyItalic, "center", "bottom", false, true);
+        } else if (yPosMode === "side" || yPosMode === "rotate") {
+          const sMid = toScreen(f.xLeft, (f.yTop + f.yBottom) / 2);
+          const sideX = sMid.x - Math.max(36, fontPx * 2.6);
+          c.save();
+          c.translate(sideX, sMid.y);
+          c.rotate(-Math.PI / 2);
+          paintMathOrPlain(c, ly, 0, 0, fontPx, color, lyItalic, "center", "middle", false, true);
+          c.restore();
+        } else {
+          const place = coordYAxisNamePlace(ly, arrow);
+          paintMathOrPlain(c, ly, yPos.x + place.dx, yPos.y + place.dy, fontPx, color, lyItalic, place.align, "bottom", false, true);
+        }
+      }
     }
 
     for (const curve of coordPlotCurves(plot)) {
       if (!solutionShown(curve)) continue;
-      // Axis-label halos leave strokeStyle on the paper/halo color (#fff on light).
-      c.strokeStyle = coordCurveScreenInk(curve, highlight);
+      const strokeCol = coordCurveScreenInk(curve, highlight);
+      c.strokeStyle = strokeCol;
       c.lineWidth = lw;
       c.lineJoin = "round";
-      strokeCoordPolyline(c, toScreen, coordSampleOneCurve(plot, curve), coordCurveStyleOf(curve));
+      const sampled = coordSampleOneCurve(plot, curve);
+      strokeCoordPolyline(c, toScreen, sampled, coordCurveStyleOf(curve));
+      if (Array.isArray(curve.endpoints)) {
+        const valid = sampled.filter(Boolean);
+        if (valid.length >= 2) {
+          const er = Math.max(3, lw * 2.3);
+          const pairs = [[curve.endpoints[0], valid[0]], [curve.endpoints[1], valid[valid.length - 1]]];
+          for (const [ek, ep] of pairs) {
+            if (ek !== "open" && ek !== "closed") continue;
+            const sp = toScreen(ep.x, ep.y);
+            c.beginPath();
+            c.arc(sp.x, sp.y, er, 0, Math.PI * 2);
+            c.fillStyle = ek === "open" ? edPaper() : strokeCol;
+            c.fill();
+            c.strokeStyle = strokeCol;
+            c.lineWidth = lw;
+            c.stroke();
+          }
+        }
+      }
     }
     if (Array.isArray(plot.markers)) {
       c.save();
@@ -9810,6 +10091,22 @@ square:4</textarea>
         if (st === "dot" || st === "circle") {
           c.arc(sp.x, sp.y, mr * 0.75, 0, Math.PI * 2);
           c.fill();
+        } else if (st === "open") {
+          c.arc(sp.x, sp.y, mr * 0.85, 0, Math.PI * 2);
+          c.fillStyle = edPaper();
+          c.fill();
+          c.stroke();
+        } else if (st === "star") {
+          for (let i = 0; i < 10; i++) {
+            const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+            const rad = i % 2 === 0 ? mr * 1.25 : mr * 0.52;
+            const px = sp.x + Math.cos(ang) * rad, py = sp.y + Math.sin(ang) * rad;
+            if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fillStyle = edPaper();
+          c.fill();
+          c.stroke();
         } else if (st === "+") {
           c.moveTo(sp.x - mr, sp.y); c.lineTo(sp.x + mr, sp.y);
           c.moveTo(sp.x, sp.y - mr); c.lineTo(sp.x, sp.y + mr);
@@ -9825,6 +10122,12 @@ square:4</textarea>
         }
       }
       c.restore();
+    }
+    if (plot.scaleBar) {
+      const sbText = typeof plot.scaleBar === "string" ? plot.scaleBar : String(plot.scaleBar.text || "");
+      if (sbText) {
+        paintMathOrPlain(c, sbText, sBR.x, sBR.y + Math.max(12, fontPx * 0.9), fontPx * 0.85, color, false, "right", "top", false, true);
+      }
     }
     for (const curve of coordPlotCurves(plot)) {
       if (!solutionShown(curve)) continue;
@@ -10844,6 +11147,7 @@ square:4</textarea>
   }
 
   function nearestCoordResizeHandle(wx, wy) {
+    if (!layers.coordsShow || layers.coordsLock) return null;
     const thresh = 12 / view.scale;
     let best = null;
     let bestD = thresh;
@@ -10908,28 +11212,26 @@ square:4</textarea>
   }
 
   function nearestCoordPlotHit(wx, wy) {
+    if (!layers.coordsShow || layers.coordsLock) return null;
     const thresh = 12 / view.scale;
     let best = null;
     let bestD = thresh;
     for (const plot of coordPlots) {
-      let d = dist({ x: wx, y: wy }, { x: plot.ox, y: plot.oy });
+      const f = coordPlotFrameLocal(plot);
+      let d = dist({ x: wx, y: wy }, { x: f.axisX, y: f.axisY });
       if (d < bestD) {
         bestD = d;
         best = plot;
       }
-      const x0 = coordWorldFromAxis(plot, plot.xmin, 0);
-      const x1 = coordWorldFromAxis(plot, plot.xmax, 0);
-      const y0 = coordWorldFromAxis(plot, 0, plot.ymin);
-      const y1 = coordWorldFromAxis(plot, 0, plot.ymax);
-      const dX = distToSegment({ x: wx, y: wy }, { x: x0.x, y: x0.y }, { x: x1.x, y: x1.y });
-      const dY = distToSegment({ x: wx, y: wy }, { x: y0.x, y: y0.y }, { x: y1.x, y: y1.y });
-      if (dX < bestD) {
-        bestD = dX;
-        best = plot;
-      }
-      if (dY < bestD) {
-        bestD = dY;
-        best = plot;
+      const dX = distToSegment({ x: wx, y: wy }, { x: f.xLeft, y: f.axisY }, { x: f.xRight, y: f.axisY });
+      const dY = distToSegment({ x: wx, y: wy }, { x: f.axisX, y: f.yBottom }, { x: f.axisX, y: f.yTop });
+      if (dX < bestD) { bestD = dX; best = plot; }
+      if (dY < bestD) { bestD = dY; best = plot; }
+      if (plot.showAxes === false || plot.showFrame === true) {
+        const dTop = distToSegment({ x: wx, y: wy }, { x: f.xLeft, y: f.yTop }, { x: f.xRight, y: f.yTop });
+        const dRight = distToSegment({ x: wx, y: wy }, { x: f.xRight, y: f.yTop }, { x: f.xRight, y: f.yBottom });
+        if (dTop < bestD) { bestD = dTop; best = plot; }
+        if (dRight < bestD) { bestD = dRight; best = plot; }
       }
       for (const curve of coordPlotCurves(plot)) {
         for (const pt of coordSampleOneCurve(plot, curve)) {
@@ -10947,6 +11249,7 @@ square:4</textarea>
 
 
   function nearestCoordCurveLabelHit(wx, wy) {
+    if (!layers.coordsShow || layers.coordsLock) return null;
     const fontW = (clampLabelSize(labelFontSize) * 0.55) / view.scale;
     let best = null;
     let bestD = Infinity;
@@ -11001,6 +11304,13 @@ square:4</textarea>
       ["line", "y = mx + c"],
       ["vline", "x = k"],
       ["quad", "y = ax² + bx + c"],
+      ["cubic", "y = ax³ + bx² + cx + d"],
+      ["poly", "y = P(x) (poly)"],
+      ["reciprocal", "y = a/(x−h)^p + k"],
+      ["normal", "Normal N(μ, σ²)"],
+      ["power", "y = a(x−h)^p + k"],
+      ["sqrt", "y = a√(b(x−h)) + k"],
+      ["abs", "y = a|x−h| + k"],
       ["log", "y = a·log_b(x)"],
       ["ln", "y = a·ln(x)"],
       ["exp", "y = a·bˣ"],
@@ -11008,7 +11318,12 @@ square:4</textarea>
       ["cos", "y = A cos(Bx+C)+D"],
       ["tan", "y = A tan(Bx)"],
       ["circle", "(x−h)²+(y−k)²=r²"],
+      ["polyline", "Polyline (points)"],
+      ["spline", "Smooth Spline (points)"],
     ];
+    if (selected && !opts.some(([v]) => v === selected)) {
+      opts.push([selected, selected]);
+    }
     return opts
       .map(
         ([v, lab]) =>
@@ -11233,16 +11548,23 @@ square:4</textarea>
       const sel = row.querySelector("select[data-curve-type]");
       const type = (sel && sel.value) || "line";
       const prev = coordDialogCurves.find((c) => c.id === id);
+      const parsedParams = readCurveParamsFromRow(row, type);
+      const mergedParams =
+        prev && prev.type === type && prev.params ? { ...prev.params, ...parsedParams } : parsedParams;
       const rowCurve = {
         id,
         type,
-        params: readCurveParamsFromRow(row, type),
+        params: mergedParams,
         label: readCurveLabelFromRow(row, prev && prev.label),
       };
-      if (prev && (prev.style === "solid" || prev.style === "dashed" || prev.style === "dotted")) {
+      if (prev && (prev.style === "solid" || prev.style === "dashed" || prev.style === "dotted" || prev.style === "dashdot")) {
         rowCurve.style = prev.style;
       }
+      if (prev && prev.color != null && String(prev.color).trim() !== "") rowCurve.color = prev.color;
+      if (prev && prev.role) rowCurve.role = prev.role;
+      if (prev && prev.solutionStep != null) rowCurve.solutionStep = prev.solutionStep;
       if (prev && Array.isArray(prev.domain)) rowCurve.domain = prev.domain.slice();
+      if (prev && Array.isArray(prev.endpoints)) rowCurve.endpoints = prev.endpoints.slice();
       next.push(rowCurve);
     });
     coordDialogCurves = next;
@@ -11403,7 +11725,11 @@ square:4</textarea>
         : { ...defaultCurveParams(c.type), ...(c.params || {}) },
       label: normalizeCurveLabel(c.label),
       style: c.style,
+      color: c.color,
+      role: c.role,
+      solutionStep: c.solutionStep,
       domain: Array.isArray(c.domain) ? c.domain.slice() : undefined,
+      endpoints: Array.isArray(c.endpoints) ? c.endpoints.slice() : undefined,
     }));
     renderCoordCurvesList();
     const dlg = document.getElementById("coordDialog");
@@ -11507,9 +11833,12 @@ square:4</textarea>
         params: c.type === "circle" ? syncCircleParams({ ...c.params }) : { ...c.params },
         label: normalizeCurveLabel(c.label),
       };
-      if (c.style === "solid" || c.style === "dashed" || c.style === "dotted") row.style = c.style;
+      if (c.style === "solid" || c.style === "dashed" || c.style === "dotted" || c.style === "dashdot") row.style = c.style;
       if (c.color != null && String(c.color).trim() !== "") row.color = String(c.color).trim();
+      if (c.role) row.role = c.role;
+      if (c.solutionStep != null) row.solutionStep = c.solutionStep;
       if (Array.isArray(c.domain) && c.domain.length >= 2) row.domain = c.domain.slice();
+      if (Array.isArray(c.endpoints) && c.endpoints.length >= 2) row.endpoints = c.endpoints.slice();
       return row;
     });
     ensureCoordPlot(plot);
@@ -11539,17 +11868,41 @@ square:4</textarea>
   }
 
   function svgCoordPlot(plot, toS, scale) {
+    if (diagramMod && typeof diagramMod.svgCoordPlot === "function") {
+      return diagramMod.svgCoordPlot(plot, toS, {
+        stroke: LINE_WIDTH * scale * 0.75,
+        fontPx: clampLabelSize(labelFontSize) * scale * 0.75,
+      });
+    }
     let body = "";
-    const lw = (LINE_WIDTH * scale * 0.75).toFixed(2);
-    const scales = coordPlotScales(plot);
-    const o = toS(plot.ox, plot.oy);
-    const oh = coordAxisOverhangPx(plot);
-    const xNeg = toS(plot.ox + plot.xmin * scales.xUnitPx - oh.neg, plot.oy);
-    const xPos = toS(plot.ox + plot.xmax * scales.xUnitPx + oh.pos, plot.oy);
-    const yNeg = toS(plot.ox, plot.oy - plot.ymin * scales.yUnitPx + oh.neg);
-    const yPos = toS(plot.ox, plot.oy - plot.ymax * scales.yUnitPx - oh.pos);
-    body += `<line x1="${xNeg.x.toFixed(2)}" y1="${xNeg.y.toFixed(2)}" x2="${xPos.x.toFixed(2)}" y2="${xPos.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" stroke-linecap="round" />\n`;
-    body += `<line x1="${yNeg.x.toFixed(2)}" y1="${yNeg.y.toFixed(2)}" x2="${yPos.x.toFixed(2)}" y2="${yPos.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" stroke-linecap="round" />\n`;
+    const lwNum = LINE_WIDTH * scale * 0.75;
+    const lw = lwNum.toFixed(2);
+    const f = coordPlotFrameLocal(plot);
+    const showAxes = plot.showAxes !== false;
+    const showArrows = plot.showArrows !== false;
+    const o = toS(f.axisX, f.axisY);
+    const oh = showAxes && showArrows ? coordAxisOverhangPx(plot) : { pos: 0, neg: 0 };
+    const sTL = toS(f.xLeft, f.yTop);
+    const sBR = toS(f.xRight, f.yBottom);
+    const fontPx = (clampLabelSize(labelFontSize) * scale * 0.75).toFixed(1);
+    const fsNum = Number(fontPx);
+    const halo = Math.max(3.5, fsNum * 0.28).toFixed(2);
+    const haloAttrs = `fill="#111" stroke="#ffffff" stroke-width="${halo}" stroke-linejoin="round" paint-order="stroke fill"`;
+    if (Array.isArray(plot.vBands)) {
+      for (const band of plot.vBands) {
+        if (!band || typeof band !== "object") continue;
+        const w1 = coordWorldFromAxis(plot, band.from, f.ymin);
+        const w2 = coordWorldFromAxis(plot, band.to, f.ymax);
+        if (!Number.isFinite(w1.x) || !Number.isFinite(w2.x)) continue;
+        const p1 = toS(Math.min(w1.x, w2.x), f.yTop);
+        const p2 = toS(Math.max(w1.x, w2.x), f.yBottom);
+        const op = Number.isFinite(Number(band.opacity)) ? Number(band.opacity) : 0.16;
+        body += `<rect x="${p1.x.toFixed(2)}" y="${p1.y.toFixed(2)}" width="${Math.max(0.5, p2.x - p1.x).toFixed(2)}" height="${Math.max(0.5, p2.y - p1.y).toFixed(2)}" fill="${escapeXml(band.color || "#888888")}" fill-opacity="${op}" stroke="none" />\n`;
+      }
+    }
+    if (!showAxes || plot.showFrame === true) {
+      body += `<rect x="${sTL.x.toFixed(2)}" y="${sTL.y.toFixed(2)}" width="${(sBR.x - sTL.x).toFixed(2)}" height="${(sBR.y - sTL.y).toFixed(2)}" fill="none" stroke="${plot.showFrame === true ? "#111" : "#888888"}" stroke-width="${Math.max(0.65, lwNum * 0.7).toFixed(2)}" />\n`;
+    }
     const arrow = Math.max(7, LINE_WIDTH * scale * 2.4);
     function arrowPath(x, y, ang) {
       const a1 = ang + Math.PI * 0.82;
@@ -11560,96 +11913,111 @@ square:4</textarea>
       const y2 = y + Math.sin(a2) * arrow;
       return `<path d="M${x.toFixed(2)},${y.toFixed(2)} L${x1.toFixed(2)},${y1.toFixed(2)} M${x.toFixed(2)},${y.toFixed(2)} L${x2.toFixed(2)},${y2.toFixed(2)}" stroke="#111" stroke-width="${lw}" stroke-linecap="round" fill="none" />\n`;
     }
-    body += arrowPath(xPos.x, xPos.y, Math.atan2(xPos.y - o.y, xPos.x - o.x));
-    body += arrowPath(yPos.x, yPos.y, Math.atan2(yPos.y - o.y, yPos.x - o.x));
-    const fontPx = (clampLabelSize(labelFontSize) * scale * 0.75).toFixed(1);
-    const fsNum = Number(fontPx);
-    const halo = Math.max(3.5, fsNum * 0.28).toFixed(2);
-    const haloAttrs = `fill="#111" stroke="#ffffff" stroke-width="${halo}" stroke-linejoin="round" paint-order="stroke fill"`;
-    const tickLen = Math.max(4, LINE_WIDTH * scale * 1.6);
-    // 「顯示軸上數值」off → hide default tick marks (axis lines + O stay).
-    // Explicit xTicks/yTicks still draw marks and labels.
-    const showDefaultTicks = plot.showTicks !== false && plot.showTickLabels !== false;
-    const xEntries = coordXAxisTickEntries(plot);
-    const yExplicit = normalizeCoordTicks(plot.yTicks);
-    const drawX = xEntries.length && (xEntries[0].explicit || showDefaultTicks);
-    if (drawX) {
-      for (const tick of xEntries) {
-        const p = toS(plot.ox + tick.u * scales.xUnitPx, plot.oy);
-        body += `<line x1="${p.x.toFixed(2)}" y1="${(p.y - tickLen).toFixed(2)}" x2="${p.x.toFixed(2)}" y2="${(p.y + tickLen).toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
-        const plain = tick.parts && tick.parts.kind === "text" ? tick.parts.text : "";
-        if (
-          !coordOriginZeroLabelSuppressed(plot, tick.u, plain) &&
-          (tick.explicit || !coordNearZero(tick.u))
-        ) {
-          const lx = p.x + (Number(tick.ox) || 0);
-          const ly = p.y + tickLen + 1 + (Number(tick.oy) || 0);
-          if (tick.explicit && tick.parts && mathTextHasScript(tick.parts.text || "")) {
-            body += svgMathTextTag(tick.parts.text, lx, ly, fontPx, haloAttrs, "middle", "hanging", true);
-          } else {
-            body += svgCoordTickLabel(tick.parts, lx, ly, fontPx, "#111");
+    if (showAxes) {
+      const xNeg = toS(f.xLeft - (f.xZeroIn ? oh.neg : 0), f.axisY);
+      const xPos = toS(f.xRight + oh.pos, f.axisY);
+      const yNeg = toS(f.axisX, f.yBottom + (f.yZeroIn ? oh.neg : 0));
+      const yPos = toS(f.axisX, f.yTop - oh.pos);
+      body += `<line x1="${xNeg.x.toFixed(2)}" y1="${xNeg.y.toFixed(2)}" x2="${xPos.x.toFixed(2)}" y2="${xPos.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" stroke-linecap="round" />\n`;
+      body += `<line x1="${yNeg.x.toFixed(2)}" y1="${yNeg.y.toFixed(2)}" x2="${yPos.x.toFixed(2)}" y2="${yPos.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" stroke-linecap="round" />\n`;
+      if (showArrows) {
+        body += arrowPath(xPos.x, xPos.y, 0);
+        body += arrowPath(yPos.x, yPos.y, -Math.PI / 2);
+      }
+      const tickLen = Math.max(4, LINE_WIDTH * scale * 1.6);
+      const showDefaultTicks = plot.showTicks !== false && plot.showTickLabels !== false;
+      const xEntries = coordXAxisTickEntries(plot);
+      const yExplicit = normalizeCoordTicks(plot.yTicks);
+      const drawX = xEntries.length && (xEntries[0].explicit || showDefaultTicks);
+      if (drawX) {
+        for (const tick of xEntries) {
+          const wp = coordWorldFromAxis(plot, tick.u, f.ymin);
+          if (!Number.isFinite(wp.x)) continue;
+          const p = toS(wp.x, f.axisY);
+          body += `<line x1="${p.x.toFixed(2)}" y1="${(p.y - tickLen).toFixed(2)}" x2="${p.x.toFixed(2)}" y2="${(p.y + tickLen).toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
+          const plain = tick.parts && tick.parts.kind === "text" ? tick.parts.text : "";
+          if (!coordOriginZeroLabelSuppressed(plot, tick.u, plain) && (tick.explicit || !coordNearZero(tick.u) || !f.xZeroIn)) {
+            const lx = p.x + (Number(tick.ox) || 0);
+            const ly = p.y + tickLen + 1 + (Number(tick.oy) || 0);
+            if (tick.explicit && tick.parts && mathTextHasScript(tick.parts.text || "")) {
+              body += svgMathTextTag(tick.parts.text, lx, ly, fontPx, haloAttrs, "middle", "hanging", true);
+            } else {
+              body += svgCoordTickLabel(tick.parts, lx, ly, fontPx, "#111");
+            }
           }
         }
       }
-    }
-    if (yExplicit) {
-      for (const t of yExplicit) {
-        const worldY = plot.oy - t.pos * scales.yUnitPx;
-        const p = toS(plot.ox, worldY);
-        const labelX = toS(plot.ox - 8, worldY).x;
-        body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
-        const tx = coordTickText(t);
-        if (!tx || coordOriginZeroLabelSuppressed(plot, t.pos, tx)) continue;
-        const shiftX = Number(t.ox ?? t.dx) || 0;
-        const shiftY = Number(t.oy ?? t.dy) || 0;
-        body += svgMathTextTag(tx, labelX + shiftX, p.y + shiftY, fontPx, haloAttrs, "end", "middle", true);
-      }
-    } else if (showDefaultTicks) {
-      for (const v of coordIntegerTicks(plot.ymin, plot.ymax, plot.yStep)) {
-        const worldY = plot.oy - v * scales.yUnitPx;
-        const p = toS(plot.ox, worldY);
-        const labelX = toS(plot.ox - 8, worldY).x;
-        body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
-        if (!coordNearZero(v)) {
-          body += `<text x="${labelX.toFixed(2)}" y="${p.y.toFixed(2)}" ${haloAttrs} font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fontPx}" text-anchor="end" dominant-baseline="middle">${escapeXml(String(v))}</text>\n`;
+      if (yExplicit) {
+        for (const t of yExplicit) {
+          const wp = coordWorldFromAxis(plot, f.xmin, t.pos);
+          if (!Number.isFinite(wp.y)) continue;
+          const p = toS(f.axisX, wp.y);
+          const labelX = toS(f.axisX - 8, wp.y).x;
+          body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
+          const tx = coordTickText(t);
+          if (!tx || coordOriginZeroLabelSuppressed(plot, t.pos, tx)) continue;
+          const shiftX = Number(t.ox ?? t.dx) || 0;
+          const shiftY = Number(t.oy ?? t.dy) || 0;
+          body += svgMathTextTag(tx, labelX + shiftX, p.y + shiftY, fontPx, haloAttrs, "end", "middle", true);
+        }
+      } else if (showDefaultTicks) {
+        for (const v of coordIntegerTicks(f.ymin, f.ymax, plot.yStep)) {
+          const wp = coordWorldFromAxis(plot, f.xmin, v);
+          if (!Number.isFinite(wp.y)) continue;
+          const p = toS(f.axisX, wp.y);
+          const labelX = toS(f.axisX - 8, wp.y).x;
+          body += `<line x1="${(p.x - tickLen).toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${(p.x + tickLen).toFixed(2)}" y2="${p.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" />\n`;
+          if (!coordNearZero(v) || !f.yZeroIn) {
+            body += `<text x="${labelX.toFixed(2)}" y="${p.y.toFixed(2)}" ${haloAttrs} font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fontPx}" text-anchor="end" dominant-baseline="middle">${escapeXml(String(v))}</text>\n`;
+          }
         }
       }
-    }
-    if (plot.showOrigin !== false) {
-      body += `<text x="${(o.x - 4).toFixed(2)}" y="${(o.y + 3).toFixed(2)}" ${haloAttrs} font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fontPx}" text-anchor="end" dominant-baseline="hanging">O</text>\n`;
-    }
-    const lx = coordAxisNameText(plot.axisLabelX, "x");
-    const ly = coordAxisNameText(plot.axisLabelY, "y");
-    if (lx) {
-      if (coordXNameOnRight(plot)) {
-        body += svgMathTextTag(lx, xPos.x + 18, xPos.y, fontPx, haloAttrs, "start", "middle", true);
-      } else {
-        body += svgMathTextTag(lx, xPos.x + 4, xPos.y + 2, fontPx, haloAttrs, "start", "hanging", true);
+      if (plot.showOrigin === true || (plot.showOrigin !== false && f.xZeroIn && f.yZeroIn)) {
+        body += `<text x="${(o.x - 4).toFixed(2)}" y="${(o.y + 3).toFixed(2)}" ${haloAttrs} font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fontPx}" text-anchor="end" dominant-baseline="hanging">O</text>\n`;
       }
-    }
-    if (ly) {
-      const place = coordYAxisNamePlace(ly, arrow);
-      body += svgMathTextTag(
-        ly,
-        yPos.x + place.dx,
-        yPos.y + place.dy,
-        fontPx,
-        haloAttrs,
-        place.anchor,
-        "auto",
-        true
-      );
+      const lx = coordAxisNameText(plot.axisLabelX, "x");
+      const ly = coordAxisNameText(plot.axisLabelY, "y");
+      if (lx) {
+        const xPosMode = String(plot.axisLabelXPos || "").trim().toLowerCase();
+        const lxItalic = !/[\s/()\u4e00-\u9fff]/.test(lx);
+        if (xPosMode === "right") {
+          body += svgMathTextTag(lx, xPos.x + 18, xPos.y, fontPx, haloAttrs, "start", "middle", lxItalic);
+        } else if (xPosMode === "bottom" || xPosMode === "center") {
+          const sMid = toS((f.xLeft + f.xRight) / 2, f.yBottom);
+          body += svgMathTextTag(lx, sMid.x, sMid.y + Math.max(22, fsNum * 1.75), fontPx, haloAttrs, "middle", "hanging", lxItalic);
+        } else {
+          body += svgMathTextTag(lx, xPos.x + 4, xPos.y + 2, fontPx, haloAttrs, "start", "hanging", lxItalic);
+        }
+      }
+      if (ly) {
+        const yPosMode = String(plot.axisLabelYPos || "").trim().toLowerCase();
+        const lyItalic = !/[\s/()\u4e00-\u9fff]/.test(ly);
+        if (yPosMode === "top") {
+          body += svgMathTextTag(ly, yPos.x, yPos.y - 6, fontPx, haloAttrs, "middle", "auto", lyItalic);
+        } else if (yPosMode === "side" || yPosMode === "rotate") {
+          const sMid = toS(f.xLeft, (f.yTop + f.yBottom) / 2);
+          const sideX = sMid.x - Math.max(36, fsNum * 2.6);
+          body += svgMathTextTag(ly, sideX, sMid.y, fontPx, `transform="rotate(-90 ${sideX.toFixed(2)} ${sMid.y.toFixed(2)})" ${haloAttrs}`, "middle", "middle", lyItalic);
+        } else {
+          const place = coordYAxisNamePlace(ly, arrow);
+          body += svgMathTextTag(ly, yPos.x + place.dx, yPos.y + place.dy, fontPx, haloAttrs, place.anchor, "auto", lyItalic);
+        }
+      }
     }
     for (const curve of coordPlotCurves(plot)) {
       if (!solutionShown(curve)) continue;
       let d = "";
       let pen = false;
+      let firstS = null;
+      let lastS = null;
       for (const pt of coordSampleOneCurve(plot, curve)) {
         if (!pt) {
           pen = false;
           continue;
         }
         const s = toS(pt.x, pt.y);
+        if (!firstS) firstS = s;
+        lastS = s;
         if (!pen) {
           d += `M${s.x.toFixed(2)},${s.y.toFixed(2)}`;
           pen = true;
@@ -11658,13 +12026,21 @@ square:4</textarea>
       if (d) {
         const st = coordCurveStyleOf(curve);
         let dashAttr = ` stroke-linecap="round"`;
-        if (st === "dashed" || st === "dotted") {
-          const dash = (STYLE_DASH[st] || []).map((n) => (n * scale * 0.75).toFixed(2)).join(" ");
+        if (st === "dashed" || st === "dotted" || st === "dashdot") {
+          const baseDash = STYLE_DASH[st] || (st === "dashdot" ? [8, 3, 2, 3] : []);
+          const dash = baseDash.map((n) => (n * scale * 0.75).toFixed(2)).join(" ");
           dashAttr = ` stroke-linecap="butt" stroke-dasharray="${dash}"`;
         }
         const explicit = curve && curve.color != null ? String(curve.color).trim() : "";
         const ink = explicit || (curve && curve.role === "solution" ? "#dc2626" : "#111111");
         body += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${lw}" stroke-linejoin="round"${dashAttr} />\n`;
+        if (Array.isArray(curve.endpoints) && firstS && lastS) {
+          const er = Math.max(3, lwNum * 2.3).toFixed(2);
+          for (const [ek, sp] of [[curve.endpoints[0], firstS], [curve.endpoints[1], lastS]]) {
+            if (ek === "open") body += `<circle cx="${sp.x.toFixed(2)}" cy="${sp.y.toFixed(2)}" r="${er}" fill="#ffffff" stroke="${ink}" stroke-width="${lw}" />\n`;
+            else if (ek === "closed") body += `<circle cx="${sp.x.toFixed(2)}" cy="${sp.y.toFixed(2)}" r="${er}" fill="${ink}" stroke="${ink}" stroke-width="${lw}" />\n`;
+          }
+        }
       }
     }
     for (const curve of coordPlotCurves(plot)) {
@@ -11674,8 +12050,8 @@ square:4</textarea>
       const wp = coordCurveLabelWorldPos(plot, curve);
       const sp = toS(wp.x, wp.y);
       const fs = clampLabelSize(labelFontSize) * scale * 0.75;
-      const halo = Math.max(3.5, fs * 0.28);
-      const haloAttrsLab = `fill="#111" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"`;
+      const haloLab = Math.max(3.5, fs * 0.28);
+      const haloAttrsLab = `fill="#111" stroke="#ffffff" stroke-width="${haloLab.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"`;
       body += svgMathTextTag(text, sp.x, sp.y, fs.toFixed(1), haloAttrsLab, "middle", "middle", true);
     }
     return body;
@@ -11795,7 +12171,7 @@ square:4</textarea>
   function drawDedupedSegments() {
     const items = [];
     for (const seg of segments) {
-      if (!solutionShown(seg)) continue;
+      if (!solutionShown(seg) || seg.hidden === true) continue;
       const a = pointById(seg.a);
       const b = pointById(seg.b);
       if (!a || !b) continue;
@@ -13220,19 +13596,32 @@ square:4</textarea>
   function lengthLabelAngle(ll, place) {
     return normalizeLengthOrient(ll.orient) === "horizontal" ? 0 : place.angle;
   }
+  function lengthLabelEndpoints(ll) {
+    if (!ll) return null;
+    if (ll.segmentId) {
+      const seg = segmentById(ll.segmentId);
+      if (!seg) return null;
+      const a = pointById(seg.a);
+      const b = pointById(seg.b);
+      return a && b ? { a, b } : null;
+    }
+    if (ll.a && ll.b) {
+      const a = pointById(ll.a);
+      const b = pointById(ll.b);
+      return a && b ? { a, b } : null;
+    }
+    if (Number.isFinite(Number(ll.x1)) && Number.isFinite(Number(ll.y1)) && Number.isFinite(Number(ll.x2)) && Number.isFinite(Number(ll.y2))) {
+      return { a: { x: Number(ll.x1), y: Number(ll.y1) }, b: { x: Number(ll.x2), y: Number(ll.y2) } };
+    }
+    return null;
+  }
   /** Unified length mark paint for edit canvas + PNG export. */
   function paintLengthLabelOn(c, ll, toS, scaleMul, ink, withHalo) {
-    const seg = segmentById(ll.segmentId);
-    if (!seg) return;
-    const a = pointById(seg.a);
-    const b = pointById(seg.b);
-    if (!a || !b) return;
+    const ep = lengthLabelEndpoints(ll);
+    if (!ep) return;
+    const a = ep.a;
+    const b = ep.b;
     const off = lengthOffsetPx(ll, scaleMul);
-    const place = lengthLabelPlacement(seg, ll.side, toS, off);
-    if (!place) return;
-    const fontPx = lengthLabelFontPx(ll, scaleMul);
-    const style = normalizeLengthStyle(ll.style);
-    const ang = lengthLabelAngle(ll, place);
     const sa = toS(a.x, a.y);
     const sb = toS(b.x, b.y);
     const side = ll.side === -1 ? -1 : 1;
@@ -13243,6 +13632,12 @@ square:4</textarea>
     dy /= seglen;
     const nx = -dy * side;
     const ny = dx * side;
+    let angle = Math.atan2(dy, dx);
+    if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
+    const place = { x: (sa.x + sb.x) / 2 + nx * off, y: (sa.y + sb.y) / 2 + ny * off, angle };
+    const fontPx = lengthLabelFontPx(ll, scaleMul);
+    const style = normalizeLengthStyle(ll.style);
+    const ang = lengthLabelAngle(ll, place);
     const p0 = { x: sa.x + nx * off, y: sa.y + ny * off };
     const p1 = { x: sb.x + nx * off, y: sb.y + ny * off };
     const mx = (p0.x + p1.x) / 2;
@@ -13375,21 +13770,16 @@ square:4</textarea>
     const y1 = tipY - uy * back + py * half;
     const x2 = tipX - ux * back - px * half;
     const y2 = tipY - uy * back - py * half;
-    return `<path d="M${tipX.toFixed(2)},${tipY.toFixed(2)} L${x1.toFixed(2)},${y1.toFixed(2)} L${x2.toFixed(2)},${y2.toFixed(2)} Z" fill="#111" stroke="none"/>\n`;
+    const fillHex = arguments.length >= 6 && arguments[5] ? arguments[5] : "#111";
+    return `<path d="M${tipX.toFixed(2)},${tipY.toFixed(2)} L${x1.toFixed(2)},${y1.toFixed(2)} L${x2.toFixed(2)},${y2.toFixed(2)} Z" fill="${fillHex}" stroke="none"/>\n`;
   }
 
   function svgLengthLabel(ll, toS, scaleMul) {
-    const seg = segmentById(ll.segmentId);
-    if (!seg) return "";
-    const a = pointById(seg.a);
-    const b = pointById(seg.b);
-    if (!a || !b) return "";
+    const ep = lengthLabelEndpoints(ll);
+    if (!ep) return "";
+    const a = ep.a;
+    const b = ep.b;
     const off = lengthOffsetPx(ll, scaleMul);
-    const place = lengthLabelPlacement(seg, ll.side, toS, off);
-    if (!place) return "";
-    const fontPx = lengthLabelFontPx(ll, scaleMul);
-    const style = normalizeLengthStyle(ll.style);
-    const ang = lengthLabelAngle(ll, place);
     const sa = toS(a.x, a.y);
     const sb = toS(b.x, b.y);
     const side = ll.side === -1 ? -1 : 1;
@@ -13400,6 +13790,13 @@ square:4</textarea>
     dy /= seglen;
     const nx = -dy * side;
     const ny = dx * side;
+    let angle = Math.atan2(dy, dx);
+    if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
+    const place = { x: (sa.x + sb.x) / 2 + nx * off, y: (sa.y + sb.y) / 2 + ny * off, angle };
+    const fontPx = lengthLabelFontPx(ll, scaleMul);
+    const style = normalizeLengthStyle(ll.style);
+    const ang = lengthLabelAngle(ll, place);
+    const inkHex = paperInk(ll);
     const p0 = { x: sa.x + nx * off, y: sa.y + ny * off };
     const p1 = { x: sb.x + nx * off, y: sb.y + ny * off };
     const mx = (p0.x + p1.x) / 2;
@@ -13416,16 +13813,16 @@ square:4</textarea>
       const halfGap = gap / 2;
       const px = -dy;
       const py = dx;
-      out += `<line x1="${(p0.x - px * tick).toFixed(2)}" y1="${(p0.y - py * tick).toFixed(2)}" x2="${(p0.x + px * tick).toFixed(2)}" y2="${(p0.y + py * tick).toFixed(2)}" stroke="#111" stroke-width="${lw}"/>\n`;
-      out += `<line x1="${(p1.x - px * tick).toFixed(2)}" y1="${(p1.y - py * tick).toFixed(2)}" x2="${(p1.x + px * tick).toFixed(2)}" y2="${(p1.y + py * tick).toFixed(2)}" stroke="#111" stroke-width="${lw}"/>\n`;
+      out += `<line x1="${(p0.x - px * tick).toFixed(2)}" y1="${(p0.y - py * tick).toFixed(2)}" x2="${(p0.x + px * tick).toFixed(2)}" y2="${(p0.y + py * tick).toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
+      out += `<line x1="${(p1.x - px * tick).toFixed(2)}" y1="${(p1.y - py * tick).toFixed(2)}" x2="${(p1.x + px * tick).toFixed(2)}" y2="${(p1.y + py * tick).toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
       const along0 = { x: p0.x + dx * arrow, y: p0.y + dy * arrow };
       const along1 = { x: p1.x - dx * arrow, y: p1.y - dy * arrow };
       const g0 = { x: mx - dx * halfGap, y: my - dy * halfGap };
       const g1 = { x: mx + dx * halfGap, y: my + dy * halfGap };
-      out += `<line x1="${along0.x.toFixed(2)}" y1="${along0.y.toFixed(2)}" x2="${g0.x.toFixed(2)}" y2="${g0.y.toFixed(2)}" stroke="#111" stroke-width="${lw}"/>\n`;
-      out += `<line x1="${g1.x.toFixed(2)}" y1="${g1.y.toFixed(2)}" x2="${along1.x.toFixed(2)}" y2="${along1.y.toFixed(2)}" stroke="#111" stroke-width="${lw}"/>\n`;
-      out += svgArrowHead(p0.x, p0.y, -dx, -dy, arrow);
-      out += svgArrowHead(p1.x, p1.y, dx, dy, arrow);
+      out += `<line x1="${along0.x.toFixed(2)}" y1="${along0.y.toFixed(2)}" x2="${g0.x.toFixed(2)}" y2="${g0.y.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
+      out += `<line x1="${g1.x.toFixed(2)}" y1="${g1.y.toFixed(2)}" x2="${along1.x.toFixed(2)}" y2="${along1.y.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
+      out += svgArrowHead(p0.x, p0.y, -dx, -dy, arrow, inkHex);
+      out += svgArrowHead(p1.x, p1.y, dx, dy, arrow, inkHex);
     } else if (style === "arcs") {
       const pad = Math.max(4, fontPx * 0.35);
       const gap = approxLengthTextWidth(ll.text, fontPx) + pad * 2;
@@ -13433,42 +13830,27 @@ square:4</textarea>
       const bulge = Math.max(7, 9.5 * scaleMul);
       const g0 = { x: mx - dx * halfGap, y: my - dy * halfGap };
       const g1 = { x: mx + dx * halfGap, y: my + dy * halfGap };
-      const mA = {
-        x: (p0.x + g0.x) / 2 + nx * bulge,
-        y: (p0.y + g0.y) / 2 + ny * bulge,
-      };
-      const mB = {
-        x: (g1.x + p1.x) / 2 + nx * bulge,
-        y: (g1.y + p1.y) / 2 + ny * bulge,
-      };
+      const mA = { x: (p0.x + g0.x) / 2 + nx * bulge, y: (p0.y + g0.y) / 2 + ny * bulge };
+      const mB = { x: (g1.x + p1.x) / 2 + nx * bulge, y: (g1.y + p1.y) / 2 + ny * bulge };
       const dash = lengthStrokeDash(ll.stroke, scaleMul);
-      const dashAttr = dash.length
-        ? ` stroke-dasharray="${dash.map((n) => n.toFixed(2)).join(" ")}"`
-        : "";
-      out += `<path d="M${p0.x.toFixed(2)},${p0.y.toFixed(2)} Q${mA.x.toFixed(2)},${mA.y.toFixed(2)} ${g0.x.toFixed(2)},${g0.y.toFixed(2)}" fill="none" stroke="#111" stroke-width="${lw}" stroke-linecap="round"${dashAttr}/>\n`;
-      out += `<path d="M${g1.x.toFixed(2)},${g1.y.toFixed(2)} Q${mB.x.toFixed(2)},${mB.y.toFixed(2)} ${p1.x.toFixed(2)},${p1.y.toFixed(2)}" fill="none" stroke="#111" stroke-width="${lw}" stroke-linecap="round"${dashAttr}/>\n`;
+      const dashAttr = dash.length ? ` stroke-dasharray="${dash.map((n) => n.toFixed(2)).join(" ")}"` : "";
+      out += `<path d="M${p0.x.toFixed(2)},${p0.y.toFixed(2)} Q${mA.x.toFixed(2)},${mA.y.toFixed(2)} ${g0.x.toFixed(2)},${g0.y.toFixed(2)}" fill="none" stroke="${inkHex}" stroke-width="${lw}" stroke-linecap="round"${dashAttr}/>\n`;
+      out += `<path d="M${g1.x.toFixed(2)},${g1.y.toFixed(2)} Q${mB.x.toFixed(2)},${mB.y.toFixed(2)} ${p1.x.toFixed(2)},${p1.y.toFixed(2)}" fill="none" stroke="${inkHex}" stroke-width="${lw}" stroke-linecap="round"${dashAttr}/>\n`;
     } else if (style === "ends") {
-      const lift = Math.max(fontPx * 0.55, 8 * scaleMul);
       const w = Math.max(4.2, 5.2 * scaleMul);
       const h = Math.max(5.2, 6.8 * scaleMul);
       const markPath = (tip) => {
         const endL = { x: tip.x - dx * w + nx * h, y: tip.y - dy * w + ny * h };
         const endR = { x: tip.x + dx * w + nx * h, y: tip.y + dy * w + ny * h };
-        const cL = {
-          x: tip.x - dx * w * 1.05 + nx * h * 0.22,
-          y: tip.y - dy * w * 1.05 + ny * h * 0.22,
-        };
-        const cR = {
-          x: tip.x + dx * w * 1.05 + nx * h * 0.22,
-          y: tip.y + dy * w * 1.05 + ny * h * 0.22,
-        };
+        const cL = { x: tip.x - dx * w * 1.05 + nx * h * 0.22, y: tip.y - dy * w * 1.05 + ny * h * 0.22 };
+        const cR = { x: tip.x + dx * w * 1.05 + nx * h * 0.22, y: tip.y + dy * w * 1.05 + ny * h * 0.22 };
         return (
           `M${tip.x.toFixed(2)},${tip.y.toFixed(2)} Q${cL.x.toFixed(2)},${cL.y.toFixed(2)} ${endL.x.toFixed(2)},${endL.y.toFixed(2)} ` +
           `M${tip.x.toFixed(2)},${tip.y.toFixed(2)} Q${cR.x.toFixed(2)},${cR.y.toFixed(2)} ${endR.x.toFixed(2)},${endR.y.toFixed(2)}`
         );
       };
-      out += `<path d="${markPath(sa)}" fill="none" stroke="#111" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
-      out += `<path d="${markPath(sb)}" fill="none" stroke="#111" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
+      out += `<path d="${markPath(sa)}" fill="none" stroke="${inkHex}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
+      out += `<path d="${markPath(sb)}" fill="none" stroke="${inkHex}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
     }
     const deg = (ang * 180) / Math.PI;
     const halo = Math.max(3.5, fontPx * 0.28);
@@ -13479,11 +13861,9 @@ square:4</textarea>
       lx = (sa.x + sb.x) / 2 + nx * lift;
       ly = (sa.y + sb.y) / 2 + ny * lift;
     }
-    const tf = `translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${deg.toFixed(2)})`;
-    const common =
-      `transform="${tf}" text-anchor="middle" dominant-baseline="middle" ` +
-      `font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fontPx.toFixed(1)}"`;
-    out += `<text ${common} fill="#111" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill">${escapeXml(ll.text || "")}</text>\n`;
+    const tf = Math.abs(deg) > 1e-3 ? `transform="rotate(${deg.toFixed(2)} ${lx.toFixed(2)} ${ly.toFixed(2)})" ` : "";
+    const attrs = `${tf}fill="${inkHex}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"`;
+    out += svgMathTextTag(ll.text || "", lx, ly, fontPx.toFixed(1), attrs, "middle", "middle", true);
     return out;
   }
 
@@ -15790,7 +16170,8 @@ square:4</textarea>
               lensType === "concave" ||
               lensType === "unknown" ||
               lensType === "biconvex" ||
-              lensType === "biconcave",
+              lensType === "biconcave" ||
+              (raw.focalLength != null && Number.isFinite(Number(raw.focalLength)) && Number(raw.focalLength) > 0),
         axisLen: Math.max(40, num(raw.axisLen, 260)),
       };
       copyPhysicsMeta(item, raw);
@@ -16608,6 +16989,10 @@ square:4</textarea>
           parts.lines.push({ x1: lx, y1: ly + 16, x2: lx + 20, y2: ly + 16, style: "dashed" });
           parts.texts.push({ x: lx + 25, y: ly + 16, text: "trough", size: 12, anchor: "start", baseline: "middle", italicIfPlain: false });
         }
+        if (item.label && Number.isFinite(minY)) {
+          const s0 = item.sources[0];
+          parts.texts.push({ x: s0.x, y: minY - 14, text: item.label, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: false });
+        }
         return parts;
       }
     
@@ -17379,12 +17764,10 @@ square:4</textarea>
         for (let i = 0; i < raw.transitions.length; i++) {
           const tr = raw.transitions[i];
           if (!tr || typeof tr !== "object") continue;
-          const from = Number(tr.from);
-          const to = Number(tr.to);
-          if (!Number.isInteger(from) || !Number.isInteger(to)) continue;
+          if (tr.from == null || tr.to == null) continue;
           const row = {
-            from,
-            to,
+            from: typeof tr.from === "string" ? tr.from.trim() : Number(tr.from),
+            to: typeof tr.to === "string" ? tr.to.trim() : Number(tr.to),
             xFrac: tr.xFrac != null && Number.isFinite(Number(tr.xFrac)) ? Math.min(0.92, Math.max(0.08, Number(tr.xFrac))) : null,
             style: cleanStyle(tr.style, "solid"),
           };
@@ -17429,7 +17812,8 @@ square:4</textarea>
       });
     
       if (item.showAxis) {
-        const ax = x - 34;
+        const maxNLen = levels.reduce((m, l) => Math.max(m, String(l.n || "").length), 0);
+        const ax = x - Math.max(38, maxNLen * 7.5 + 18);
         parts.lines.push({ x1: ax, y1: y + height + 8, x2: ax, y2: y - 16, style: "solid" });
         pushOpenArrowHead(parts, ax, y - 16, 0, -1, 7, 3.5);
         if (item.axisLabel) {
@@ -17450,11 +17834,34 @@ square:4</textarea>
         }
       }
     
+      const resolveLevelIdx = (ref) => {
+        if (typeof ref === "number" && Number.isInteger(ref)) {
+          if (ref >= 0 && ref < levels.length) return ref;
+          // Fallback: match quantum number n (e.g. from: 3 when levels have n:"n=3" or n:"3")
+          const byNum = levels.findIndex((lv) => {
+            const s = String(lv.n || "").replace(/^n\s*=\s*/i, "").trim();
+            return s !== "" && Number(s) === ref;
+          });
+          return byNum;
+        }
+        const s = String(ref || "").trim();
+        if (!s) return -1;
+        const byExact = levels.findIndex((lv) => String(lv.n || "").trim() === s);
+        if (byExact >= 0) return byExact;
+        const clean = s.replace(/^n\s*=\s*/i, "").trim();
+        const byClean = levels.findIndex((lv) => String(lv.n || "").replace(/^n\s*=\s*/i, "").trim() === clean);
+        if (byClean >= 0) return byClean;
+        const idx = Number(s);
+        return Number.isInteger(idx) && idx >= 0 && idx < levels.length ? idx : -1;
+      };
+    
       const tCount = transitions.length;
       for (let i = 0; i < tCount; i++) {
         const tr = transitions[i];
-        const y0 = yPos[tr.from];
-        const y1 = yPos[tr.to];
+        const iFrom = resolveLevelIdx(tr.from);
+        const iTo = resolveLevelIdx(tr.to);
+        const y0 = yPos[iFrom];
+        const y1 = yPos[iTo];
         if (y0 == null || y1 == null || Math.abs(y1 - y0) < 2) continue;
         const frac = tr.xFrac != null ? tr.xFrac : (i + 1) / (tCount + 1);
         const tx = x + width * frac;
@@ -17499,19 +17906,37 @@ square:4</textarea>
     function croParts(item) {
       const parts = emptyParts();
       const { x, y, width, height, cols, rows } = item;
-      // Screen frame
-      parts.polygons.push({
-        points: [
-          { x, y },
-          { x: x + width, y },
-          { x: x + width, y: y + height },
-          { x, y: y + height },
-        ],
-        fill: "paper",
-        stroke: "ink",
-        style: "solid",
-        strokeMult: 1.25,
-      });
+      // Screen frame (sharp rectangle or rounded CRT bezel)
+      if (item.rounded) {
+        const r = Math.min(12, width * 0.12, height * 0.15);
+        const framePts = [];
+        const corners = [
+          { cx: x + width - r, cy: y + r, a0: -Math.PI / 2, a1: 0 },
+          { cx: x + width - r, cy: y + height - r, a0: 0, a1: Math.PI / 2 },
+          { cx: x + r, cy: y + height - r, a0: Math.PI / 2, a1: Math.PI },
+          { cx: x + r, cy: y + r, a0: Math.PI, a1: Math.PI * 1.5 },
+        ];
+        for (const c of corners) {
+          for (let k = 0; k <= 5; k++) {
+            const ang = c.a0 + (k / 5) * (c.a1 - c.a0);
+            framePts.push({ x: c.cx + Math.cos(ang) * r, y: c.cy + Math.sin(ang) * r });
+          }
+        }
+        parts.polygons.push({ points: framePts, fill: "paper", stroke: "ink", style: "solid", strokeMult: 1.25 });
+      } else {
+        parts.polygons.push({
+          points: [
+            { x, y },
+            { x: x + width, y },
+            { x: x + width, y: y + height },
+            { x, y: y + height },
+          ],
+          fill: "paper",
+          stroke: "ink",
+          style: "solid",
+          strokeMult: 1.25,
+        });
+      }
       // Graticule grid
       for (let c = 1; c < cols; c++) {
         const gx = x + (c / cols) * width;
@@ -17581,6 +18006,1124 @@ square:4</textarea>
       return parts;
     }
 
+    // --- lab-medical.mjs ---
+    /**
+     * HKDSE Physics P1 Laboratory Apparatus, Thermal, Medical & Astronomy primitives:
+     * - pivot (fulcrum triangle or wall/pin hinge)
+     * - springBalance (Newton meter with pointer & hook)
+     * - ruler (metre rule / graduated scale)
+     * - retortStand (lab stand + bosshead + clamp)
+     * - hollowArrow (block outline motion/beam/flow arrow)
+     * - thermometer (bulb-stem liquid thermometer, straight or 90° bent)
+     * - beaker (open glass beaker with optional liquid & meniscus)
+     * - pistonCylinder (trapped gas cylinder + hatched piston + rod)
+     * - serpentineCoil (immersion heater / cooling serpentine tube)
+     * - eyeCrossSection (Medical Physics eyeball cross-section: cornea, lens, retina)
+     * - ultrasoundProbe (Medical Physics transducer + gel + tissue layers)
+     * - celestial (Astronomy sun with rays, star, or ringed planet)
+     */
+    
+    
+    // ---------------------------------------------------------------------------
+    // 1. Pivot (Fulcrum / Hinge)
+    // ---------------------------------------------------------------------------
+    
+    function normalizePivot(raw) {
+      const ctx = "addPivot";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const sRaw = String(raw.style || raw.variant || "fulcrum").trim().toLowerCase();
+      const style = sRaw === "hinge" || sRaw === "pin" ? "hinge" : "fulcrum";
+      const size = Math.max(8, num(raw.size, 18));
+      const deg = num(raw.deg != null ? raw.deg : raw.angleDeg, 0);
+      const item = {
+        kind: "pivot",
+        style,
+        x,
+        y,
+        size,
+        deg,
+        showBase: raw.showBase !== false,
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      if (raw.labelSide != null) item.labelSide = raw.labelSide;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function pivotParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 0) * DEG;
+      const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const sz = num(item.size, 18);
+      const hw = sz * 0.62;
+    
+      if (item.style === "hinge") {
+        // Wall bracket + pin circle at (0, 0)
+        const r = Math.max(3, sz * 0.24);
+        const armL = sz * 0.85;
+        parts.polylines.push({
+          points: [toW(-armL, -r * 1.15), toW(0, -r * 1.15)],
+          closed: false,
+          style: "solid",
+          strokeMult: 1,
+        });
+        parts.polylines.push({
+          points: [toW(-armL, r * 1.15), toW(0, r * 1.15)],
+          closed: false,
+          style: "solid",
+          strokeMult: 1,
+        });
+        if (item.showBase !== false) {
+          const bH = sz * 0.9;
+          const b0 = toW(-armL, -bH);
+          const b1 = toW(-armL, bH);
+          parts.lines.push({ x1: b0.x, y1: b0.y, x2: b1.x, y2: b1.y, style: "solid", strokeMult: 1.05 });
+          for (let v = -bH + 3; v <= bH - 1; v += 6) {
+            const h0 = toW(-armL, v);
+            const h1 = toW(-armL - 5, v + 5);
+            parts.lines.push({ x1: h0.x, y1: h0.y, x2: h1.x, y2: h1.y, style: "solid", strokeMult: 0.75 });
+          }
+        }
+        const c = toW(0, 0);
+        parts.circles.push({ cx: c.x, cy: c.y, r: r * 1.15, fill: "paper", strokeMult: 1 });
+        parts.circles.push({ cx: c.x, cy: c.y, r: Math.max(1.6, r * 0.48), fill: "ink", strokeMult: 0.8 });
+      } else {
+        // Fulcrum triangle with apex at (0, 0) and base at v = +sz
+        parts.polygons.push({
+          points: [toW(0, 0), toW(-hw, sz), toW(hw, sz)],
+          fill: "paper",
+          stroke: "ink",
+          strokeMult: 1.05,
+        });
+        if (item.showBase !== false) {
+          const bw = hw * 1.5;
+          const b0 = toW(-bw, sz);
+          const b1 = toW(bw, sz);
+          parts.lines.push({ x1: b0.x, y1: b0.y, x2: b1.x, y2: b1.y, style: "solid", strokeMult: 1.05 });
+          for (let u = -bw + 3; u <= bw - 1; u += 6) {
+            const h0 = toW(u, sz);
+            const h1 = toW(u - 5, sz + 5);
+            parts.lines.push({ x1: h0.x, y1: h0.y, x2: h1.x, y2: h1.y, style: "solid", strokeMult: 0.75 });
+          }
+        }
+      }
+    
+      if (item.label) {
+        const lp = item.style === "hinge" ? toW(0, sz * 0.95) : toW(0, sz + 15);
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: true });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 2. Spring Balance (Newton Meter)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeSpringBalance(raw) {
+      const ctx = "addSpringBalance";
+      const ep = normalizeEndpoints(
+        raw.x != null && raw.y != null && raw.x1 == null && raw.deg == null && raw.angleDeg == null
+          ? { ...raw, deg: 90, length: num(raw.length, 84) }
+          : raw,
+        ctx,
+        84
+      );
+      const reading = Math.min(1, Math.max(0, num(raw.reading, 0.5)));
+      const width = Math.max(10, num(raw.width, 18));
+      const item = {
+        kind: "springBalance",
+        x1: ep.x1,
+        y1: ep.y1,
+        x2: ep.x2,
+        y2: ep.y2,
+        reading,
+        width,
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      if (raw.labelSide != null) item.labelSide = raw.labelSide;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function springBalanceParts(item) {
+      const parts = emptyParts();
+      const dx = item.x2 - item.x1;
+      const dy = item.y2 - item.y1;
+      const L = Math.hypot(dx, dy) || 1;
+      const ux = dx / L;
+      const uy = dy / L;
+      const toW = frameTransform(item.x1, item.y1, ux, uy);
+      const hw = num(item.width, 18) / 2;
+    
+      // Hanging ring at u = 0..ringR*2
+      const ringR = Math.min(5.5, hw * 0.62);
+      const ringC = toW(ringR, 0);
+      parts.circles.push({ cx: ringC.x, cy: ringC.y, r: ringR, fill: "none", strokeMult: 1 });
+    
+      // Housing body
+      const body0 = ringR * 2 + 2;
+      const body1 = Math.max(body0 + 24, L - 18);
+      const bodyLen = body1 - body0;
+      parts.polygons.push({
+        points: [toW(body0, -hw), toW(body1, -hw), toW(body1, hw), toW(body0, hw)],
+        fill: "paper",
+        stroke: "ink",
+        strokeMult: 1.05,
+      });
+    
+      // Scale slot & ticks
+      const slot0 = body0 + bodyLen * 0.14;
+      const slot1 = body1 - bodyLen * 0.14;
+      const sA = toW(slot0, 0);
+      const sB = toW(slot1, 0);
+      parts.lines.push({ x1: sA.x, y1: sA.y, x2: sB.x, y2: sB.y, style: "solid", strokeMult: 0.7 });
+      const nTicks = 6;
+      for (let i = 0; i <= nTicks; i++) {
+        const u = slot0 + ((slot1 - slot0) * i) / nTicks;
+        const tL = i % 2 === 0 ? hw * 0.68 : hw * 0.42;
+        const a = toW(u, -tL);
+        const b = toW(u, tL);
+        parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "solid", strokeMult: 0.7 });
+      }
+    
+      // Pointer bar at reading
+      const pU = slot0 + (slot1 - slot0) * num(item.reading, 0.5);
+      const p0 = toW(pU, -hw * 0.85);
+      const p1 = toW(pU, hw * 0.85);
+      parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 1.7 });
+    
+      // Lower rod + hook to u = L
+      const rod0 = toW(body1, 0);
+      const hookStart = Math.max(body1 + 2, L - 9);
+      const rod1 = toW(hookStart, 0);
+      parts.lines.push({ x1: rod0.x, y1: rod0.y, x2: rod1.x, y2: rod1.y, style: "solid", strokeMult: 1 });
+      const hR = Math.min(4.5, (L - hookStart) * 0.55);
+      const hc = toW(L - hR, 0);
+      const baseAng = Math.atan2(uy, ux);
+      parts.arcs.push({
+        cx: hc.x,
+        cy: hc.y,
+        r: hR,
+        a0: baseAng - Math.PI * 0.5,
+        a1: baseAng + Math.PI * 0.85,
+        ccw: false,
+        strokeMult: 1,
+      });
+    
+      if (item.label) {
+        const side = resolveSideSign(item.labelSide, ux, uy, -1);
+        const lp = toW((body0 + body1) / 2, side * (hw + 14));
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 3. Ruler (Graduated Scale / Metre Rule)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeRuler(raw) {
+      const ctx = "addRuler";
+      const ep = normalizeEndpoints(raw, ctx, 160);
+      const item = {
+        kind: "ruler",
+        x1: ep.x1,
+        y1: ep.y1,
+        x2: ep.x2,
+        y2: ep.y2,
+        width: Math.max(10, num(raw.width, 18)),
+        ticks: Math.max(1, Math.min(40, Math.round(num(raw.ticks, 5)))),
+        minorTicks: Math.max(0, Math.min(10, Math.round(num(raw.minorTicks, 5)))),
+        startVal: num(raw.startVal, 0),
+        step: num(raw.step, 1),
+        showNumbers: raw.showNumbers !== false,
+      };
+      const unit = cleanStr(raw.unit);
+      if (unit) item.unit = unit;
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function rulerParts(item) {
+      const parts = emptyParts();
+      const dx = item.x2 - item.x1;
+      const dy = item.y2 - item.y1;
+      const L = Math.hypot(dx, dy) || 1;
+      const ux = dx / L;
+      const uy = dy / L;
+      const toW = frameTransform(item.x1, item.y1, ux, uy);
+      const w = num(item.width, 18);
+    
+      // Ruler rectangle: graduated edge along v = 0, body extending to v = +w
+      parts.polygons.push({
+        points: [toW(0, 0), toW(L, 0), toW(L, w), toW(0, w)],
+        fill: "paper",
+        stroke: "ink",
+        strokeMult: 1,
+      });
+    
+      const pad = Math.min(10, L * 0.06);
+      const span = Math.max(1, L - 2 * pad);
+      const majorN = Math.max(1, item.ticks || 5);
+      const minorN = Math.max(0, item.minorTicks || 0);
+      const majLen = w * 0.42;
+      const medLen = w * 0.30;
+      const minLen = w * 0.20;
+    
+      for (let i = 0; i <= majorN; i++) {
+        const u = pad + (span * i) / majorN;
+        const a = toW(u, 0);
+        const b = toW(u, majLen);
+        parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "solid", strokeMult: 0.9 });
+        if (item.showNumbers !== false) {
+          const val = Math.round((item.startVal + i * item.step) * 1e6) / 1e6;
+          const txt = i === majorN && item.unit ? `${val} ${item.unit}` : String(val);
+          const tp = toW(u, w * 0.72);
+          parts.texts.push({ x: tp.x, y: tp.y, text: txt, size: 10, anchor: "middle", italic: false });
+        }
+        if (i < majorN && minorN >= 2) {
+          for (let m = 1; m < minorN; m++) {
+            const um = u + (span / majorN) * (m / minorN);
+            const tLen = minorN % 2 === 0 && m === minorN / 2 ? medLen : minLen;
+            const ma = toW(um, 0);
+            const mb = toW(um, tLen);
+            parts.lines.push({ x1: ma.x, y1: ma.y, x2: mb.x, y2: mb.y, style: "solid", strokeMult: 0.65 });
+          }
+        }
+      }
+    
+      if (item.label) {
+        const lp = toW(L / 2, w + 14);
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 4. Retort Stand (Base + Rod + Bosshead + Clamp)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeRetortStand(raw) {
+      const ctx = "addRetortStand";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const side = String(raw.clampSide || "right").trim().toLowerCase() === "left" ? "left" : "right";
+      const item = {
+        kind: "retortStand",
+        x,
+        y,
+        height: Math.max(40, num(raw.height, 140)),
+        baseWidth: Math.max(24, num(raw.baseWidth, 64)),
+        clampY: Math.min(0.95, Math.max(0.15, num(raw.clampY, 0.72))),
+        clampLen: Math.max(12, num(raw.clampLen, 44)),
+        clampSide: side,
+        showClamp: raw.showClamp !== false,
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function retortStandParts(item) {
+      const parts = emptyParts();
+      const x = item.x;
+      const y = item.y;
+      const H = num(item.height, 140);
+      const bw = num(item.baseWidth, 64);
+      const dir = item.clampSide === "left" ? -1 : 1;
+      const baseH = 7;
+    
+      // Heavy base plate (extends toward clampSide so stand balances)
+      const bL = dir > 0 ? x - bw * 0.28 : x - bw * 0.72;
+      const bR = bL + bw;
+      parts.polygons.push({
+        points: [
+          { x: bL, y: y - baseH },
+          { x: bR, y: y - baseH },
+          { x: bR, y },
+          { x: bL, y },
+        ],
+        fill: "ink",
+        stroke: "ink",
+        strokeMult: 1,
+      });
+    
+      // Vertical rod
+      const rodW = 3.6;
+      parts.polygons.push({
+        points: [
+          { x: x - rodW / 2, y: y - H },
+          { x: x + rodW / 2, y: y - H },
+          { x: x + rodW / 2, y: y - baseH },
+          { x: x - rodW / 2, y: y - baseH },
+        ],
+        fill: "paper",
+        stroke: "ink",
+        strokeMult: 1,
+      });
+    
+      if (item.showClamp !== false) {
+        const cy = y - baseH - (H - baseH) * num(item.clampY, 0.72);
+        const cLen = num(item.clampLen, 44);
+        // Bosshead block
+        parts.polygons.push({
+          points: [
+            { x: x - 5, y: cy - 5 },
+            { x: x + 5, y: cy - 5 },
+            { x: x + 5, y: cy + 5 },
+            { x: x - 5, y: cy + 5 },
+          ],
+          fill: "paper",
+          stroke: "ink",
+          strokeMult: 1,
+        });
+        // Clamp arm
+        const tipX = x + dir * cLen;
+        parts.lines.push({ x1: x + dir * 5, y1: cy, x2: tipX - dir * 8, y2: cy, style: "solid", strokeMult: 1.25 });
+        // Clamp jaws
+        parts.polylines.push({
+          points: [
+            { x: tipX - dir * 8, y: cy },
+            { x: tipX - dir * 2, y: cy - 6 },
+            { x: tipX + dir * 4, y: cy - 4 },
+          ],
+          closed: false,
+          style: "solid",
+          strokeMult: 1,
+        });
+        parts.polylines.push({
+          points: [
+            { x: tipX - dir * 8, y: cy },
+            { x: tipX - dir * 2, y: cy + 6 },
+            { x: tipX + dir * 4, y: cy + 4 },
+          ],
+          closed: false,
+          style: "solid",
+          strokeMult: 1,
+        });
+      }
+    
+      if (item.label) {
+        parts.texts.push({ x: (bL + bR) / 2, y: y + 14, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 5. Hollow Arrow (Block Outline Arrow for Motion / Light / Heat Flow)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeHollowArrow(raw) {
+      const ctx = "addHollowArrow";
+      const ep = normalizeEndpoints(raw, ctx, 46);
+      const fRaw = String(raw.fill || "paper").trim().toLowerCase();
+      const fill = fRaw === "ink" || fRaw === "black" ? "ink" : fRaw === "gray" || fRaw === "grey" ? "gray" : "paper";
+      const item = {
+        kind: "hollowArrow",
+        x1: ep.x1,
+        y1: ep.y1,
+        x2: ep.x2,
+        y2: ep.y2,
+        shaftWidth: Math.max(3, num(raw.shaftWidth, 7)),
+        headWidth: Math.max(8, num(raw.headWidth, 16)),
+        headLen: Math.max(6, num(raw.headLen, 14)),
+        fill,
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      if (raw.labelSide != null) item.labelSide = raw.labelSide;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function hollowArrowParts(item) {
+      const parts = emptyParts();
+      const dx = item.x2 - item.x1;
+      const dy = item.y2 - item.y1;
+      const L = Math.hypot(dx, dy) || 1;
+      const ux = dx / L;
+      const uy = dy / L;
+      const toW = frameTransform(item.x1, item.y1, ux, uy);
+      const sw = num(item.shaftWidth, 7) / 2;
+      const hw = num(item.headWidth, 16) / 2;
+      const hl = Math.min(L * 0.65, num(item.headLen, 14));
+      const neck = Math.max(0, L - hl);
+    
+      parts.polygons.push({
+        points: [
+          toW(0, -sw),
+          toW(neck, -sw),
+          toW(neck, -hw),
+          toW(L, 0),
+          toW(neck, hw),
+          toW(neck, sw),
+          toW(0, sw),
+        ],
+        fill: item.fill || "paper",
+        stroke: "ink",
+        strokeMult: 1.05,
+      });
+    
+      if (item.label) {
+        const side = resolveSideSign(item.labelSide, ux, uy, -1);
+        const lp = toW(L * 0.45, side * (hw + 11));
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 6. Thermometer (Straight or 90° Bent)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeThermometer(raw) {
+      const ctx = "addThermometer";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const item = {
+        kind: "thermometer",
+        x,
+        y,
+        length: Math.max(36, num(raw.length, 96)),
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, -90),
+        bulbR: Math.max(4, num(raw.bulbR, 7)),
+        stemWidth: Math.max(4, num(raw.stemWidth, 6)),
+        level: Math.min(0.92, Math.max(0.05, num(raw.level, 0.55))),
+        ticks: Math.max(0, Math.min(20, Math.round(num(raw.ticks, 6)))),
+        bent: raw.bent === true,
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function thermometerParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, -90) * DEG;
+      const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const L = num(item.length, 96);
+      const r = num(item.bulbR, 7);
+      const hw = num(item.stemWidth, 6) / 2;
+      const lvl = num(item.level, 0.55);
+    
+      if (item.bent) {
+        // 90° bent thermometer: short stem along +u then turns perpendicular along -v
+        const bendU = L * 0.34;
+        const armV = L * 0.66;
+        parts.polygons.push({
+          points: [
+            toW(r * 0.7, -hw),
+            toW(bendU - hw, -hw),
+            toW(bendU - hw, -armV),
+            toW(bendU + hw, -armV),
+            toW(bendU + hw, hw),
+            toW(r * 0.7, hw),
+          ],
+          fill: "paper",
+          stroke: "ink",
+          strokeMult: 1,
+        });
+        // Liquid column
+        const p0 = toW(0, 0);
+        const p1 = toW(bendU, 0);
+        const p2 = toW(bendU, -armV * lvl);
+        parts.polylines.push({ points: [p0, p1, p2], closed: false, style: "solid", strokeMult: 2 });
+        for (let i = 1; i <= (item.ticks || 6); i++) {
+          const v = -(armV * 0.15 + (armV * 0.75 * i) / (item.ticks || 6));
+          const t0 = toW(bendU + hw, v);
+          const t1 = toW(bendU + hw + 3.5, v);
+          parts.lines.push({ x1: t0.x, y1: t0.y, x2: t1.x, y2: t1.y, style: "solid", strokeMult: 0.7 });
+        }
+      } else {
+        // Straight thermometer: bulb at (0,0), stem from r*0.7 to L
+        parts.polygons.push({
+          points: [toW(r * 0.65, -hw), toW(L, -hw), toW(L, hw), toW(r * 0.65, hw)],
+          fill: "paper",
+          stroke: "ink",
+          strokeMult: 1,
+        });
+        // Rounded top cap
+        const topC = toW(L, 0);
+        parts.arcs.push({ cx: topC.x, cy: topC.y, r: hw, a0: rad - Math.PI / 2, a1: rad + Math.PI / 2, ccw: false, strokeMult: 1 });
+        // Liquid thread
+        const colEnd = r + (L - r - 6) * lvl;
+        const l0 = toW(0, 0);
+        const l1 = toW(colEnd, 0);
+        parts.lines.push({ x1: l0.x, y1: l0.y, x2: l1.x, y2: l1.y, style: "solid", strokeMult: 2.1 });
+        // Graduation ticks
+        const nt = item.ticks || 0;
+        for (let i = 1; i <= nt; i++) {
+          const u = r + 8 + ((L - r - 16) * i) / Math.max(1, nt);
+          const t0 = toW(u, hw);
+          const t1 = toW(u, hw + 3.5);
+          parts.lines.push({ x1: t0.x, y1: t0.y, x2: t1.x, y2: t1.y, style: "solid", strokeMult: 0.7 });
+        }
+      }
+    
+      // Filled bulb
+      parts.circles.push({ cx: item.x, cy: item.y, r, fill: "ink", strokeMult: 1 });
+    
+      if (item.label) {
+        const lp = toW(L * 0.55, -(hw + 14));
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 7. Beaker (Open Glass Vessel + Optional Liquid)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeBeaker(raw) {
+      const ctx = "addBeaker";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const lf = String(raw.liquidFill || "water").trim().toLowerCase();
+      const liquidFill = lf === "none" ? "none" : lf === "gray" || lf === "grey" ? "gray" : "water";
+      const item = {
+        kind: "beaker",
+        x,
+        y,
+        width: Math.max(24, num(raw.width, 64)),
+        height: Math.max(24, num(raw.height, 78)),
+        liquidLevel: Math.min(0.95, Math.max(0, num(raw.liquidLevel, 0.6))),
+        liquidFill,
+        spout: raw.spout !== false,
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      const liquidLabel = cleanStr(raw.liquidLabel);
+      if (liquidLabel) item.liquidLabel = liquidLabel;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function beakerParts(item) {
+      const parts = emptyParts();
+      const hw = num(item.width, 64) / 2;
+      const h = num(item.height, 78);
+      const x0 = item.x - hw;
+      const x1 = item.x + hw;
+      const yTop = item.y - h;
+      const yBot = item.y;
+    
+      // Liquid fill / water lines
+      const lvl = num(item.liquidLevel, 0.6);
+      if (lvl > 0.02 && item.liquidFill !== "none") {
+        const yLiq = yBot - h * lvl;
+        if (item.liquidFill === "gray") {
+          parts.polygons.push({
+            points: [
+              { x: x0 + 1, y: yLiq },
+              { x: x1 - 1, y: yLiq },
+              { x: x1 - 1, y: yBot - 1 },
+              { x: x0 + 1, y: yBot - 1 },
+            ],
+            fill: "gray",
+            stroke: "none",
+          });
+        } else {
+          // Staggered horizontal water-ripple dashes
+          const rowGap = 7;
+          const dashLen = Math.max(6, hw * 0.34);
+          const colGap = dashLen * 1.85;
+          let row = 0;
+          for (let py = yLiq + 5; py < yBot - 3; py += rowGap) {
+            const off = (row % 2) * (colGap * 0.5);
+            for (let px = x0 + 3 + off; px < x1 - 4; px += colGap) {
+              const ex = Math.min(x1 - 3, px + dashLen);
+              if (ex - px > 2) {
+                parts.lines.push({ x1: px, y1: py, x2: ex, y2: py, style: "solid", strokeMult: 0.65 });
+              }
+            }
+            row++;
+          }
+        }
+        // Meniscus surface line
+        parts.lines.push({ x1: x0, y1: yLiq, x2: x1, y2: yLiq, style: "solid", strokeMult: 0.95 });
+        if (item.liquidLabel) {
+          parts.texts.push({ x: item.x, y: (yLiq + yBot) / 2, text: item.liquidLabel, size: 12, anchor: "middle", italic: false });
+        }
+      }
+    
+      // Open U-shaped beaker glass outline with optional pouring spout lip
+      const pts = [];
+      if (item.spout !== false) pts.push({ x: x0 - 4, y: yTop - 3 });
+      pts.push({ x: x0, y: yTop }, { x: x0, y: yBot }, { x: x1, y: yBot }, { x: x1, y: yTop });
+      if (item.spout !== false) pts.push({ x: x1 + 4, y: yTop - 3 });
+      parts.polylines.push({ points: pts, closed: false, style: "solid", strokeMult: 1.2 });
+    
+      if (item.label) {
+        parts.texts.push({ x: item.x, y: yBot + 15, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 8. Piston-Cylinder / Syringe
+    // ---------------------------------------------------------------------------
+    
+    function normalizePistonCylinder(raw) {
+      const ctx = "addPistonCylinder";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const item = {
+        kind: "pistonCylinder",
+        x,
+        y,
+        width: Math.max(18, num(raw.width, 40)),
+        height: Math.max(36, num(raw.height != null ? raw.height : raw.length, 88)),
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+        pistonPos: Math.min(0.85, Math.max(0.15, num(raw.pistonPos, 0.55))),
+        showRod: raw.showRod !== false,
+      };
+      const gasLabel = cleanStr(raw.gasLabel);
+      if (gasLabel) item.gasLabel = gasLabel;
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function pistonCylinderParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 0) * DEG;
+      const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const hw = num(item.width, 40) / 2;
+      const L = num(item.height, 88);
+      const wall = 3.5;
+    
+      // Cylinder walls (closed at u = 0, open at u = L)
+      parts.polylines.push({
+        points: [toW(L, -hw), toW(0, -hw), toW(0, hw), toW(L, hw)],
+        closed: false,
+        style: "solid",
+        strokeMult: 1.35,
+      });
+      // Outer wall lip accents
+      parts.polylines.push({
+        points: [toW(L, -hw - wall), toW(-wall, -hw - wall), toW(-wall, hw + wall), toW(L, hw + wall)],
+        closed: false,
+        style: "solid",
+        strokeMult: 0.85,
+      });
+      const lipT0 = toW(L, -hw);
+      const lipT1 = toW(L, -hw - wall);
+      const lipB0 = toW(L, hw);
+      const lipB1 = toW(L, hw + wall);
+      parts.lines.push({ x1: lipT0.x, y1: lipT0.y, x2: lipT1.x, y2: lipT1.y, style: "solid", strokeMult: 1 });
+      parts.lines.push({ x1: lipB0.x, y1: lipB0.y, x2: lipB1.x, y2: lipB1.y, style: "solid", strokeMult: 1 });
+    
+      // Piston head at u = pU..pU+pThick
+      const pThick = Math.max(7, L * 0.11);
+      const pU = L * num(item.pistonPos, 0.55);
+      parts.polygons.push({
+        points: [toW(pU, -hw + 0.5), toW(pU + pThick, -hw + 0.5), toW(pU + pThick, hw - 0.5), toW(pU, hw - 0.5)],
+        fill: "gray",
+        stroke: "ink",
+        strokeMult: 1.05,
+      });
+      // Diagonal hatch strokes across piston head
+      for (let v = -hw + 5; v <= hw - 4; v += 6) {
+        const h0 = toW(pU + 1, v - 2);
+        const h1 = toW(pU + pThick - 1, v + 3);
+        parts.lines.push({ x1: h0.x, y1: h0.y, x2: h1.x, y2: h1.y, style: "solid", strokeMult: 0.7 });
+      }
+    
+      // Piston rod + handle
+      if (item.showRod !== false) {
+        const rodEnd = L + Math.max(18, L * 0.28);
+        const rw = Math.max(2.2, hw * 0.14);
+        parts.polygons.push({
+          points: [toW(pU + pThick, -rw), toW(rodEnd, -rw), toW(rodEnd, rw), toW(pU + pThick, rw)],
+          fill: "paper",
+          stroke: "ink",
+          strokeMult: 0.95,
+        });
+        const h0 = toW(rodEnd, -hw * 0.55);
+        const h1 = toW(rodEnd, hw * 0.55);
+        parts.lines.push({ x1: h0.x, y1: h0.y, x2: h1.x, y2: h1.y, style: "solid", strokeMult: 1.7 });
+      }
+    
+      if (item.gasLabel) {
+        const gp = toW(pU * 0.5, 0);
+        parts.texts.push({ x: gp.x, y: gp.y, text: item.gasLabel, size: 12, anchor: "middle", italic: false });
+      }
+      if (item.label) {
+        const lp = toW(L * 0.5, hw + wall + 14);
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 9. Serpentine Coil (Immersion Heater / Cooling Tube)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeSerpentineCoil(raw) {
+      const ctx = "addSerpentineCoil";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const item = {
+        kind: "serpentineCoil",
+        x,
+        y,
+        width: Math.max(16, num(raw.width, 40)),
+        height: Math.max(24, num(raw.height, 64)),
+        loops: Math.max(2, Math.min(12, Math.round(num(raw.loops, 4)))),
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+        leads: raw.leads !== false,
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function serpentineCoilParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 0) * DEG;
+      const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const hw = num(item.width, 40) / 2;
+      const hh = num(item.height, 64) / 2;
+      const loops = Math.max(2, item.loops || 4);
+      const dy = (2 * hh) / loops;
+      const r = Math.min(hw * 0.35, dy * 0.48);
+    
+      const pts = [];
+      if (item.leads !== false) pts.push(toW(-hw, -hh - 14));
+      pts.push(toW(-hw, -hh));
+      for (let i = 0; i < loops; i++) {
+        const y0 = -hh + i * dy;
+        const y1 = y0 + dy;
+        const goRight = i % 2 === 0;
+        const xEnd = goRight ? hw : -hw;
+        const xCorner = goRight ? hw - r : -hw + r;
+        pts.push(toW(xCorner, y0));
+        // Smooth 180° semicircular bend at end of each horizontal pass
+        const cy = (y0 + y1) / 2;
+        const segs = 6;
+        for (let k = 1; k < segs; k++) {
+          const t = k / segs;
+          const ang = goRight ? -Math.PI / 2 + t * Math.PI : Math.PI / 2 - t * Math.PI;
+          pts.push(toW(xCorner + Math.cos(ang) * r, cy + Math.sin(ang) * (dy / 2)));
+        }
+        pts.push(toW(xCorner, y1));
+        void xEnd;
+      }
+      const endX = loops % 2 === 1 ? hw : -hw;
+      pts.push(toW(endX, hh));
+      if (item.leads !== false) pts.push(toW(endX, hh + 14));
+    
+      parts.polylines.push({ points: pts, closed: false, style: "solid", strokeMult: 1.25 });
+      if (item.label) {
+        const lp = toW(0, hh + (item.leads !== false ? 26 : 15));
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 10. Eye Cross-Section (Medical Physics Eyeball: Cornea, Lens, Retina)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeEyeCrossSection(raw) {
+      const ctx = "addEyeCrossSection";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const item = {
+        kind: "eyeCrossSection",
+        x,
+        y,
+        r: Math.max(18, num(raw.r != null ? raw.r : raw.radius, 34)),
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+        showLens: raw.showLens !== false,
+        showAxis: raw.showAxis !== false,
+        showRetina: raw.showRetina !== false,
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function eyeCrossSectionParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 0) * DEG;
+      const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const R = num(item.r, 34);
+    
+      // Main eyeball sclera arc (cornea faces -u by default so light enters from left)
+      const corneaSpan = 0.42; // radians half-opening on left (-π)
+      parts.arcs.push({
+        cx: item.x,
+        cy: item.y,
+        r: R,
+        a0: rad - Math.PI + corneaSpan,
+        a1: rad + Math.PI - corneaSpan,
+        ccw: false,
+        strokeMult: 1.15,
+      });
+    
+      // Cornea bulge curve on the left (-u side)
+      const corneaPts = [];
+      const steps = 16;
+      const uBase = -R * Math.cos(corneaSpan);
+      const vMax = R * Math.sin(corneaSpan);
+      for (let i = 0; i <= steps; i++) {
+        const t = -1 + (2 * i) / steps;
+        const v = t * vMax;
+        const bulge = Math.sqrt(Math.max(0, 1 - t * t)) * R * 0.28;
+        corneaPts.push(toW(uBase - bulge, v));
+      }
+      parts.polylines.push({ points: corneaPts, closed: false, style: "solid", strokeMult: 1.1 });
+    
+      // Iris diaphragms (top & bottom)
+      const irisU = uBase + R * 0.14;
+      const irisGap = vMax * 0.46;
+      const iT0 = toW(irisU, -vMax * 0.96);
+      const iT1 = toW(irisU, -irisGap);
+      const iB0 = toW(irisU, vMax * 0.96);
+      const iB1 = toW(irisU, irisGap);
+      parts.lines.push({ x1: iT0.x, y1: iT0.y, x2: iT1.x, y2: iT1.y, style: "solid", strokeMult: 1.3 });
+      parts.lines.push({ x1: iB0.x, y1: iB0.y, x2: iB1.x, y2: iB1.y, style: "solid", strokeMult: 1.3 });
+    
+      // Crystalline biconvex lens
+      if (item.showLens !== false) {
+        const lensU = irisU + R * 0.18;
+        const lensH = vMax * 0.85;
+        const lensT = R * 0.14;
+        const lensPts = [];
+        for (let i = 0; i <= 12; i++) {
+          const t = -1 + (2 * i) / 12;
+          const v = t * lensH;
+          lensPts.push(toW(lensU - Math.sqrt(Math.max(0, 1 - t * t)) * lensT, v));
+        }
+        for (let i = 12; i >= 0; i--) {
+          const t = -1 + (2 * i) / 12;
+          const v = t * lensH;
+          lensPts.push(toW(lensU + Math.sqrt(Math.max(0, 1 - t * t)) * lensT, v));
+        }
+        parts.polygons.push({ points: lensPts, fill: "paper", stroke: "ink", strokeMult: 0.95 });
+      }
+    
+      // Inner retina highlight arc on right (+u side)
+      if (item.showRetina !== false) {
+        parts.arcs.push({
+          cx: item.x,
+          cy: item.y,
+          r: R * 0.9,
+          a0: rad - 0.95,
+          a1: rad + 0.95,
+          ccw: false,
+          strokeMult: 0.7,
+        });
+      }
+    
+      // Optic nerve stub on back-lower right
+      const on0 = toW(R * 0.94, R * 0.24);
+      const on1 = toW(R * 1.28, R * 0.34);
+      const on2 = toW(R * 0.98, R * 0.04);
+      const on3 = toW(R * 1.30, R * 0.14);
+      parts.lines.push({ x1: on0.x, y1: on0.y, x2: on1.x, y2: on1.y, style: "solid", strokeMult: 1 });
+      parts.lines.push({ x1: on2.x, y1: on2.y, x2: on3.x, y2: on3.y, style: "solid", strokeMult: 1 });
+    
+      // Dashed optical axis
+      if (item.showAxis !== false) {
+        const a0 = toW(-R * 1.55, 0);
+        const a1 = toW(R * 1.12, 0);
+        parts.lines.push({ x1: a0.x, y1: a0.y, x2: a1.x, y2: a1.y, style: "dashed", strokeMult: 0.75 });
+      }
+    
+      if (item.label) {
+        const lp = toW(0, R + 15);
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 11. Ultrasound Probe + Gel + Layered Tissue (Medical Physics)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeUltrasoundProbe(raw) {
+      const ctx = "addUltrasoundProbe";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const layers = Array.isArray(raw.layers)
+        ? raw.layers
+            .filter((l) => l && typeof l === "object" && Number(l.thickness) > 0)
+            .map((l) => ({
+              thickness: Math.max(8, Number(l.thickness)),
+              label: cleanStr(l.label),
+              shaded: l.shaded === true,
+            }))
+        : [];
+      const item = {
+        kind: "ultrasoundProbe",
+        x,
+        y,
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 90),
+        scale: Math.max(0.5, num(raw.scale, 1)),
+        showGel: raw.showGel !== false,
+        layerWidth: Math.max(40, num(raw.layerWidth, 110)),
+        layers,
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function ultrasoundProbeParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 90) * DEG;
+      // +u is the scanning beam direction into tissue (deg=90 -> downward +y)
+      const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const sc = num(item.scale, 1);
+    
+      // Transducer housing (extends along -u behind contact face u = 0)
+      const faceW = 14 * sc;
+      const bodyW = 9 * sc;
+      const neckL = 12 * sc;
+      const bodyL = 42 * sc;
+      parts.polygons.push({
+        points: [
+          toW(0, -faceW),
+          toW(0, faceW),
+          toW(-neckL, bodyW),
+          toW(-bodyL, bodyW),
+          toW(-bodyL, -bodyW),
+          toW(-neckL, -bodyW),
+        ],
+        fill: "paper",
+        stroke: "ink",
+        strokeMult: 1.15,
+      });
+      // Piezo crystal plate line near contact face
+      const pz0 = toW(-3.5 * sc, -faceW * 0.88);
+      const pz1 = toW(-3.5 * sc, faceW * 0.88);
+      parts.lines.push({ x1: pz0.x, y1: pz0.y, x2: pz1.x, y2: pz1.y, style: "solid", strokeMult: 1.4 });
+      // Cable exiting rear
+      const cb0 = toW(-bodyL, 0);
+      const cb1 = toW(-bodyL - 16 * sc, 0);
+      parts.lines.push({ x1: cb0.x, y1: cb0.y, x2: cb1.x, y2: cb1.y, style: "solid", strokeMult: 1.1 });
+    
+      // Coupling gel meniscus between probe face and tissue
+      let uCur = 0;
+      if (item.showGel !== false) {
+        const gelT = 4.5 * sc;
+        parts.polygons.push({
+          points: [
+            toW(0, -faceW * 0.92),
+            toW(gelT, -faceW * 1.15),
+            toW(gelT, faceW * 1.15),
+            toW(0, faceW * 0.92),
+          ],
+          fill: "gray",
+          stroke: "ink",
+          strokeMult: 0.75,
+        });
+        uCur = gelT;
+      }
+    
+      // Layered tissue stack along +u
+      const lwHalf = num(item.layerWidth, 110) / 2;
+      for (const lay of item.layers || []) {
+        const uNext = uCur + lay.thickness;
+        parts.polygons.push({
+          points: [toW(uCur, -lwHalf), toW(uNext, -lwHalf), toW(uNext, lwHalf), toW(uCur, lwHalf)],
+          fill: lay.shaded ? "gray" : "paper",
+          stroke: "ink",
+          strokeMult: 0.95,
+        });
+        if (lay.label) {
+          const tp = toW((uCur + uNext) / 2, 0);
+          parts.texts.push({ x: tp.x, y: tp.y, text: lay.label, size: 12, anchor: "middle", italic: false });
+        }
+        uCur = uNext;
+      }
+    
+      if (item.label) {
+        const lp = toW(-bodyL * 0.55, -(bodyW + 18));
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 12. Celestial Body (Sun / Star / Ringed Planet for Astronomy)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeCelestial(raw) {
+      const ctx = "addCelestial";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const bRaw = String(raw.body || raw.variant || "sun").trim().toLowerCase();
+      const body = bRaw === "star" ? "star" : bRaw === "planet" ? "planet" : "sun";
+      const item = {
+        kind: "celestial",
+        body,
+        x,
+        y,
+        r: Math.max(5, num(raw.r != null ? raw.r : raw.radius, 14)),
+        rays: Math.max(6, Math.min(24, Math.round(num(raw.rays, 12)))),
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function celestialParts(item) {
+      const parts = emptyParts();
+      const R = num(item.r, 14);
+    
+      if (item.body === "star") {
+        const pts = [];
+        for (let i = 0; i < 10; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+          const rad = i % 2 === 0 ? R : R * 0.42;
+          pts.push({ x: item.x + Math.cos(ang) * rad, y: item.y + Math.sin(ang) * rad });
+        }
+        parts.polygons.push({ points: pts, fill: "paper", stroke: "ink", strokeMult: 1.05 });
+      } else if (item.body === "planet") {
+        parts.circles.push({ cx: item.x, cy: item.y, r: R * 0.72, fill: "paper", strokeMult: 1.1 });
+        // Tilted ring ellipse polyline
+        const ringPts = [];
+        const tilt = -0.32;
+        const rx = R * 1.45;
+        const ry = R * 0.4;
+        for (let i = 0; i <= 24; i++) {
+          const t = (i / 24) * Math.PI * 2;
+          const lx = Math.cos(t) * rx;
+          const ly = Math.sin(t) * ry;
+          ringPts.push({
+            x: item.x + lx * Math.cos(tilt) - ly * Math.sin(tilt),
+            y: item.y + lx * Math.sin(tilt) + ly * Math.cos(tilt),
+          });
+        }
+        parts.polylines.push({ points: ringPts, closed: true, style: "solid", strokeMult: 0.9 });
+      } else {
+        // Sun: central disk + radiating corona rays
+        parts.circles.push({ cx: item.x, cy: item.y, r: R * 0.65, fill: "paper", strokeMult: 1.15 });
+        const n = item.rays || 12;
+        for (let i = 0; i < n; i++) {
+          const ang = (i * Math.PI * 2) / n;
+          const r0 = R * 0.82;
+          const r1 = i % 2 === 0 ? R * 1.28 : R * 1.08;
+          parts.lines.push({
+            x1: item.x + Math.cos(ang) * r0,
+            y1: item.y + Math.sin(ang) * r0,
+            x2: item.x + Math.cos(ang) * r1,
+            y2: item.y + Math.sin(ang) * r1,
+            style: "solid",
+            strokeMult: 0.95,
+          });
+        }
+      }
+    
+      if (item.label) {
+        parts.texts.push({ x: item.x, y: item.y + R * 1.45 + 9, text: item.label, size: 13, anchor: "middle", italic: false });
+      }
+      return parts;
+    }
+
     function physicsItemParts(item) {
       if (!item || typeof item !== "object") return emptyParts();
       switch (item.kind) {
@@ -17608,6 +19151,18 @@ square:4</textarea>
         case "particle": return particleParts(item);
         case "energyLevels": return energyLevelsParts(item);
         case "cro": return croParts(item);
+        case "pivot": return pivotParts(item);
+        case "springBalance": return springBalanceParts(item);
+        case "ruler": return rulerParts(item);
+        case "retortStand": return retortStandParts(item);
+        case "hollowArrow": return hollowArrowParts(item);
+        case "thermometer": return thermometerParts(item);
+        case "beaker": return beakerParts(item);
+        case "pistonCylinder": return pistonCylinderParts(item);
+        case "serpentineCoil": return serpentineCoilParts(item);
+        case "eyeCrossSection": return eyeCrossSectionParts(item);
+        case "ultrasoundProbe": return ultrasoundProbeParts(item);
+        case "celestial": return celestialParts(item);
         default: return emptyParts();
       }
     }
@@ -17625,7 +19180,18 @@ square:4</textarea>
       for (const pl of parts.polylines) { for (const p of pl.points || []) add(p.x, p.y); }
       for (const pg of parts.polygons) { for (const p of pg.points || []) add(p.x, p.y); }
       for (const c of parts.circles) { add(c.cx - c.r, c.cy - c.r); add(c.cx + c.r, c.cy + c.r); }
-      for (const a of parts.arcs) { add(a.cx - a.r, a.cy - a.r); add(a.cx + a.r, a.cy + a.r); }
+      for (const a of parts.arcs) {
+        add(a.cx + Math.cos(a.a0) * a.r, a.cy + Math.sin(a.a0) * a.r);
+        add(a.cx + Math.cos(a.a1) * a.r, a.cy + Math.sin(a.a1) * a.r);
+        let sweep = a.ccw ? a.a0 - a.a1 : a.a1 - a.a0;
+        while (sweep < 0) sweep += Math.PI * 2;
+        if (sweep > Math.PI * 2) sweep = Math.PI * 2;
+        for (const ang of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+          let diff = a.ccw ? a.a0 - ang : ang - a.a0;
+          while (diff < 0) diff += Math.PI * 2;
+          if (diff <= sweep + 1e-6) add(a.cx + Math.cos(ang) * a.r, a.cy + Math.sin(ang) * a.r);
+        }
+      }
       for (const t of parts.texts) {
         const fs = Number(t.size) > 0 ? Number(t.size) : 14;
         const tw = Math.max(fs * 0.6, String(t.text || "").length * fs * 0.56);
@@ -17687,21 +19253,45 @@ square:4</textarea>
 
   function nearestPhysicsHit(wx, wy) {
     const pad = 6 / view.scale;
+    const lineTol = 9 / view.scale;
+    const LINEAR_KINDS = new Set(["wire", "ray", "vector", "wavefront"]);
     let best = null;
-    let bestArea = Infinity;
+    let bestScore = Infinity;
     for (let i = physics.length - 1; i >= 0; i--) {
       const item = physics[i];
       if (!item || !solutionShown(item)) continue;
       const bb = physicsBoundsOf(item);
       if (!bb) continue;
-      if (wx >= bb.minX - pad && wx <= bb.maxX + pad && wy >= bb.minY - pad && wy <= bb.maxY + pad) {
-        const area = Math.max(1, (bb.maxX - bb.minX) * (bb.maxY - bb.minY));
-        // Prefer smaller foreground items over large background field regions
-        const score = PHYSICS_BG_KINDS.has(item.kind) ? area * 100 : area;
-        if (score < bestArea) {
-          bestArea = score;
+      if (wx < bb.minX - pad || wx > bb.maxX + pad || wy < bb.minY - pad || wy > bb.maxY + pad) continue;
+      if (LINEAR_KINDS.has(item.kind)) {
+        const parts = physicsPartsOf(item);
+        let minD = Infinity;
+        for (const l of parts.lines || []) {
+          minD = Math.min(minD, distToSegment({ x: wx, y: wy }, { x: l.x1, y: l.y1 }, { x: l.x2, y: l.y2 }));
+        }
+        for (const pl of parts.polylines || []) {
+          const pts = pl.points || [];
+          for (let k = 0; k < pts.length - 1; k++) {
+            minD = Math.min(minD, distToSegment({ x: wx, y: wy }, pts[k], pts[k + 1]));
+          }
+        }
+        for (const a of parts.arcs || []) {
+          const dr = Math.abs(Math.hypot(wx - a.cx, wy - a.cy) - a.r);
+          minD = Math.min(minD, dr);
+        }
+        if (minD > lineTol) continue;
+        const score = minD * 20;
+        if (score < bestScore) {
+          bestScore = score;
           best = item;
         }
+        continue;
+      }
+      const area = Math.max(1, (bb.maxX - bb.minX) * (bb.maxY - bb.minY));
+      const score = PHYSICS_BG_KINDS.has(item.kind) ? area * 100 : area;
+      if (score < bestScore) {
+        bestScore = score;
+        best = item;
       }
     }
     return best;
@@ -17890,13 +19480,29 @@ square:4</textarea>
       const sm = cir.strokeMult != null ? cir.strokeMult : 1;
       out += `<circle cx="${sc.x.toFixed(2)}" cy="${sc.y.toFixed(2)}" r="${sr.toFixed(2)}" fill="${fillOf(cir.fill)}" stroke="${sm > 0 ? inkHex : "none"}"${sm > 0 ? ` stroke-width="${(baseSw * sm).toFixed(2)}"` : ""}${dashAttr(cir.style)} />\n`;
     }
+    for (const arc of parts.arcs || []) {
+      const sc = toS(arc.cx, arc.cy);
+      const sr = arc.r * scale;
+      const p0x = sc.x + Math.cos(arc.a0) * sr;
+      const p0y = sc.y + Math.sin(arc.a0) * sr;
+      const p1x = sc.x + Math.cos(arc.a1) * sr;
+      const p1y = sc.y + Math.sin(arc.a1) * sr;
+      let sweepSpan = arc.ccw ? arc.a0 - arc.a1 : arc.a1 - arc.a0;
+      while (sweepSpan < 0) sweepSpan += Math.PI * 2;
+      while (sweepSpan > Math.PI * 2 + 1e-6) sweepSpan -= Math.PI * 2;
+      const large = sweepSpan > Math.PI ? 1 : 0;
+      const sweep = arc.ccw ? 0 : 1;
+      const sw = (baseSw * (arc.strokeMult != null ? arc.strokeMult : 1)).toFixed(2);
+      out += `<path d="M${p0x.toFixed(2)},${p0y.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${p1x.toFixed(2)},${p1y.toFixed(2)}" fill="none" stroke="${inkHex}" stroke-width="${sw}" stroke-linecap="round"${dashAttr(arc.style)} />\n`;
+    }
     for (const tx of parts.texts || []) {
       const sp = toS(tx.x, tx.y);
       const fs = (Number(tx.size) > 0 ? Number(tx.size) : 14) * scale * 0.75;
       const halo = Math.max(3.5, fs * 0.28);
       const deg = Number(tx.rotate);
       const rot = Number.isFinite(deg) && deg !== 0 ? `transform="rotate(${formatRotateDeg(deg)}, ${sp.x.toFixed(2)}, ${sp.y.toFixed(2)})" ` : "";
-      const attrs = `${rot}fill="${inkHex}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"`;
+      const bold = tx.bold ? 'font-weight="bold" ' : "";
+      const attrs = `${rot}${bold}fill="${inkHex}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"`;
       out += svgMathTextTag(tx.text || "", sp.x, sp.y, fs.toFixed(1), attrs, tx.anchor || "middle", "middle", tx.italicIfPlain !== false);
     }
     return out;
@@ -19620,6 +21226,24 @@ square:4</textarea>
         }
       }
     }
+    if (layers.coordsShow && !layers.coordsLock) {
+      for (const cp of coordPlots) {
+        const f = coordPlotFrameLocal(cp);
+        const mx = (f.xLeft + f.xRight) / 2, my = (f.yTop + f.yBottom) / 2;
+        if (mx >= x0 && mx <= x1 && my >= y0 && my <= y1) {
+          hits.push({ type: "coordPlot", id: cp.id });
+        }
+      }
+    }
+    for (const ph of physics) {
+      if (!ph || !solutionShown(ph)) continue;
+      const bb = physicsBoundsOf(ph);
+      if (!bb) continue;
+      const mx = (bb.minX + bb.maxX) / 2, my = (bb.minY + bb.maxY) / 2;
+      if (mx >= x0 && mx <= x1 && my >= y0 && my <= y1) {
+        hits.push({ type: "physics", id: ph.id });
+      }
+    }
     if (additive) {
       const map = new Map(selection.map((s) => [s.type + ":" + s.id, s]));
       for (const h of hits) map.set(h.type + ":" + h.id, h);
@@ -20399,13 +22023,14 @@ square:4</textarea>
     for (const f of fills) {
       if (!solutionShown(f)) continue;
       if (!buildFillPath(c, f, toS)) continue;
-      if (String(f.pattern || "").toLowerCase() === "hatch") {
+      const pat = normalizeFillPatternLocal(f && f.pattern);
+      if (pat !== "solid") {
         c.save();
         c.clip();
         const spacing = Math.max(3, (Number(f.hatchSpacing) || 8) * scale * 0.75);
         let minX = 0, minY = 0, maxX = off.width, maxY = off.height;
-        const wpts = fillWorldPoints(f);
-        if (wpts) {
+        const wpts = fillOutlineWorld(f) || fillWorldPoints(f);
+        if (wpts && wpts.length) {
           minX = Infinity; minY = Infinity; maxX = -Infinity; maxY = -Infinity;
           for (const p of wpts) {
             const s = toS(p.x, p.y);
@@ -20413,17 +22038,23 @@ square:4</textarea>
             maxX = Math.max(maxX, s.x); maxY = Math.max(maxY, s.y);
           }
         }
-        const strokes = hatchStrokesInRectScreen(minX, minY, maxX - minX, maxY - minY, spacing);
+        const prims = patternPrimitivesInRectScreen(minX, minY, maxX - minX, maxY - minY, pat, spacing);
         const paint = fillPaint(f, false);
         c.strokeStyle = paint.color;
+        c.fillStyle = paint.color;
         c.globalAlpha = paint.opacity;
         c.lineWidth = Math.max(1, LINE_WIDTH * scale * 0.75 * 0.85);
         c.setLineDash([]);
-        for (const s of strokes) {
+        for (const s of prims.lines) {
           c.beginPath();
           c.moveTo(s.x1, s.y1);
           c.lineTo(s.x2, s.y2);
           c.stroke();
+        }
+        for (const d of prims.dots) {
+          c.beginPath();
+          c.arc(d.cx, d.cy, d.r, 0, Math.PI * 2);
+          c.fill();
         }
         c.restore();
       } else {
@@ -20432,9 +22063,13 @@ square:4</textarea>
         c.fill();
       }
     }
+    for (const ph of physics) {
+      if (!ph || !solutionShown(ph) || !PHYSICS_BG_KINDS.has(ph.kind)) continue;
+      paintPhysicsItem(c, ph, toS, LINE_WIDTH * scale * 0.75, scale, paperInk(ph), "#ffffff", false);
+    }
 
     for (const seg of segments) {
-      if (!solutionShown(seg)) continue;
+      if (!solutionShown(seg) || seg.hidden === true) continue;
       const a = pointById(seg.a);
       const bp = pointById(seg.b);
       if (!a || !bp) continue;
@@ -20632,7 +22267,7 @@ square:4</textarea>
       paintBarChart(c, bc, toS, LINE_WIDTH * scale * 0.75, fontPx, "#111");
     }
     for (const ph of physics) {
-      if (!ph || !solutionShown(ph)) continue;
+      if (!ph || !solutionShown(ph) || PHYSICS_BG_KINDS.has(ph.kind)) continue;
       paintPhysicsItem(c, ph, toS, LINE_WIDTH * scale * 0.75, scale, paperInk(ph), "#ffffff", false);
     }
 
@@ -21017,7 +22652,8 @@ square:4</textarea>
       if (!solutionShown(f)) continue;
       const d = fillToSvgPath(f, toS);
       if (!d) continue;
-      if (String(f.pattern || "").toLowerCase() === "hatch") {
+      const pat = normalizeFillPatternLocal(f && f.pattern);
+      if (pat !== "solid") {
         const clipId = "uihatch" + hatchClipSeq++;
         const spacing = Math.max(3, (Number(f.hatchSpacing) || 8) * scale * 0.75);
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -21040,13 +22676,17 @@ square:4</textarea>
             clipD = pd + " Z";
           }
         }
-        const strokes = hatchStrokesInRectScreen(minX, minY, maxX - minX, maxY - minY, spacing);
-        const lw = (LINE_WIDTH * scale * 0.75).toFixed(2);
+        const prims = patternPrimitivesInRectScreen(minX, minY, maxX - minX, maxY - minY, pat, spacing);
+        const lw = (LINE_WIDTH * scale * 0.75 * 0.85).toFixed(2);
+        const paint = fillPaint(f, false);
+        const opAttr = paint.opacity < 0.999 ? ` opacity="${paint.opacity.toFixed(3)}"` : "";
         body += `<clipPath id="${clipId}"><path d="${clipD}" /></clipPath>\n`;
-        body += `<g clip-path="url(#${clipId})">\n`;
-        for (const s of strokes) {
-          const paint = fillPaint(f, false);
+        body += `<g clip-path="url(#${clipId})"${opAttr}>\n`;
+        for (const s of prims.lines) {
           body += `<line x1="${s.x1.toFixed(2)}" y1="${s.y1.toFixed(2)}" x2="${s.x2.toFixed(2)}" y2="${s.y2.toFixed(2)}" stroke="${paint.color}" stroke-width="${lw}" stroke-linecap="butt" />\n`;
+        }
+        for (const pt of prims.dots) {
+          body += `<circle cx="${pt.cx.toFixed(2)}" cy="${pt.cy.toFixed(2)}" r="${pt.r.toFixed(2)}" fill="${paint.color}" />\n`;
         }
         body += `</g>\n`;
       } else {
@@ -21054,8 +22694,11 @@ square:4</textarea>
         body += `<path d="${d}" fill="${hexToRgba(paint.color, paint.opacity)}" stroke="none" />\n`;
       }
     }
+    for (const ph of physics) {
+      if (ph && PHYSICS_BG_KINDS.has(ph.kind)) body += svgPhysicsFallback(ph, toS, scale);
+    }
     for (const seg of segments) {
-      if (!solutionShown(seg)) continue;
+      if (!solutionShown(seg) || seg.hidden === true) continue;
       const a = pointById(seg.a);
       const bp = pointById(seg.b);
       if (!a || !bp) continue;
@@ -21226,7 +22869,7 @@ square:4</textarea>
       body += svgBarChart(bc, toS, scale);
     }
     for (const ph of physics) {
-      body += svgPhysicsFallback(ph, toS, scale);
+      if (ph && !PHYSICS_BG_KINDS.has(ph.kind)) body += svgPhysicsFallback(ph, toS, scale);
     }
 
     for (const cir of circles) {

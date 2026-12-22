@@ -307,7 +307,19 @@ AI 路徑只透過 **JSON document + ops**，不模擬 DOM／點擊。
 | `rotationArrow` | `addRotationArrow` | 順／逆時針旋轉弧箭頭（支援 `tilt3d` 畫 3D 繞軸旋轉箭頭） |
 | `particle` | `addParticle` (`addCharge`/`addWireCross`) | 獨立點電荷（`⊕`/`⊖`）或載流導線截面（`⊗`/`⊙`） |
 | `energyLevels` | `addEnergyLevels` | 原子能級圖（按能量比例排列橫線＋垂直躍遷箭頭） |
-| `cro` | `addCRO` (`addOscilloscope`) | CRO 示波器或超聲波 A-scan 回波脈衝螢幕 |
+| `cro` | `addCRO` (`addOscilloscope`) | CRO 示波器或超聲波 A-scan 回波脈衝螢幕（可選 `rounded:true`） |
+| `pivot` | `addPivot` (`addFulcrum`/`addHinge`) | 槓桿支點三角形（`fulcrum`）或牆面鉸鏈（`hinge`） |
+| `springBalance` | `addSpringBalance` (`addNewtonMeter`) | 彈簧秤／牛頓計（掛環、刻度、指標 `reading` 與掛鉤） |
+| `ruler` | `addRuler` | 刻度直尺／米尺（主副刻度、起始值、間距與單位） |
+| `retortStand` | `addRetortStand` | 實驗室鐵架台（底座、立柱、夾頭與夾爪） |
+| `hollowArrow` | `addHollowArrow` | 空心／塊狀方向箭頭（運動、光束、熱傳遞、輻射方向） |
+| `thermometer` | `addThermometer` | 玻璃液柱溫度計（直立或 `bent:true` 90° 彎曲溫度計） |
+| `beaker` | `addBeaker` | 燒杯（導流口、液面與水波紋／灰填色） |
+| `pistonCylinder` | `addPistonCylinder` (`addSyringe`) | 活塞氣缸／針筒（封閉氣體、斜線活塞頭與推桿） |
+| `serpentineCoil` | `addSerpentineCoil` | 蛇形浸沒式加熱管／冷卻盤管 |
+| `eyeCrossSection` | `addEyeCrossSection` | 醫學物理眼球剖面（角膜、虹膜、雙凸晶狀體、光軸、視網膜與視神經） |
+| `ultrasoundProbe` | `addUltrasoundProbe` | 醫學物理超聲波探頭＋耦合凝膠＋多層組織切面 |
+| `celestial` | `addCelestial` (`addSun`/`addStar`) | 天文太陽（光芒）、五角星或帶光環行星圖示 |
 
 ---
 

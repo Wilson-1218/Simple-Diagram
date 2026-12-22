@@ -36,10 +36,14 @@ Options:
   --params JSON   Macro params object
   --out PATH      Output .svg or .png
   --format svg|png  Override extension
-  --scale N       Geometry scale (default 2; does not set paper ink thickness)
-  --frame-mm WxH  Target embed frame in mm for ink (default 54x40)
-  --stroke-mm N   Min stroke mm when fitted to frame (default 0.4)
-  --label-pt N    Baseline letter size in pt (default 8)
+  --scale N           Geometry scale (default 2)
+  --pad N             Outer viewBox padding in world px
+  --auto-scale-text   Scale text up on large-span (>420px) diagrams
+  --hide-points       Hide default point dots
+  --normalize-stroke  Use paper mm ink budget (--frame-mm / --stroke-mm / --label-pt)
+  --frame-mm WxH      Target embed frame in mm for ink (default 54x40)
+  --stroke-mm N       Min stroke mm when fitted to frame (default 0.4)
+  --label-pt N        Baseline letter size in pt (default 8)
   --validate         Exit 1 if validateDiagram fails
   --strict-warnings  With --validate, also exit 1 on layout/schema warnings
   --summary       Print summarizeDiagram JSON to stderr
@@ -55,6 +59,10 @@ function parseArgs(argv) {
     out: null,
     format: null,
     scale: 2,
+    pad: undefined,
+    autoScaleText: undefined,
+    hidePoints: undefined,
+    normalizeStroke: undefined,
     frameWidthMm: 54,
     frameHeightMm: 40,
     minStrokeMm: 0.4,
@@ -72,6 +80,10 @@ function parseArgs(argv) {
     else if (a === "--out") args.out = argv[++i];
     else if (a === "--format") args.format = argv[++i];
     else if (a === "--scale") args.scale = Number(argv[++i]);
+    else if (a === "--pad") args.pad = Number(argv[++i]);
+    else if (a === "--auto-scale-text") args.autoScaleText = true;
+    else if (a === "--hide-points") args.hidePoints = true;
+    else if (a === "--normalize-stroke") args.normalizeStroke = true;
     else if (a === "--frame-mm") {
       const raw = String(argv[++i] || "");
       const m = raw.match(/^([0-9.]+)\s*[x×]\s*([0-9.]+)$/i);
@@ -164,6 +176,10 @@ async function main() {
 
   const svg = documentToSvg(doc, {
     scale: args.scale,
+    pad: args.pad,
+    autoScaleText: args.autoScaleText,
+    hidePoints: args.hidePoints,
+    normalizeStroke: args.normalizeStroke,
     frameWidthMm: args.frameWidthMm,
     frameHeightMm: args.frameHeightMm,
     minStrokeMm: args.minStrokeMm,

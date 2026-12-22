@@ -168,12 +168,10 @@ export function normalizeEnergyLevels(raw) {
     for (let i = 0; i < raw.transitions.length; i++) {
       const tr = raw.transitions[i];
       if (!tr || typeof tr !== "object") continue;
-      const from = Number(tr.from);
-      const to = Number(tr.to);
-      if (!Number.isInteger(from) || !Number.isInteger(to)) continue;
+      if (tr.from == null || tr.to == null) continue;
       const row = {
-        from,
-        to,
+        from: typeof tr.from === "string" ? tr.from.trim() : Number(tr.from),
+        to: typeof tr.to === "string" ? tr.to.trim() : Number(tr.to),
         xFrac: tr.xFrac != null && Number.isFinite(Number(tr.xFrac)) ? Math.min(0.92, Math.max(0.08, Number(tr.xFrac))) : null,
         style: cleanStyle(tr.style, "solid"),
       };
@@ -218,7 +216,8 @@ export function energyLevelsParts(item) {
   });
 
   if (item.showAxis) {
-    const ax = x - 34;
+    const maxNLen = levels.reduce((m, l) => Math.max(m, String(l.n || "").length), 0);
+    const ax = x - Math.max(38, maxNLen * 7.5 + 18);
     parts.lines.push({ x1: ax, y1: y + height + 8, x2: ax, y2: y - 16, style: "solid" });
     pushOpenArrowHead(parts, ax, y - 16, 0, -1, 7, 3.5);
     if (item.axisLabel) {
@@ -239,11 +238,34 @@ export function energyLevelsParts(item) {
     }
   }
 
+  const resolveLevelIdx = (ref) => {
+    if (typeof ref === "number" && Number.isInteger(ref)) {
+      if (ref >= 0 && ref < levels.length) return ref;
+      // Fallback: match quantum number n (e.g. from: 3 when levels have n:"n=3" or n:"3")
+      const byNum = levels.findIndex((lv) => {
+        const s = String(lv.n || "").replace(/^n\s*=\s*/i, "").trim();
+        return s !== "" && Number(s) === ref;
+      });
+      return byNum;
+    }
+    const s = String(ref || "").trim();
+    if (!s) return -1;
+    const byExact = levels.findIndex((lv) => String(lv.n || "").trim() === s);
+    if (byExact >= 0) return byExact;
+    const clean = s.replace(/^n\s*=\s*/i, "").trim();
+    const byClean = levels.findIndex((lv) => String(lv.n || "").replace(/^n\s*=\s*/i, "").trim() === clean);
+    if (byClean >= 0) return byClean;
+    const idx = Number(s);
+    return Number.isInteger(idx) && idx >= 0 && idx < levels.length ? idx : -1;
+  };
+
   const tCount = transitions.length;
   for (let i = 0; i < tCount; i++) {
     const tr = transitions[i];
-    const y0 = yPos[tr.from];
-    const y1 = yPos[tr.to];
+    const iFrom = resolveLevelIdx(tr.from);
+    const iTo = resolveLevelIdx(tr.to);
+    const y0 = yPos[iFrom];
+    const y1 = yPos[iTo];
     if (y0 == null || y1 == null || Math.abs(y1 - y0) < 2) continue;
     const frac = tr.xFrac != null ? tr.xFrac : (i + 1) / (tCount + 1);
     const tx = x + width * frac;
@@ -288,19 +310,37 @@ export function normalizeCRO(raw) {
 export function croParts(item) {
   const parts = emptyParts();
   const { x, y, width, height, cols, rows } = item;
-  // Screen frame
-  parts.polygons.push({
-    points: [
-      { x, y },
-      { x: x + width, y },
-      { x: x + width, y: y + height },
-      { x, y: y + height },
-    ],
-    fill: "paper",
-    stroke: "ink",
-    style: "solid",
-    strokeMult: 1.25,
-  });
+  // Screen frame (sharp rectangle or rounded CRT bezel)
+  if (item.rounded) {
+    const r = Math.min(12, width * 0.12, height * 0.15);
+    const framePts = [];
+    const corners = [
+      { cx: x + width - r, cy: y + r, a0: -Math.PI / 2, a1: 0 },
+      { cx: x + width - r, cy: y + height - r, a0: 0, a1: Math.PI / 2 },
+      { cx: x + r, cy: y + height - r, a0: Math.PI / 2, a1: Math.PI },
+      { cx: x + r, cy: y + r, a0: Math.PI, a1: Math.PI * 1.5 },
+    ];
+    for (const c of corners) {
+      for (let k = 0; k <= 5; k++) {
+        const ang = c.a0 + (k / 5) * (c.a1 - c.a0);
+        framePts.push({ x: c.cx + Math.cos(ang) * r, y: c.cy + Math.sin(ang) * r });
+      }
+    }
+    parts.polygons.push({ points: framePts, fill: "paper", stroke: "ink", style: "solid", strokeMult: 1.25 });
+  } else {
+    parts.polygons.push({
+      points: [
+        { x, y },
+        { x: x + width, y },
+        { x: x + width, y: y + height },
+        { x, y: y + height },
+      ],
+      fill: "paper",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.25,
+    });
+  }
   // Graticule grid
   for (let c = 1; c < cols; c++) {
     const gx = x + (c / cols) * width;

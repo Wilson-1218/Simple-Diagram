@@ -54,7 +54,8 @@ export function normalizeLens(raw) {
           lensType === "concave" ||
           lensType === "unknown" ||
           lensType === "biconvex" ||
-          lensType === "biconcave",
+          lensType === "biconcave" ||
+          (raw.focalLength != null && Number.isFinite(Number(raw.focalLength)) && Number(raw.focalLength) > 0),
     axisLen: Math.max(40, num(raw.axisLen, 260)),
   };
   copyPhysicsMeta(item, raw);
@@ -871,6 +872,10 @@ export function wavefrontParts(item) {
       parts.texts.push({ x: lx + 25, y: ly, text: "crest", size: 12, anchor: "start", baseline: "middle", italicIfPlain: false });
       parts.lines.push({ x1: lx, y1: ly + 16, x2: lx + 20, y2: ly + 16, style: "dashed" });
       parts.texts.push({ x: lx + 25, y: ly + 16, text: "trough", size: 12, anchor: "start", baseline: "middle", italicIfPlain: false });
+    }
+    if (item.label && Number.isFinite(minY)) {
+      const s0 = item.sources[0];
+      parts.texts.push({ x: s0.x, y: minY - 14, text: item.label, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: false });
     }
     return parts;
   }

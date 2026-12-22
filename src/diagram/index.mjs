@@ -160,6 +160,8 @@ export {
   coordYAxisNamePlace,
   coordArrowWingLeft,
   coordXAxisNamePlacement,
+  coordYAxisNamePlacement,
+  coordAngleTicks,
   coordAxisOverhangPx,
   coordAxisScales,
   coordPlotFrame,

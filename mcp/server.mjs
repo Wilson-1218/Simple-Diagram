@@ -113,10 +113,25 @@ function buildGuideText(topic) {
       "- addMagnet (alias addBarMagnet): style:'bar' (N|S), 'pole' (single N/S block), or 'compass' (plotting compass needle).",
       "- addParticle (aliases addCharge, addWireCross): standalone circled '+'/'-' (point charges) or 'in' (⊗) / 'out' (⊙) (wire cross-sections).",
       "- addEnergyLevels: atomic energy levels (levels:[{n,energy,energyText?}], transitions:[{from,to,label?}], showAxis?).",
-      "- addCRO (alias addOscilloscope): graticule screen + trace:{kind:'sine'|'harmonic'|'spikes'|'points'} (for CRO waveforms & ultrasound A-scans).",
+      "- addCRO (alias addOscilloscope): graticule screen + trace:{kind:'sine'|'harmonic'|'spikes'|'points'}, rounded?:true (for CRO waveforms & ultrasound A-scans).",
       "",
-      "## 5. Multi-Pattern Material Fills & Physics Graphs",
+      "## 5. P1 Lab Apparatus, Thermal, Medical Physics & Astronomy",
+      "- addPivot (aliases addFulcrum, addHinge): mechanical fulcrum triangle or wall pin hinge.",
+      "- addSpringBalance (alias addNewtonMeter): graduated Newton meter with pointer (reading:0..1) & hook.",
+      "- addRuler: graduated metre rule (ticks, minorTicks, startVal, step, unit).",
+      "- addRetortStand: heavy base + rod + bosshead + clamp jaws (clampY, clampLen, clampSide).",
+      "- addHollowArrow: block outline arrow for motion, beam, or heat flow (fill:'paper'|'gray'|'ink').",
+      "- addThermometer: bulb + stem + liquid thread (level:0..1, bent:true for 90° soil thermometer).",
+      "- addBeaker: glass beaker with pouring lip & liquid meniscus/water ripples (liquidLevel, liquidFill:'water'|'gray'|'none').",
+      "- addPistonCylinder (alias addSyringe): trapped gas cylinder + hatched piston head + rod (pistonPos, gasLabel).",
+      "- addSerpentineCoil: immersion heater / cooling condenser serpentine tube.",
+      "- addEyeCrossSection: Medical Physics eyeball cross-section (cornea, iris, biconvex lens, optic axis, retina, optic nerve).",
+      "- addUltrasoundProbe: Medical Physics transducer probe + coupling gel + stacked tissue layers:[{thickness,label?,shaded?}].",
+      "- addCelestial (aliases addSun, addStar): Astronomy sun (corona rays), star, or ringed planet.",
+      "",
+      "## 6. Multi-Pattern Material Fills & Physics Graphs",
       "- addFill pattern supports: solid, hatch (45° /), hatch-rev (-45° \\), crosshatch, vertical, stipple (dots for soil/glass-wool/fat/steam), water (staggered horizontal liquid dashes).",
+      "- Straight double-headed dimension arrows (|<--- 1.5 m --->|): addLengthLabel now accepts standalone (a,b) point IDs or (x1,y1,x2,y2) directly (no dummy segment needed)!",
       "- Physics graphs (v-t/F-t/a-t polylines, Planck blackbody/equal-loudness splines, millimeter graph paper, H-R log/reversed diagrams, A-Z nuclear decay charts): see get_guide('coord').",
       "",
       "## Interop",
@@ -137,17 +152,20 @@ function buildGuideText(topic) {
     }
     lines.push(
       "",
-      "## Physics & Experimental Graph Options on addCoordPlot",
-      "- Curve styles: solid | dashed | dotted | dashdot. Use type:'polyline' (with null breaks for step/sawtooth jumps) or type:'spline' (smooth Catmull-Rom for Planck blackbody, I-V saturation, equal-loudness, binding energy, galaxy rotation).",
-      "- Millimeter graph paper: showGrid:true, minorGrid:5 (5×5 fine subgrid), axisBreak:{x:true,y:true}. For optical ray-diagram graph sheets: showAxes:false, showGrid:true, minorGrid:5, scaleBar:'1 cm representing 10 cm'.",
+      "## Physics & HKDSE Math Core / M1 / M2 Graph Options on addCoordPlot",
+      "- Curve styles: solid | dashed | dotted | dashdot. Curve endpoints: endpoints:['open'|'closed'|'none', 'open'|'closed'|'none'].",
+      "- Extended curve types: cubic{a,b,c,d}, poly{coeffs:[c0,c1,...]}, reciprocal{a,h,k,p}, normal{mu,sigma,A?} (M1 bell curve), power{a,p,h,k}, sqrt{a,b,h,k}, abs{a,h,k}, shifted exp{a,b,k,h,d} / log{a,base,c,h,k} / ln{a,c,h,k}, plus polyline{points} & spline{points,tension?}.",
+      "- Millimeter graph paper & boxed plots: showGrid:true, minorGrid:5, showFrame:true, showArrows:false, axisBreak:{x:true,y:true}. For optical ray-diagram graph sheets: showAxes:false, showGrid:true, minorGrid:5, scaleBar:'1 cm representing 10 cm'.",
+      "- Axis typography & placement: axisLabelYPos:'auto'|'top'|'side' (rotated -90° for SI titles like 'Speed / m s^{-1}'), axisLabelXPos:'below'|'right'|'bottom', angleAxisOn:true (automatic π/2, π, 3π/2, 2π or degree ticks).",
       "- Log / Reversed / Non-Zero-Origin axes (H-R diagrams, equal-loudness audiograms, A-Z nuclear decay charts): xScale:'log', yScale:'log', xReverse:true, yReverse:true, plotW, plotH.",
       "- Scatter data markers: markers:[{x,y,style:'x'|'+'|'dot'|'open'|'star',label?}].",
       "- Vertical shaded band: vBands:[{from,to,color?,opacity?,label?}] (e.g. visible light band on blackbody spectrum).",
       "",
       "## Related Ops",
       "- addPlotPoint: (u,v or mathX,mathY, projectX?, projectY?, xTickLabel?, yTickLabel?, label?)",
-      "- addFeasibleRegion (or addCoordPlot.feasibleRegion / addFill.inequalities): linear inequality strings like 'y <= 2x + 1'",
-      "- addCurveIntersection (alias addPlotIntersection): curve1, curve2, ids|id|id2, pick|nearU",
+      "- addCurveTangent: (plotId?, curve|curveId, u|x, halfSpan?, domain?, normal?, showPoint?, style?, label?)",
+      "- addFeasibleRegion (or addCoordPlot.feasibleRegion / addFill.inequalities): linear inequality strings like 'y <= 2x + 1' or 'x/2 + y/3 <= 1'",
+      "- addCurveIntersection (alias addPlotIntersection): curve1, curve2 (supports all function curves + circle×line/circle), ids|id|id2, pick|nearU",
       "- addAreaBetweenCurves (or addFill kind:'betweenCurves'): curve1, curve2?, domain?, pattern:'hatch'|'solid', label?"
     );
     return lines.join("\n");
@@ -324,6 +342,9 @@ const TOOLS = [
         },
         summarize: { type: "boolean", description: "Include compact summary (default true)" },
         returnDoc: { type: "boolean", description: "Include full doc in response (default true)" },
+        includeDoc: { type: "boolean", description: "Alias of returnDoc (set false with exportSvg:true to save tokens)" },
+        exportSvg: { type: "boolean", description: "Also render and return print-grade SVG in the same response (default false)" },
+        svgOptions: { type: "object", description: "Optional documentToSvg options when exportSvg:true (scale, pad, autoScaleText, hidePoints, normalizeStroke)" },
       },
       required: ["ops"],
     },
@@ -441,10 +462,14 @@ const TOOLS = [
       properties: {
         doc: { type: "object", description: "Diagram JSON" },
         scale: { type: "number", description: "Export geometry scale (default 2)" },
-        frameWidthMm: { type: "number", description: "Target embed width in mm (default 54)" },
-        frameHeightMm: { type: "number", description: "Target embed height in mm (default 40)" },
-        minStrokeMm: { type: "number", description: "Minimum stroke thickness in mm (default 0.4)" },
-        labelPt: { type: "number", description: "Baseline letter size in pt (default 8)" },
+        pad: { type: "number", description: "Outer viewBox padding in world px (default 24, or 16 for coordPlots)" },
+        autoScaleText: { type: "boolean", description: "Scale text up for very large-span figures (>420px)" },
+        hidePoints: { type: "boolean", description: "Hide default point dots (keeps marker:'x'|'foot' and showDot:true)" },
+        normalizeStroke: { type: "boolean", description: "Normalize stroke width to paper ink budget (default false)" },
+        frameWidthMm: { type: "number", description: "Target embed width in mm when normalizeStroke:true (default 54)" },
+        frameHeightMm: { type: "number", description: "Target embed height in mm when normalizeStroke:true (default 40)" },
+        minStrokeMm: { type: "number", description: "Minimum stroke thickness in mm when normalizeStroke:true (default 0.4)" },
+        labelPt: { type: "number", description: "Baseline letter size in pt when normalizeStroke:true (default 8)" },
       },
       required: ["doc"],
     },
@@ -483,7 +508,8 @@ export function callTool(name, args) {
       }
       const wantValidate = args.validate !== false;
       const wantSummary = args.summarize !== false;
-      const wantDoc = args.returnDoc !== false;
+      const wantDoc = args.returnDoc !== false && args.includeDoc !== false;
+      const wantSvg = args.exportSvg === true;
       try {
         const doc = applyOps(args.doc || null, args.ops);
         const out = {};
@@ -494,9 +520,11 @@ export function callTool(name, args) {
           out.validation = validation;
         }
         if (wantSummary) out.summary = summarizeDiagram(doc);
-        if (!wantDoc && !wantValidate && !wantSummary) out.doc = doc;
+        if (wantSvg) out.svg = documentToSvg(doc, args.svgOptions || {});
+        if (!wantDoc && !wantValidate && !wantSummary && !wantSvg) out.doc = doc;
+        const invalidFail = !!(validation && !validation.ok);
         const warnFail = !!(args.strictWarnings && validation && validation.warnings?.length);
-        return toolResult(out, warnFail);
+        return toolResult(out, invalidFail || warnFail);
       } catch (err) {
         const msg = err.message || String(err);
         let hint = "Call list_ops or get_guide to check exact op names and parameters.";
@@ -630,6 +658,10 @@ export function callTool(name, args) {
       try {
         const svg = documentToSvg(args.doc, {
           scale: args.scale,
+          pad: args.pad,
+          autoScaleText: args.autoScaleText,
+          hidePoints: args.hidePoints,
+          normalizeStroke: args.normalizeStroke,
           frameWidthMm: args.frameWidthMm,
           frameHeightMm: args.frameHeightMm,
           minStrokeMm: args.minStrokeMm,

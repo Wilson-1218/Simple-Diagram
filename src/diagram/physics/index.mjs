@@ -72,6 +72,32 @@ import {
   particleParts,
   rotationArrowParts,
 } from "./atomic-lab.mjs";
+import {
+  beakerParts,
+  celestialParts,
+  eyeCrossSectionParts,
+  hollowArrowParts,
+  normalizeBeaker,
+  normalizeCelestial,
+  normalizeEyeCrossSection,
+  normalizeHollowArrow,
+  normalizePistonCylinder,
+  normalizePivot,
+  normalizeRetortStand,
+  normalizeRuler,
+  normalizeSerpentineCoil,
+  normalizeSpringBalance,
+  normalizeThermometer,
+  normalizeUltrasoundProbe,
+  pistonCylinderParts,
+  pivotParts,
+  retortStandParts,
+  rulerParts,
+  serpentineCoilParts,
+  springBalanceParts,
+  thermometerParts,
+  ultrasoundProbeParts,
+} from "./lab-medical.mjs";
 
 export { CIRCUIT_COMPONENTS, canonicalComponentType };
 
@@ -100,6 +126,18 @@ export const PHYSICS_KINDS = new Set([
   "particle",
   "energyLevels",
   "cro",
+  "pivot",
+  "springBalance",
+  "ruler",
+  "retortStand",
+  "hollowArrow",
+  "thermometer",
+  "beaker",
+  "pistonCylinder",
+  "serpentineCoil",
+  "eyeCrossSection",
+  "ultrasoundProbe",
+  "celestial",
 ]);
 
 export function normalizePhysicsItem(raw) {
@@ -156,6 +194,30 @@ export function normalizePhysicsItem(raw) {
       return normalizeEnergyLevels(raw);
     case "cro":
       return normalizeCRO(raw);
+    case "pivot":
+      return normalizePivot(raw);
+    case "springBalance":
+      return normalizeSpringBalance(raw);
+    case "ruler":
+      return normalizeRuler(raw);
+    case "retortStand":
+      return normalizeRetortStand(raw);
+    case "hollowArrow":
+      return normalizeHollowArrow(raw);
+    case "thermometer":
+      return normalizeThermometer(raw);
+    case "beaker":
+      return normalizeBeaker(raw);
+    case "pistonCylinder":
+      return normalizePistonCylinder(raw);
+    case "serpentineCoil":
+      return normalizeSerpentineCoil(raw);
+    case "eyeCrossSection":
+      return normalizeEyeCrossSection(raw);
+    case "ultrasoundProbe":
+      return normalizeUltrasoundProbe(raw);
+    case "celestial":
+      return normalizeCelestial(raw);
     default:
       throw new Error(`physics: unknown kind "${kind}"`);
   }
@@ -214,6 +276,30 @@ export function physicsItemParts(item) {
       return energyLevelsParts(item);
     case "cro":
       return croParts(item);
+    case "pivot":
+      return pivotParts(item);
+    case "springBalance":
+      return springBalanceParts(item);
+    case "ruler":
+      return rulerParts(item);
+    case "retortStand":
+      return retortStandParts(item);
+    case "hollowArrow":
+      return hollowArrowParts(item);
+    case "thermometer":
+      return thermometerParts(item);
+    case "beaker":
+      return beakerParts(item);
+    case "pistonCylinder":
+      return pistonCylinderParts(item);
+    case "serpentineCoil":
+      return serpentineCoilParts(item);
+    case "eyeCrossSection":
+      return eyeCrossSectionParts(item);
+    case "ultrasoundProbe":
+      return ultrasoundProbeParts(item);
+    case "celestial":
+      return celestialParts(item);
     default:
       return { lines: [], polylines: [], circles: [], arcs: [], polygons: [], texts: [] };
   }
@@ -247,8 +333,17 @@ export function physicsItemBounds(item) {
     add(c.cx + c.r, c.cy + c.r);
   }
   for (const a of parts.arcs) {
-    add(a.cx - a.r, a.cy - a.r);
-    add(a.cx + a.r, a.cy + a.r);
+    add(a.cx + Math.cos(a.a0) * a.r, a.cy + Math.sin(a.a0) * a.r);
+    add(a.cx + Math.cos(a.a1) * a.r, a.cy + Math.sin(a.a1) * a.r);
+    // Include cardinal points lying along the arc sweep
+    let sweep = a.ccw ? a.a0 - a.a1 : a.a1 - a.a0;
+    while (sweep < 0) sweep += Math.PI * 2;
+    if (sweep > Math.PI * 2) sweep = Math.PI * 2;
+    for (const ang of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      let diff = a.ccw ? a.a0 - ang : ang - a.a0;
+      while (diff < 0) diff += Math.PI * 2;
+      if (diff <= sweep + 1e-6) add(a.cx + Math.cos(ang) * a.r, a.cy + Math.sin(ang) * a.r);
+    }
   }
   for (const t of parts.texts) {
     const fs = Number(t.size) > 0 ? Number(t.size) : 14;
@@ -374,10 +469,11 @@ export function svgPhysicsItem(item, toS, ink, scale = 2) {
     const sr = a.r * scale;
     const p0 = toS(a.cx + Math.cos(a.a0) * a.r, a.cy + Math.sin(a.a0) * a.r);
     const p1 = toS(a.cx + Math.cos(a.a1) * a.r, a.cy + Math.sin(a.a1) * a.r);
-    let delta = a.a1 - a.a0;
-    while (delta <= -Math.PI) delta += Math.PI * 2;
-    while (delta > Math.PI) delta -= Math.PI * 2;
-    const large = Math.abs(delta) > Math.PI ? 1 : 0;
+    // Preserve true sweep > PI (do not clamp to (-PI, PI]!)
+    let sweepMag = a.ccw ? a.a0 - a.a1 : a.a1 - a.a0;
+    while (sweepMag < 0) sweepMag += Math.PI * 2;
+    while (sweepMag > Math.PI * 2 + 1e-9) sweepMag -= Math.PI * 2;
+    const large = sweepMag > Math.PI + 1e-9 ? 1 : 0;
     const sweep = a.ccw ? 0 : 1;
     const sw = (baseSw * (a.strokeMult != null ? a.strokeMult : 1)).toFixed(3);
     const da = dashAttrFor(a.style, ink);

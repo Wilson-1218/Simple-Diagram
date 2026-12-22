@@ -128,11 +128,25 @@ function parseLinear(src) {
     }
     const v = s[i];
     if (v === "x" || v === "X") {
-      a += sign * (coef == null ? 1 : coef);
+      let cVal = sign * (coef == null ? 1 : coef);
       i += 1;
+      if (s[i] === "/") {
+        const den = readNumber(s, i + 1);
+        if (!den || den.value === 0) return null;
+        cVal /= den.value;
+        i = den.index;
+      }
+      a += cVal;
     } else if (v === "y" || v === "Y") {
-      b += sign * (coef == null ? 1 : coef);
+      let cVal = sign * (coef == null ? 1 : coef);
       i += 1;
+      if (s[i] === "/") {
+        const den = readNumber(s, i + 1);
+        if (!den || den.value === 0) return null;
+        cVal /= den.value;
+        i = den.index;
+      }
+      b += cVal;
     } else if (coef != null) {
       k += sign * coef;
     } else {

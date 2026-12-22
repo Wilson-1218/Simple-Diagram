@@ -3,6 +3,7 @@ import {
   LINE_STYLES,
   CURVE_TYPES,
   CURVE_PARAM_SPECS,
+  FILL_PATTERNS,
   DOC_ARRAY_KEYS,
 } from "./empty-doc.mjs";
 import { normalizeBoxWhisker } from "./box-whisker.mjs";
@@ -10,6 +11,7 @@ import { normalizeBarChart } from "./bar-chart.mjs";
 import { normalizeStatChart } from "./stat-charts.mjs";
 import { normalizePhysicsItem } from "./physics/index.mjs";
 import { approxTextWidth } from "./length-mark.mjs";
+import { expandLatexMath } from "./math-text.mjs";
 
 const MARKERS = new Set(["x", "foot", "none"]);
 const GRID_MODES = new Set(["square", "triangle"]);
@@ -193,7 +195,25 @@ export function validateDiagram(doc) {
         errors.push(`${path} must be an object`);
         continue;
       }
-      needSegment(m.segmentId, `${path}.segmentId`);
+      if (key === "lengthLabels") {
+        if (m.segmentId != null && String(m.segmentId) !== "") {
+          needSegment(m.segmentId, `${path}.segmentId`);
+        } else if (m.a != null || m.b != null) {
+          needPoint(m.a, `${path}.a`);
+          needPoint(m.b, `${path}.b`);
+        } else if (
+          Number.isFinite(Number(m.x1)) &&
+          Number.isFinite(Number(m.y1)) &&
+          Number.isFinite(Number(m.x2)) &&
+          Number.isFinite(Number(m.y2))
+        ) {
+          // standalone world-coordinate dimension mark
+        } else {
+          errors.push(`${path} requires segmentId, (a, b), or finite (x1, y1, x2, y2)`);
+        }
+      } else {
+        needSegment(m.segmentId, `${path}.segmentId`);
+      }
       if (key === "midTicks" && m.pointId != null) needPoint(m.pointId, `${path}.pointId`);
       if (key === "lengthLabels" && m.text != null && typeof m.text !== "string") {
         errors.push(`${path}.text must be a string`);
@@ -337,6 +357,9 @@ export function validateDiagram(doc) {
       if (f.color != null && typeof f.color !== "string") {
         errors.push(`${path}.color must be a string`);
       }
+      if (f.pattern != null && !FILL_PATTERNS.has(String(f.pattern).trim().toLowerCase())) {
+        warnings.push(`${path}.pattern unknown: ${f.pattern} (expected: ${[...FILL_PATTERNS].join("|")})`);
+      }
     }
   }
 
@@ -385,6 +408,21 @@ export function validateDiagram(doc) {
           errors.push(`${path}.${n} must be finite`);
         }
       }
+      if (p.unitPx != null && Number(p.unitPx) <= 0) {
+        errors.push(`${path}.unitPx must be > 0`);
+      }
+      if (p.xmin != null && p.xmax != null && Number(p.xmin) >= Number(p.xmax)) {
+        errors.push(`${path}: xmin must be < xmax`);
+      }
+      if (p.ymin != null && p.ymax != null && Number(p.ymin) >= Number(p.ymax)) {
+        errors.push(`${path}: ymin must be < ymax`);
+      }
+      if (p.xScale === "log" && !(Number(p.xmin) > 0)) {
+        errors.push(`${path}: xScale "log" requires xmin > 0`);
+      }
+      if (p.yScale === "log" && !(Number(p.ymin) > 0)) {
+        errors.push(`${path}: yScale "log" requires ymin > 0`);
+      }
       for (const tickKey of ["xTicks", "yTicks"]) {
         if (p[tickKey] != null && !Array.isArray(p[tickKey])) {
           errors.push(`${path}.${tickKey} must be an array`);
@@ -423,11 +461,21 @@ export function validateDiagram(doc) {
                 if (!Array.isArray(pv) || pv.filter((x) => x != null).length < 2) {
                   errors.push(`${cp}.params.points must be an array with ≥2 [x,y] points`);
                 }
+              } else if (pk === "coeffs") {
+                if (!Array.isArray(pv) || pv.length < 1 || !pv.every((n) => Number.isFinite(Number(n)))) {
+                  errors.push(`${cp}.params.coeffs must be a non-empty array of finite numbers`);
+                }
               } else if (pk !== "circleForm" && !(pk === "base" && (pv === "e" || pv === "E"))) {
                 if (pv != null && !Number.isFinite(Number(pv))) {
                   errors.push(`${cp}.params.${pk} must be finite`);
                 }
               }
+            }
+          }
+          if (c.endpoints != null) {
+            const validEnd = (v) => v === "open" || v === "closed" || v === "none";
+            if (!Array.isArray(c.endpoints) || c.endpoints.length < 2 || !validEnd(c.endpoints[0]) || !validEnd(c.endpoints[1])) {
+              errors.push(`${cp}.endpoints must be [left, right] of "open"|"closed"|"none"`);
             }
           }
           if (c.style != null && c.style !== "solid" && c.style !== "dashed" && c.style !== "dotted" && c.style !== "dashdot") {
@@ -580,8 +628,16 @@ function boxesOverlap(a, b, pad = 0) {
   );
 }
 
+function visibleTextForBox(raw) {
+  let s = String(raw || "");
+  s = expandLatexMath(s);
+  s = s.replace(/\$/g, "").replace(/[{}_^\\]/g, "");
+  return s;
+}
+
 function estimateLabelBox(x, y, text, fs, anchor = "middle") {
-  const tw = Math.max(fs * 0.5, approxTextWidth(text || "", fs) * 0.88);
+  const clean = visibleTextForBox(text);
+  const tw = Math.max(fs * 0.5, approxTextWidth(clean, fs) * 0.88);
   const hh = fs * 0.42;
   let x0;
   let x1;
@@ -600,21 +656,25 @@ function estimateLabelBox(x, y, text, fs, anchor = "middle") {
 
 function checkLabelLayoutWarnings(d, points, warnings) {
   const labels = Array.isArray(d.labels) ? d.labels : [];
-  if (!labels.length) return;
-  const segs = Array.isArray(d.segments) ? d.segments : [];
+  const texts = Array.isArray(d.texts) ? d.texts : [];
+  if (!labels.length && !texts.length) return;
+  const solVisible = !(d.layers && d.layers.solutionShow === false);
+  const isShown = (el) => solVisible || !el || el.role !== "solution";
+  const segs = (Array.isArray(d.segments) ? d.segments : []).filter(
+    (s) => s && typeof s === "object" && s.hidden !== true && isShown(s)
+  );
   const defaultFs = Number(d.labelFontSize) > 0 ? Number(d.labelFontSize) : 16;
 
   // Incident count per pointId
   const degreeMap = new Map();
   for (const s of segs) {
-    if (!s || typeof s !== "object") continue;
     degreeMap.set(s.a, (degreeMap.get(s.a) || 0) + 1);
     degreeMap.set(s.b, (degreeMap.get(s.b) || 0) + 1);
   }
 
   const labelEntries = [];
   for (const lab of labels) {
-    if (!lab || typeof lab !== "object" || !String(lab.text || "").trim()) continue;
+    if (!lab || typeof lab !== "object" || !isShown(lab) || !String(lab.text || "").trim()) continue;
     const p = points.get(lab.pointId);
     if (!p) continue;
     const x = Number(p.x) + (Number(lab.ox) || 0);
@@ -629,7 +689,6 @@ function checkLabelLayoutWarnings(d, points, warnings) {
   for (const entry of labelEntries) {
     const { lab, box, degree } = entry;
     for (const s of segs) {
-      if (!s || typeof s !== "object") continue;
       const a = points.get(s.a);
       const b = points.get(s.b);
       if (!a || !b) continue;
@@ -641,7 +700,6 @@ function checkLabelLayoutWarnings(d, points, warnings) {
       if (!(len > 1e-6)) continue;
       const isIncident = s.a === lab.pointId || s.b === lab.pointId;
       if (isIncident) {
-        // Trim a small vertex clearance near lab.pointId so normal outside placement does not false-positive
         const trim = Math.min(6, len * 0.25) / len;
         if (s.a === lab.pointId) {
           ax = ax + (bx - ax) * trim;
@@ -675,19 +733,31 @@ function checkLabelLayoutWarnings(d, points, warnings) {
     }
   }
 
-  // 3. Label vs non-rotated text overlap
-  const texts = Array.isArray(d.texts) ? d.texts : [];
+  // 3. Non-rotated text boxes: label-vs-text, text-vs-text, and text-vs-segment
+  const textEntries = [];
   for (const tx of texts) {
-    if (!tx || typeof tx !== "object" || !String(tx.text || "").trim()) continue;
+    if (!tx || typeof tx !== "object" || !isShown(tx) || !String(tx.text || "").trim()) continue;
     if (Number.isFinite(Number(tx.rotate)) && Number(tx.rotate) !== 0) continue;
     const fs = Number(tx.size) > 0 ? Number(tx.size) : defaultFs;
-    let align = String(tx.align || "center").toLowerCase();
+    const align = String(tx.align || "center").toLowerCase();
     const anchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
-    const tBox = estimateLabelBox(Number(tx.x), Number(tx.y), tx.text, fs, anchor);
+    const box = estimateLabelBox(Number(tx.x), Number(tx.y), tx.text, fs, anchor);
+    textEntries.push({ tx, box });
+  }
+  for (const tEntry of textEntries) {
     for (const entry of labelEntries) {
-      if (boxesOverlap(entry.box, tBox, 0)) {
+      if (boxesOverlap(entry.box, tEntry.box, 0)) {
         warnings.push(
-          `label-overlap-text: label "${entry.lab.text}" (${entry.lab.pointId}) overlaps text "${tx.text}" (${tx.id || "text"})`
+          `label-overlap-text: label "${entry.lab.text}" (${entry.lab.pointId}) overlaps text "${tEntry.tx.text}" (${tEntry.tx.id || "text"})`
+        );
+      }
+    }
+  }
+  for (let i = 0; i < textEntries.length; i++) {
+    for (let j = i + 1; j < textEntries.length; j++) {
+      if (boxesOverlap(textEntries[i].box, textEntries[j].box, 0)) {
+        warnings.push(
+          `text-overlap-text: text "${textEntries[i].tx.text}" (${textEntries[i].tx.id || "text"}) overlaps text "${textEntries[j].tx.text}" (${textEntries[j].tx.id || "text"})`
         );
       }
     }

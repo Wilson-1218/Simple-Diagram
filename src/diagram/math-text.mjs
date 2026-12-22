@@ -14,15 +14,25 @@
  */
 
 const LATEX_SYMBOLS = [
+  ["\\varepsilon", "ε"],
+  ["\\epsilon", "ε"],
+  ["\\rightarrow", "→"],
   ["\\parallel", "∥"],
   ["\\triangle", "△"],
   ["\\approx", "≈"],
+  ["\\propto", "∝"],
+  ["\\subset", "⊂"],
   ["\\theta", "θ"],
   ["\\alpha", "α"],
   ["\\gamma", "γ"],
+  ["\\Gamma", "Γ"],
   ["\\Delta", "Δ"],
+  ["\\delta", "δ"],
   ["\\angle", "∠"],
   ["\\times", "×"],
+  ["\\infty", "∞"],
+  ["\\equiv", "≡"],
+  ["\\kappa", "κ"],
   ["\\perp", "⊥"],
   ["\\cong", "≅"],
   ["\\cdot", "·"],
@@ -33,6 +43,11 @@ const LATEX_SYMBOLS = [
   ["\\neq", "≠"],
   ["\\div", "÷"],
   ["\\sim", "∼"],
+  ["\\rho", "ρ"],
+  ["\\tau", "τ"],
+  ["\\eta", "η"],
+  ["\\Phi", "Φ"],
+  ["\\Psi", "Ψ"],
   ["\\pi", "π"],
   ["\\varphi", "ϕ"],
   ["\\phi", "φ"],
@@ -40,12 +55,15 @@ const LATEX_SYMBOLS = [
   ["\\Omega", "Ω"],
   ["\\lambda", "λ"],
   ["\\mu", "μ"],
+  ["\\nu", "ν"],
   ["\\sigma", "σ"],
   ["\\Sigma", "Σ"],
   ["\\pm", "±"],
   ["\\le", "≤"],
   ["\\ge", "≥"],
   ["\\ne", "≠"],
+  ["\\to", "→"],
+  ["\\in", "∈"],
 ];
 
 const LATEX_FUNCS = ["\\tan", "\\sin", "\\cos", "\\log", "\\ln"];
@@ -181,6 +199,25 @@ export function expandLatexMath(s) {
       if (src[i] === " ") i += 1;
       out += "√";
       continue;
+    }
+    if (src.startsWith("\\frac", i)) {
+      let j = i + 5;
+      while (src[j] === " ") j += 1;
+      if (src[j] === "{") {
+        const numG = readDelimited(src, j, "{", "}");
+        j = numG.next;
+        while (src[j] === " ") j += 1;
+        if (src[j] === "{") {
+          const denG = readDelimited(src, j, "{", "}");
+          const numExp = expandLatexMath(numG.inner).trim();
+          const denExp = expandLatexMath(denG.inner).trim();
+          const numStr = /[+\-\s]/.test(numExp) ? `(${numExp})` : numExp;
+          const denStr = /[+\-\s*/]/.test(denExp) ? `(${denExp})` : denExp;
+          out += `${numStr}/${denStr}`;
+          i = denG.next;
+          continue;
+        }
+      }
     }
     let symbol = null;
     let symbolLen = 0;
@@ -587,8 +624,17 @@ export function svgPaintedText(opts) {
       space = ' xml:space="preserve"';
     }
   }
+  let groupTransform = "";
+  let textExtra = extra;
+  if (rich.math && paths.length && extra) {
+    const m = extra.match(/\s*transform="([^"]*)"/);
+    if (m) {
+      groupTransform = m[1];
+      textExtra = extra.replace(m[0], "");
+    }
+  }
   const head =
-    `x="${fmt(opts.x)}" y="${fmt(opts.y)}" font-family="STIX Two Text, Times New Roman, serif" font-style="${rich.fontStyle}"${weight} font-size="${fmt(fs)}"${space}${extra}`;
+    `x="${fmt(opts.x)}" y="${fmt(opts.y)}" font-family="STIX Two Text, Times New Roman, serif" font-style="${rich.fontStyle}"${weight} font-size="${fmt(fs)}"${space}${textExtra}`;
   const tail = ` text-anchor="${anchor}" dominant-baseline="${baseline}"`;
   if (!rich.math) {
     return `<text ${head} fill="${fill}" stroke="#ffffff" stroke-width="${fmt(haloW)}" stroke-linejoin="round" paint-order="stroke fill"${tail}>${inner}</text>\n`;
@@ -597,5 +643,8 @@ export function svgPaintedText(opts) {
   out += svgRadicalPaths(paths, "#ffffff", () => haloW, "round", "round");
   out += `<text ${head} fill="${fill}" stroke="none"${tail}>${inner}</text>\n`;
   out += svgRadicalPaths(paths, fill, (p) => p.strokeWidth, "miter", "butt");
+  if (groupTransform) {
+    return `<g transform="${groupTransform}">\n${out}</g>\n`;
+  }
   return out;
 }

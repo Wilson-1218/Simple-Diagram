@@ -69,7 +69,7 @@ export const OP_CATALOG = {
     args: "id?, x, y | circleId|onCircle + deg|angle, marker?, showDot?, hidden?, label?",
     note: "World coords; y down. circleId/onCircle places the point at center + r·(cos θ, sin θ); 0° east, positive clockwise. Missing circle warns and skips. showDot:false or marker:none draws no dot but is not hidden. hidden:true with a non-empty label string still creates the label",
   },
-  addSegment: { args: "id?, a, b, style?", note: "style: solid|dashed|dotted|dashdot" },
+  addSegment: { args: "id?, a, b, style?, hidden?", note: "style: solid|dashed|dotted|dashdot; hidden:true keeps topology for marks/bounds without stroking" },
   addLabel: { args: "pointId, text, ox?, oy?, size?", note: "One label per point" },
   addText: {
     args: "x, y, text, id?, size?, align?, bold?, rotate?",
@@ -109,8 +109,8 @@ export const OP_CATALOG = {
   },
   addOgive: { args: "same as addCumulativeFrequency", note: "Alias of addCumulativeFrequency" },
   addHistogram: {
-    args: "x, y, boundaries|centers, values|heights, plotW?, plotH?, yMax?, yStep?, xLabel?, yLabel?, showGrid?, showFrequencyPolygon?, barPattern?",
-    note: "Touching bars (zero gap). boundaries length is values+1, or centers when length matches values. Stored as barCharts kind histogram",
+    args: "x, y, boundaries|centers, values|heights, plotW?, plotH?, yMax?, yStep?, xLabel?, yLabel?, showGrid?, showFrequencyPolygon?, showBars?, barPattern?",
+    note: "Touching bars (zero gap). boundaries length is values+1, or centers when length matches values. barPattern supports all 7 fill patterns; set showBars:false + showFrequencyPolygon:true for standalone frequency polygon. Stored as barCharts kind histogram",
   },
   addDotPattern: {
     args: "x, y, patterns, dotGap?, patternGap?, dotRadius?, showArrows?, labels?, verticalAlign?, centerRows?, arrowAlign?, arrowGap?, arrowWidth?, arrowYOffset?, trailingArrow?, arrowStyle?, dotFill?, dotStroke?",
@@ -126,11 +126,11 @@ export const OP_CATALOG = {
   },
   addFill: {
     args: "kind?, pattern?, pointIds? | centerId+startId+endId | polyArc | pathFill edges | inequalities+plotId? | betweenCurves, color?, opacity?, hatchSpacing?",
-    note: "kind polygon|sector|segment|polyArc|pathFill|betweenCurves; pattern solid|hatch (slanted strokes). inequalities → feasible region (default hatch), same as addFeasibleRegion; betweenCurves → addAreaBetweenCurves; mathPoints and feasible-region corners are hidden points",
+    note: "kind polygon|sector|segment|polyArc|pathFill|betweenCurves; pattern solid|hatch|hatch-rev|crosshatch|vertical|stipple|water. inequalities → feasible region (default hatch), same as addFeasibleRegion; betweenCurves → addAreaBetweenCurves; mathPoints and feasible-region corners are hidden points",
   },
   addLengthLabel: {
-    args: "segmentId, text?, side?, style?(text|dim|arcs), orient?(tilt|horizontal), size?",
-    note: "Alias addLength",
+    args: "segmentId | (a, b) | (x1, y1, x2, y2), text?, side?, style?(text|dim|arcs|ends), stroke?(dotted|dashed|solid), orient?(tilt|horizontal), size?",
+    note: "Dimension/length mark along a segment, two point IDs, or standalone world coordinates (no visible segment required). Supports math text ($...$, _, ^, \\sqrt). Alias addLength",
   },
   addLength: { args: "same as addLengthLabel", note: "Alias of addLengthLabel" },
   addMidTick: { args: "segmentId, pointId?" },
@@ -183,7 +183,7 @@ export const OP_CATALOG = {
     args: "centerId, rxId, ryId, style?, backDashed?",
     note: "style solid|dashed|dotted strokes the whole ellipse. backDashed with solid (or omitted style) keeps the 3D front-solid/back-dashed rim",
   },
-  addSector: { args: "centerId, startId, endId, mode?, style?", note: "mode arc|sector" },
+  addSector: { args: "centerId, startId, endId, mode?, style?, reflex?", note: "mode arc|sector; reflex:true draws the major (>180°) arc/sector" },
   addShape: {
     args: "kind, x, y, w, h?, style?, label?, labels?, idPrefix?, apexOffset?, includeBaseCenter?, drawHeight?, waterLevel?",
     note: "kind square|rect|…|circle|semicircle|hemisphere|sphere|cube|cuboid|rectPrism|frustum|tetra|pyramid|triPrism|cylinder|cone. hemisphere/sphere radius is w (same as circle), centre (x,y), rim/equator ry = w/4. hemisphere opening up (default) is a bowl, down is a dome; waterLevel in (0,1) from the bottom; includeBaseCenter → O or {prefix}O. sphere backDashed defaults true. Solids: h is visual height (omit = today's proportions); pyramid/cone apexOffset [dx,dy], includeBaseCenter → O or {prefix}O, drawHeight dotted OV; cylinder/cone waterLevel in (0,1) splits an ellipse; idPrefix → vertices prefix0… and segments prefixs0…; labels:false or label:false skips vertex letters; letter aliases: KC and, if no point C exists, bare C resolve to the vertex labeled C (pyramid V is K4). hemisphere and sphere stamp role, color, and solutionStep onto the visible centre, rim, water line, and letter; other addShape kinds still do not",
@@ -200,16 +200,20 @@ export const OP_CATALOG = {
   addDiameter: { args: "circleId, throughId|angle|deg, style?" },
   addChord: { args: "circleId, startId+endId | deg0+deg1 | angle0+angle1, style?" },
   addCoordPlot: {
-    args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, xmin?, xmax?, ymin?, ymax?, curves?, showGrid?, minorGrid?, showAxes?, showFrame?, xScale?:linear|log, yScale?:linear|log, xReverse?, yReverse?, plotW?, plotH?, axisBreak?:{x?,y?}, markers?, vBands?, scaleBar?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?",
-    note: "curves[] MUST use {type, params} (NEVER expr/equation/fn and NEVER put m/c/a/b outside params). Valid curve types: line{m,c}, vline{x}, quad{a,b,c}, log{a,base}, ln{a}, exp{a,b}, circle{circleForm,h,k,r,r2,D,E,F}, sin/cos/tan{A,B,C,D}, polyline{points:[[x,y]|null,...]}, spline{points:[[x,y]|null,...],tension?}. style: solid|dashed|dotted|dashdot. Physics graph features: minorGrid:5 (millimeter graph paper), showAxes:false (optical ray-tracing grid + scaleBar), xScale/yScale:'log', xReverse/yReverse:true (H-R diagram / equal-loudness), markers:[{x,y,style:'x'|'+'|'dot'|'open'|'star',label?}], vBands:[{from,to,label?}].",
+    args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, xmin?, xmax?, ymin?, ymax?, curves?, showGrid?, minorGrid?, showAxes?, showArrows?, showFrame?, angleAxisOn?, xAngleUnit?:rad|deg, xScale?:linear|log, yScale?:linear|log, xReverse?, yReverse?, plotW?, plotH?, axisBreak?:{x?,y?}, markers?, vBands?, scaleBar?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?:below|right|bottom, axisLabelYPos?:auto|top|side",
+    note: "curves[] MUST use {type, params} (NEVER expr/equation/fn and NEVER put params outside params). Valid curve types: line{m,c}, vline{x}, quad{a,b,c}, cubic{a,b,c,d}, poly{coeffs:[c0,c1,...]}, reciprocal{a,h,k,p}, normal{mu,sigma,A?}, power{a,p,h,k}, sqrt{a,b,h,k}, abs{a,h,k}, log{a,base,c?,h?,k?}, ln{a,c?,h?,k?}, exp{a,b,k?,h?,d?}, circle{circleForm,h,k,r,r2,D,E,F}, sin/cos/tan{A,B,C,D}, polyline{points:[[x,y]|null,...]}, spline{points:[[x,y]|null,...],tension?}. style: solid|dashed|dotted|dashdot; endpoints?:['open'|'closed'|'none','open'|'closed'|'none']. Physics & M1/M2 features: minorGrid:5, showAxes:false, showArrows:false, showFrame:true, xScale/yScale:'log', xReverse/yReverse:true, axisLabelYPos:'side'|'top', angleAxisOn:true, markers, vBands, scaleBar.",
   },
   addCurve: {
-    args: "plotId, type, params?, label?, domain?, style?, color?",
-    note: "type REQUIRED (line|vline|quad|log|ln|exp|circle|sin|cos|tan|polyline|spline). Put parameters inside params:{...} (never expr/equation and never top-level m/c/a/b). polyline/spline take params:{points:[[x,y]|null,...]} (null breaks discontinuous step/sawtooth segments).",
+    args: "plotId, type, params?, label?, domain?, endpoints?, style?, color?",
+    note: "type REQUIRED (line|vline|quad|cubic|poly|reciprocal|normal|power|sqrt|abs|log|ln|exp|circle|sin|cos|tan|polyline|spline). Put parameters inside params:{...}. endpoints:['open'|'closed'|'none', ...].",
+  },
+  addCurveTangent: {
+    args: "plotId?, curve|curveId?, u|x, halfSpan?, domain?, normal?, showPoint?, pointId?, pointLabel?, style?, color?, label?",
+    note: "Computes and draws tangent (or normal:true) line to a coord-plot curve at x=u, with optional touch point.",
   },
   addCurveIntersection: {
     args: "curve1|of1, curve2|of2, plotId?, id?, id2?, ids?, pick?, nearU?, domain?, label?, role?, color?",
-    note: "roots become addPlotPoint in u order (v breaks a 1e-4 u tie). line/vline/quad algebraic; sin/cos/tan/exp/log/ln sampled. missing plot or no roots warns and skips. alias addPlotIntersection",
+    note: "roots become addPlotPoint in u order (v breaks a 1e-4 u tie). Supports all function curves (including cubic, poly, reciprocal, normal, polyline, spline) plus circle×line/vline/circle/function. missing plot or no roots warns and skips. alias addPlotIntersection",
   },
   addPlotIntersection: {
     args: "same as addCurveIntersection",
@@ -234,7 +238,7 @@ export const OP_CATALOG = {
   setMeta: { args: "gridSnap?, gridMode?, layers?, name?, autoScaleText?, …", note: "autoScaleText:true enables large-span text scale min(2.2, span/420) above 420. Omitted or false stays canvas 1:1" },
   setLayers: { args: "gridShow?, coordsShow?, helpersShow?, *Lock?" },
   movePoint: { args: "id, x, y" },
-  remove: { args: "type, id", note: "type point|segment|fill|circle|…" },
+  remove: { args: "type, id", note: "type: point|segment|label|text|rightAngle|angleArc|midTick|parallelMark|equalMark|lengthLabel|circle|ellipse|sector|fill|coordPlot|boxWhisker|barChart|physics" },
   insertTemplate: {
     args: "id, dx?, dy?, scale?, idPrefix?",
     note: "Builtin geometry: rightTri|isoTri|genTri|…|frustum|cuboid|cylinder|cone. Also a DSE id such as 2018-P2-Q41 (case and _/- ignored, optional dse- prefix). dx/dy shift that question's world points, text, and chart origins. A later DSE insert renames only internal ids that already exist, to oldId__tN. idPrefix renames every internal id to prefix_oldId. label:true is locked to the original letter. No clash and no idPrefix keeps the same ids. alias addTemplate",
@@ -400,13 +404,67 @@ export const OP_CATALOG = {
     note: "Atomic energy level diagram with energy-scaled horizontal bars and vertical absorption/emission transition arrows",
   },
   addCRO: {
-    args: "x, y, width?, height?, cols?, rows?, trace?:{kind:'sine'|'harmonic'|'spikes'|'points', amplitude?, cycles?, phaseDeg?, harmonics?, spikes?, points?}, label?, xLabel?, yLabel?",
-    note: "CRO oscilloscope screen or ultrasound A-scan echo-spike display with graticule grid. Alias addOscilloscope",
+    args: "x, y, width?, height?, cols?, rows?, rounded?, trace?:{kind:'sine'|'harmonic'|'spikes'|'points', amplitude?, cycles?, phaseDeg?, harmonics?, spikes?, points?}, label?, xLabel?, yLabel?",
+    note: "CRO oscilloscope screen or ultrasound A-scan echo-spike display with graticule grid. rounded:true draws rounded bezel corners. Alias addOscilloscope",
   },
   addOscilloscope: {
     args: "same as addCRO",
     note: "Alias of addCRO",
   },
+  addPivot: {
+    args: "x, y, style?:fulcrum|hinge, size?, deg?, showBase?, label?",
+    note: "Mechanical fulcrum triangle (under a lever/beam) or wall pin hinge. Aliases: addFulcrum, addHinge",
+  },
+  addFulcrum: { args: "same as addPivot", note: "Alias of addPivot(style:'fulcrum')" },
+  addHinge: { args: "same as addPivot", note: "Alias of addPivot(style:'hinge')" },
+  addSpringBalance: {
+    args: "(x1,y1,x2,y2 | from,to | x,y,length?,deg?), reading?:0..1, width?, label?, labelSide?",
+    note: "Spring balance (Newton meter) with hanging ring, graduated scale, pointer bar & hook. Alias addNewtonMeter",
+  },
+  addNewtonMeter: { args: "same as addSpringBalance", note: "Alias of addSpringBalance" },
+  addRuler: {
+    args: "(x1,y1,x2,y2 | from,to | x,y,length?,deg?), width?, ticks?, minorTicks?, startVal?, step?, unit?, showNumbers?, label?",
+    note: "Graduated metre rule / linear scale bar",
+  },
+  addRetortStand: {
+    args: "x, y, height?, baseWidth?, clampY?:0..1, clampLen?, clampSide?:right|left, showClamp?, label?",
+    note: "Lab retort stand with heavy base, vertical rod, bosshead and clamp jaws",
+  },
+  addHollowArrow: {
+    args: "(x1,y1,x2,y2 | from,to | x,y,length?,deg?), shaftWidth?, headWidth?, headLen?, fill?:paper|gray|ink, label?, labelSide?",
+    note: "Block outline arrow for motion, light beam, heat flow, or radiation direction",
+  },
+  addThermometer: {
+    args: "x, y, length?, deg?, bulbR?, stemWidth?, level?:0..1, ticks?, bent?, label?",
+    note: "Liquid-in-glass thermometer (straight or bent:true 90° soil thermometer)",
+  },
+  addBeaker: {
+    args: "x, y, width?, height?, liquidLevel?:0..1, liquidFill?:water|gray|none, spout?, liquidLabel?, label?",
+    note: "Open glass beaker with pouring lip, liquid meniscus and staggered water ripples",
+  },
+  addPistonCylinder: {
+    args: "x, y, width?, height?, deg?, pistonPos?:0.15..0.85, showRod?, gasLabel?, label?",
+    note: "Trapped-gas piston cylinder / syringe with hatched piston head & rod. Alias addSyringe",
+  },
+  addSyringe: { args: "same as addPistonCylinder", note: "Alias of addPistonCylinder" },
+  addSerpentineCoil: {
+    args: "x, y, width?, height?, loops?, deg?, leads?, label?",
+    note: "Serpentine immersion heater or cooling condenser coil",
+  },
+  addEyeCrossSection: {
+    args: "x, y, r?, deg?, showLens?, showAxis?, showRetina?, label?",
+    note: "Medical Physics eyeball cross-section (cornea, iris, biconvex lens, optic axis, retina, optic nerve)",
+  },
+  addUltrasoundProbe: {
+    args: "x, y, deg?, scale?, showGel?, layerWidth?, layers?:[{thickness,label?,shaded?}], label?",
+    note: "Medical Physics ultrasound transducer probe with coupling gel and stacked tissue layers",
+  },
+  addCelestial: {
+    args: "x, y, body?:sun|star|planet, r?, rays?, label?",
+    note: "Astronomy sun (corona rays), 5-point star, or ringed planet icon. Aliases: addSun, addStar",
+  },
+  addSun: { args: "same as addCelestial", note: "Alias of addCelestial(body:'sun')" },
+  addStar: { args: "same as addCelestial", note: "Alias of addCelestial(body:'star')" },
 };
 
 /** Category grouping for MCP list_ops / agent discovery. */
@@ -457,6 +515,7 @@ export const OP_CATEGORIES = {
   coord: [
     "addCoordPlot",
     "addCurve",
+    "addCurveTangent",
     "addPlotPoint",
     "addCurveIntersection",
     "addPlotIntersection",
@@ -519,6 +578,24 @@ export const OP_CATEGORIES = {
     "addEnergyLevels",
     "addCRO",
     "addOscilloscope",
+    "addPivot",
+    "addFulcrum",
+    "addHinge",
+    "addSpringBalance",
+    "addNewtonMeter",
+    "addRuler",
+    "addRetortStand",
+    "addHollowArrow",
+    "addThermometer",
+    "addBeaker",
+    "addPistonCylinder",
+    "addSyringe",
+    "addSerpentineCoil",
+    "addEyeCrossSection",
+    "addUltrasoundProbe",
+    "addCelestial",
+    "addSun",
+    "addStar",
   ],
   meta: [
     "alignPoints",

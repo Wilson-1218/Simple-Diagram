@@ -4,7 +4,12 @@
  * so the 38-key document shape stays put. kind omitted → existing bar chart.
  */
 
-import { hatchStrokesInRect } from "./hatch.mjs";
+import {
+  hatchStrokesInRect,
+  normalizeFillPattern,
+  isPatternedFill,
+  patternPrimitivesInRect,
+} from "./hatch.mjs";
 import { SOLUTION_INK, elementShown } from "./appearance.mjs";
 import { approxTextWidth } from "./length-mark.mjs";
 
@@ -209,10 +214,12 @@ function normalizeHistogram(chart, raw) {
   chart.yMax = num(raw.yMax, peak > chart.yMin ? peak : chart.yMin + 1);
   if (!(chart.yMax > chart.yMin)) throw new Error("addHistogram: yMax must be > yMin");
   chart.yTicks = niceTicks(chart.yMin, chart.yMax, raw.yStep);
-  const pat = String(raw.barPattern != null ? raw.barPattern : raw.pattern != null ? raw.pattern : "hatch").toLowerCase();
-  chart.barPattern = pat === "solid" || pat === "none" ? "solid" : "hatch";
+  chart.barPattern = normalizeFillPattern(
+    raw.barPattern != null ? raw.barPattern : raw.pattern != null ? raw.pattern : "hatch"
+  );
   chart.hatchSpacing = Math.max(2, num(raw.hatchSpacing, 7));
   chart.showFrequencyPolygon = raw.showFrequencyPolygon === true;
+  if (raw.showBars === false) chart.showBars = false;
   axisLabels(chart, raw);
   return chart;
 }
@@ -708,10 +715,19 @@ function histogramParts(chart) {
       color: inkOf(chart, "#111111"),
       pattern: chart.barPattern,
     };
-    parts.rects.push(rect);
-    if (chart.barPattern === "hatch" && rect.h > 1e-6 && rect.w > 1e-6) {
-      for (const s of hatchStrokesInRect(rect.x, rect.y, rect.w, rect.h, { spacing: chart.hatchSpacing })) {
-        parts.lines.push({ ...s, color: inkOf(chart, "#111111") });
+    const showBars = chart.showBars !== false;
+    if (showBars) {
+      parts.rects.push(rect);
+      if (isPatternedFill(chart.barPattern) && rect.h > 1e-6 && rect.w > 1e-6) {
+        const prims = patternPrimitivesInRect(rect.x, rect.y, rect.w, rect.h, chart.barPattern, {
+          spacing: chart.hatchSpacing,
+        });
+        for (const s of prims.lines) {
+          parts.lines.push({ ...s, color: inkOf(chart, "#111111") });
+        }
+        for (const d of prims.dots) {
+          parts.dots.push({ x: d.cx, y: d.cy, r: d.r, color: inkOf(chart, "#111111") });
+        }
       }
     }
     const midU = (chart.edges[i] + chart.edges[i + 1]) / 2;

@@ -14,7 +14,26 @@ const AREA_STEPS = 80;
 const ROOT_TOL = 1e-7;
 const U_TIE = 1e-4;
 
-const FN_TYPES = new Set(["line", "quad", "log", "log10", "ln", "exp", "sin", "cos", "tan"]);
+const FN_TYPES = new Set([
+  "line",
+  "quad",
+  "poly",
+  "cubic",
+  "reciprocal",
+  "normal",
+  "power",
+  "sqrt",
+  "abs",
+  "log",
+  "log10",
+  "ln",
+  "exp",
+  "sin",
+  "cos",
+  "tan",
+  "polyline",
+  "spline",
+]);
 const ALG_TYPES = new Set(["line", "quad", "vline"]);
 
 function finiteOr(v, fallback) {
@@ -24,7 +43,9 @@ function finiteOr(v, fallback) {
 
 function needsPositiveX(curve) {
   const t = curve && curve.type;
-  return t === "log" || t === "log10" || t === "ln";
+  if (t !== "log" && t !== "log10" && t !== "ln") return false;
+  const p = (curve && curve.params) || {};
+  return (p.c ?? 1) > 0 && (p.h ?? 0) === 0;
 }
 
 function isFunctionCurve(curve) {
@@ -107,8 +128,14 @@ function tanPhase(curve, u, plot) {
   return arg;
 }
 
-/** True when the open interval contains a tan asymptote (odd multiple of π/2). */
+/** True when the open interval contains a tan or reciprocal asymptote. */
 function crossesTanAsymptote(curve, u0, u1, plot) {
+  if (curve && curve.type === "reciprocal") {
+    const h = (curve.params && curve.params.h != null ? Number(curve.params.h) : 0) || 0;
+    const lo = Math.min(u0, u1);
+    const hi = Math.max(u0, u1);
+    return lo <= h && hi >= h;
+  }
   const a = tanPhase(curve, u0, plot);
   const b = tanPhase(curve, u1, plot);
   if (a == null || b == null) return false;
@@ -268,6 +295,130 @@ function vlineRoot(vert, other, plot, u0, u1) {
   return { status: "ok", roots: [{ u: x, v: y }] };
 }
 
+function circleParams(curve) {
+  const p = (curve && curve.params) || {};
+  const h = Number(p.h ?? 0) || 0;
+  const k = Number(p.k ?? 0) || 0;
+  const r =
+    Number.isFinite(Number(p.r)) && Number(p.r) > 0
+      ? Number(p.r)
+      : Number.isFinite(Number(p.r2)) && Number(p.r2) > 0
+        ? Math.sqrt(Number(p.r2))
+        : 1;
+  return { h, k, r };
+}
+
+function intersectCircleWithOther(cir, other, plot, u0, u1) {
+  const { h, k, r } = circleParams(cir);
+  const t = other && other.type;
+  const roots = [];
+  if (t === "vline") {
+    const x = Number((other.params || {}).x ?? 0);
+    if (Number.isFinite(x) && inInterval(x, u0, u1)) {
+      const d2 = r * r - (x - h) * (x - h);
+      if (d2 >= -1e-9) {
+        const dy = Math.sqrt(Math.max(0, d2));
+        roots.push({ u: x, v: k - dy });
+        if (dy > 1e-7) roots.push({ u: x, v: k + dy });
+      }
+    }
+    return { status: "ok", roots };
+  }
+  if (t === "line") {
+    const p = other.params || {};
+    const m = p.m ?? 1;
+    const c = p.c ?? 0;
+    // (u - h)^2 + (m u + c - k)^2 = r^2
+    const A = 1 + m * m;
+    const B = 2 * (m * (c - k) - h);
+    const C = h * h + (c - k) * (c - k) - r * r;
+    for (const u of solvePoly(A, B, C)) {
+      if (inInterval(u, u0, u1)) roots.push({ u, v: m * u + c });
+    }
+    return { status: "ok", roots };
+  }
+  if (t === "circle") {
+    const c2 = circleParams(other);
+    const dx = c2.h - h;
+    const dy = c2.k - k;
+    const d = Math.hypot(dx, dy);
+    if (!(d > 1e-9) || d > r + c2.r + 1e-9 || d < Math.abs(r - c2.r) - 1e-9) {
+      return { status: "ok", roots: [] };
+    }
+    const a = (r * r - c2.r * c2.r + d * d) / (2 * d);
+    const h2 = Math.max(0, r * r - a * a);
+    const hh = Math.sqrt(h2);
+    const mx = h + (a * dx) / d;
+    const my = k + (a * dy) / d;
+    const rx = (-dy * hh) / d;
+    const ry = (dx * hh) / d;
+    const cand = [
+      { u: mx + rx, v: my + ry },
+      { u: mx - rx, v: my - ry },
+    ];
+    for (const pt of cand) {
+      if (inInterval(pt.u, u0, u1)) roots.push(pt);
+    }
+    return { status: "ok", roots };
+  }
+  if (isFunctionCurve(other)) {
+    // Intersect circle upper & lower semicircles with y = f(x) numerically
+    const lo = Math.max(u0, h - r);
+    const hi = Math.min(u1, h + r);
+    if (hi <= lo) return { status: "ok", roots: [] };
+    for (const sign of [1, -1]) {
+      const semi = {
+        type: "sqrt",
+        _circleSemi: true,
+        params: {},
+      };
+      const evalSemi = (x) => {
+        const d2 = r * r - (x - h) * (x - h);
+        return d2 >= -1e-9 ? k + sign * Math.sqrt(Math.max(0, d2)) : NaN;
+      };
+      const steps = ROOT_SAMPLES;
+      let prevU = null;
+      let prevG = null;
+      for (let i = 0; i <= steps; i++) {
+        const u = lo + ((hi - lo) * i) / steps;
+        const ys = evalSemi(u);
+        const yf = coordEvalY(other, u, plot);
+        if (!Number.isFinite(ys) || !Number.isFinite(yf)) {
+          prevU = null;
+          prevG = null;
+          continue;
+        }
+        const g = yf - ys;
+        if (Math.abs(g) < 1e-4) roots.push({ u, v: (ys + yf) / 2 });
+        else if (prevG != null && prevG * g < 0) {
+          let a = prevU;
+          let b = u;
+          let ga = prevG;
+          for (let it = 0; it < 50; it++) {
+            const mid = (a + b) / 2;
+            const gm = coordEvalY(other, mid, plot) - evalSemi(mid);
+            if (!Number.isFinite(gm)) break;
+            if (Math.abs(gm) < ROOT_TOL || b - a < 1e-11) {
+              roots.push({ u: mid, v: evalSemi(mid) });
+              break;
+            }
+            if (ga * gm <= 0) b = mid;
+            else {
+              a = mid;
+              ga = gm;
+            }
+          }
+        }
+        prevU = u;
+        prevG = g;
+      }
+      void semi;
+    }
+    return { status: "ok", roots };
+  }
+  return { status: "unsupported", roots: [] };
+}
+
 /**
  * @returns {{ status: "ok"|"unsupported", roots: Array<{u:number,v:number}> }}
  */
@@ -276,7 +427,11 @@ export function intersectCurves(curve1, curve2, plot, u0, u1) {
   const t1 = curve1 && curve1.type;
   const t2 = curve2 && curve2.type;
   let found;
-  if (t1 === "vline" && t2 === "vline") {
+  if (t1 === "circle") {
+    found = intersectCircleWithOther(curve1, curve2, plot, u0, u1);
+  } else if (t2 === "circle") {
+    found = intersectCircleWithOther(curve2, curve1, plot, u0, u1);
+  } else if (t1 === "vline" && t2 === "vline") {
     found = { status: "ok", roots: [] };
   } else if (t1 === "vline") {
     found = vlineRoot(curve1, curve2, plot, u0, u1);
@@ -291,7 +446,7 @@ export function intersectCurves(curve1, curve2, plot, u0, u1) {
   }
   found.roots = dedupeRoots(found.roots).filter((r) => {
     if (!inInterval(r.u, u0, u1)) return false;
-    if (t1 === "vline" || t2 === "vline") return true;
+    if (t1 === "vline" || t2 === "vline" || t1 === "circle" || t2 === "circle") return true;
     const ev = evalPair(curve1, curve2, r.u, plot);
     return !!(ev && Math.abs(ev.g) < ROOT_TOL);
   });
@@ -349,9 +504,12 @@ export function sampleBetweenRings(curve1, curve2, plot, u0, u1) {
     forward = [];
     back = [];
   };
+  const useLogX = !!(plot && plot.xScale === "log" && u0 > 0 && u1 > u0);
+  const logU0 = useLogX ? Math.log10(u0) : 0;
+  const logU1 = useLogX ? Math.log10(u1) : 0;
   let prevU = null;
   for (let i = 0; i <= steps; i++) {
-    const u = u0 + ((u1 - u0) * i) / steps;
+    const u = useLogX ? Math.pow(10, logU0 + ((logU1 - logU0) * i) / steps) : u0 + ((u1 - u0) * i) / steps;
     const crossed =
       prevU != null &&
       (crossesTanAsymptote(curve1, prevU, u, plot) || crossesTanAsymptote(curve2, prevU, u, plot));
