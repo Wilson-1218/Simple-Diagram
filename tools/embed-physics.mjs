@@ -17,7 +17,7 @@ const appPath = path.join(root, "app.js");
 const BEGIN = "/* @@PHYSICS_ENGINE_BEGIN@@ */";
 const END = "/* @@PHYSICS_ENGINE_END@@ */";
 
-const FILES = ["core.mjs", "circuits.mjs", "mechanics.mjs", "optics-waves.mjs", "electromagnetism.mjs"];
+const FILES = ["core.mjs", "circuits.mjs", "mechanics.mjs", "optics-waves.mjs", "electromagnetism.mjs", "atomic-lab.mjs"];
 
 function stripModuleSyntax(src) {
   return src
@@ -48,9 +48,19 @@ export function buildPhysicsEmbedBody() {
         case "ray": return rayParts(item);
         case "wave": return waveParts(item);
         case "slits": return slitsParts(item);
+        case "eye": return eyeParts(item);
+        case "spectrumStrip": return spectrumStripParts(item);
+        case "wavefront": return wavefrontParts(item);
+        case "particleWave": return particleWaveParts(item);
+        case "acoustic": return acousticParts(item);
         case "fieldRegion": return fieldRegionParts(item);
         case "parallelPlates": return parallelPlatesParts(item);
         case "coil": return coilParts(item);
+        case "magnet": return magnetParts(item);
+        case "rotationArrow": return rotationArrowParts(item);
+        case "particle": return particleParts(item);
+        case "energyLevels": return energyLevelsParts(item);
+        case "cro": return croParts(item);
         default: return emptyParts();
       }
     }
@@ -92,6 +102,11 @@ export function buildPhysicsEmbedBody() {
           Array.isArray(p)
             ? [Number(p[0]) + dx, Number(p[1]) + dy]
             : { ...p, x: Number(p.x) + dx, y: Number(p.y) + dy }
+        );
+      }
+      if (Array.isArray(out.sources)) {
+        out.sources = out.sources.map((s) =>
+          s && typeof s === "object" ? { ...s, x: Number(s.x) + dx, y: Number(s.y) + dy } : s
         );
       }
       return out;

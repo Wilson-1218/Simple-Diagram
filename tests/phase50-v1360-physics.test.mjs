@@ -43,7 +43,7 @@ test("backward compatibility: legacy 38-key Math doc without physics validates a
   const svg = documentToSvg(legacy);
   assert.ok(svg.includes("<line"));
   assert.equal(APP_VERSION, "13.6.0");
-  assert.equal(PHYSICS_KINDS.size, 14);
+  assert.equal(PHYSICS_KINDS.size, 24);
 });
 
 test("all IEC circuit component kinds normalize, generate geometry parts, and render to SVG", () => {

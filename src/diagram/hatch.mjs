@@ -8,15 +8,22 @@ function num(v, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-/** Normalize fill pattern: "solid" (default) | "hatch". */
+/** Normalize fill pattern: "solid" (default) | "hatch" | "hatch-rev" | "crosshatch" | "stipple" | "water" | "vertical". */
 export function normalizeFillPattern(raw) {
   const s = String(raw || "")
     .trim()
     .toLowerCase();
-  if (s === "hatch" || s === "hatched" || s === "stripe" || s === "stripes") {
-    return "hatch";
-  }
+  if (s === "hatch" || s === "hatched" || s === "stripe" || s === "stripes") return "hatch";
+  if (s === "hatch-rev" || s === "hatch_rev" || s === "backslash" || s === "reverse") return "hatch-rev";
+  if (s === "crosshatch" || s === "cross-hatch" || s === "cross") return "crosshatch";
+  if (s === "stipple" || s === "dots" || s === "dotted") return "stipple";
+  if (s === "water" || s === "liquid" || s === "waves") return "water";
+  if (s === "vertical" || s === "vert") return "vertical";
   return "solid";
+}
+
+export function isPatternedFill(raw) {
+  return normalizeFillPattern(raw) !== "solid";
 }
 
 /** Default hatch ink on white paper / light canvas. */
@@ -157,6 +164,92 @@ export function hatchStrokesForPolygon(pts, opts = {}) {
   }
   if (!Number.isFinite(minX)) return [];
   return hatchStrokesInRect(minX, minY, maxX - minX, maxY - minY, opts);
+}
+
+/**
+ * Pattern primitives inside an axis-aligned rectangle (lines + optional stipple dots).
+ * Caller clips to polygon path.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} w
+ * @param {number} h
+ * @param {string} pattern
+ * @param {{ spacing?: number }} [opts]
+ * @returns {{ lines: {x1:number,y1:number,x2:number,y2:number}[], dots: {cx:number,cy:number,r:number}[] }}
+ */
+export function patternPrimitivesInRect(x, y, w, h, pattern, opts = {}) {
+  const pat = normalizeFillPattern(pattern);
+  const rw = Number(w);
+  const rh = Number(h);
+  if (!(rw > 1e-6) || !(rh > 1e-6) || pat === "solid") return { lines: [], dots: [] };
+  const spacing = Math.max(2, num(opts.spacing, 8));
+  if (pat === "hatch") {
+    return { lines: hatchStrokesInRect(x, y, rw, rh, { spacing, angle: -Math.PI / 4 }), dots: [] };
+  }
+  if (pat === "hatch-rev") {
+    return { lines: hatchStrokesInRect(x, y, rw, rh, { spacing, angle: Math.PI / 4 }), dots: [] };
+  }
+  if (pat === "crosshatch") {
+    const a = hatchStrokesInRect(x, y, rw, rh, { spacing, angle: -Math.PI / 4 });
+    const b = hatchStrokesInRect(x, y, rw, rh, { spacing, angle: Math.PI / 4 });
+    return { lines: a.concat(b), dots: [] };
+  }
+  if (pat === "vertical") {
+    const lines = [];
+    for (let px = x + spacing * 0.5; px <= x + rw - 1e-6; px += spacing) {
+      lines.push({ x1: px, y1: y, x2: px, y2: y + rh });
+    }
+    return { lines, dots: [] };
+  }
+  if (pat === "water") {
+    const lines = [];
+    const rowGap = Math.max(4, spacing * 0.85);
+    const dashLen = Math.max(4, spacing * 1.1);
+    const colGap = dashLen * 1.9;
+    let row = 0;
+    for (let py = y + rowGap * 0.6; py <= y + rh - 1e-6; py += rowGap) {
+      const offset = (row % 2) * (colGap * 0.5);
+      for (let px = x - colGap + offset; px <= x + rw; px += colGap) {
+        const x1 = Math.max(x, px);
+        const x2 = Math.min(x + rw, px + dashLen);
+        if (x2 - x1 > 1) lines.push({ x1, y1: py, x2, y2: py });
+      }
+      row++;
+    }
+    return { lines, dots: [] };
+  }
+  if (pat === "stipple") {
+    const dots = [];
+    const step = Math.max(3.5, spacing * 0.85);
+    const r = Math.max(0.65, Math.min(1.6, step * 0.13));
+    let row = 0;
+    for (let py = y + step * 0.45; py <= y + rh - 1e-6; py += step) {
+      const offset = (row % 2) * (step * 0.5);
+      for (let px = x + step * 0.35 + offset; px <= x + rw - 1e-6; px += step) {
+        dots.push({ cx: px, cy: py, r });
+      }
+      row++;
+    }
+    return { lines: [], dots };
+  }
+  return { lines: [], dots: [] };
+}
+
+export function patternPrimitivesForPolygon(pts, pattern, opts = {}) {
+  if (!Array.isArray(pts) || pts.length < 3) return { lines: [], dots: [] };
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of pts) {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x);
+    maxY = Math.max(maxY, p.y);
+  }
+  if (!Number.isFinite(minX)) return { lines: [], dots: [] };
+  return patternPrimitivesInRect(minX, minY, maxX - minX, maxY - minY, pattern, opts);
 }
 
 /**

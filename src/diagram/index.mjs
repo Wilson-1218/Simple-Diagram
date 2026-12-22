@@ -8,6 +8,7 @@ export {
   LINE_STYLES,
   CURVE_TYPES,
   CURVE_PARAM_SPECS,
+  FILL_PATTERNS,
   DOC_ARRAY_KEYS,
 } from "./empty-doc.mjs";
 export { collectIds, createIdFactory } from "./ids.mjs";
@@ -138,6 +139,9 @@ export {
 export { recomputeConstructions, tangentEndpoints, perpendicularFoot } from "./constructions.mjs";
 export {
   normalizeFillPattern,
+  isPatternedFill,
+  patternPrimitivesInRect,
+  patternPrimitivesForPolygon,
   hatchInkForDisplay,
   HATCH_INK_PAPER,
   HATCH_INK_DARK_SCREEN,
@@ -158,6 +162,9 @@ export {
   coordXAxisNamePlacement,
   coordAxisOverhangPx,
   coordAxisScales,
+  coordPlotFrame,
+  coordWorldX,
+  coordWorldY,
   coordIntegerTicks,
   coordSampleOneCurve,
   coordEvalY,

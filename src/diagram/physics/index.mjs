@@ -33,23 +33,45 @@ import {
   vectorParts,
 } from "./mechanics.mjs";
 import {
+  acousticParts,
+  eyeParts,
   lensParts,
+  normalizeAcoustic,
+  normalizeEye,
   normalizeLens,
+  normalizeParticleWave,
   normalizeRay,
   normalizeSlits,
+  normalizeSpectrumStrip,
   normalizeWave,
+  normalizeWavefront,
+  particleWaveParts,
   rayParts,
   slitsParts,
+  spectrumStripParts,
   waveParts,
+  wavefrontParts,
 } from "./optics-waves.mjs";
 import {
   coilParts,
   fieldRegionParts,
+  magnetParts,
   normalizeCoil,
   normalizeFieldRegion,
+  normalizeMagnet,
   normalizeParallelPlates,
   parallelPlatesParts,
 } from "./electromagnetism.mjs";
+import {
+  croParts,
+  energyLevelsParts,
+  normalizeCRO,
+  normalizeEnergyLevels,
+  normalizeParticle,
+  normalizeRotationArrow,
+  particleParts,
+  rotationArrowParts,
+} from "./atomic-lab.mjs";
 
 export { CIRCUIT_COMPONENTS, canonicalComponentType };
 
@@ -65,9 +87,19 @@ export const PHYSICS_KINDS = new Set([
   "ray",
   "wave",
   "slits",
+  "eye",
+  "spectrumStrip",
+  "wavefront",
+  "particleWave",
+  "acoustic",
   "fieldRegion",
   "parallelPlates",
   "coil",
+  "magnet",
+  "rotationArrow",
+  "particle",
+  "energyLevels",
+  "cro",
 ]);
 
 export function normalizePhysicsItem(raw) {
@@ -98,12 +130,32 @@ export function normalizePhysicsItem(raw) {
       return normalizeWave(raw);
     case "slits":
       return normalizeSlits(raw);
+    case "eye":
+      return normalizeEye(raw);
+    case "spectrumStrip":
+      return normalizeSpectrumStrip(raw);
+    case "wavefront":
+      return normalizeWavefront(raw);
+    case "particleWave":
+      return normalizeParticleWave(raw);
+    case "acoustic":
+      return normalizeAcoustic(raw);
     case "fieldRegion":
       return normalizeFieldRegion(raw);
     case "parallelPlates":
       return normalizeParallelPlates(raw);
     case "coil":
       return normalizeCoil(raw);
+    case "magnet":
+      return normalizeMagnet(raw);
+    case "rotationArrow":
+      return normalizeRotationArrow(raw);
+    case "particle":
+      return normalizeParticle(raw);
+    case "energyLevels":
+      return normalizeEnergyLevels(raw);
+    case "cro":
+      return normalizeCRO(raw);
     default:
       throw new Error(`physics: unknown kind "${kind}"`);
   }
@@ -136,12 +188,32 @@ export function physicsItemParts(item) {
       return waveParts(item);
     case "slits":
       return slitsParts(item);
+    case "eye":
+      return eyeParts(item);
+    case "spectrumStrip":
+      return spectrumStripParts(item);
+    case "wavefront":
+      return wavefrontParts(item);
+    case "particleWave":
+      return particleWaveParts(item);
+    case "acoustic":
+      return acousticParts(item);
     case "fieldRegion":
       return fieldRegionParts(item);
     case "parallelPlates":
       return parallelPlatesParts(item);
     case "coil":
       return coilParts(item);
+    case "magnet":
+      return magnetParts(item);
+    case "rotationArrow":
+      return rotationArrowParts(item);
+    case "particle":
+      return particleParts(item);
+    case "energyLevels":
+      return energyLevelsParts(item);
+    case "cro":
+      return croParts(item);
     default:
       return { lines: [], polylines: [], circles: [], arcs: [], polygons: [], texts: [] };
   }
@@ -218,6 +290,11 @@ export function translatePhysicsItem(item, dx, dy) {
       Array.isArray(p)
         ? [Number(p[0]) + dx, Number(p[1]) + dy]
         : { ...p, x: Number(p.x) + dx, y: Number(p.y) + dy }
+    );
+  }
+  if (Array.isArray(out.sources)) {
+    out.sources = out.sources.map((s) =>
+      s && typeof s === "object" ? { ...s, x: Number(s.x) + dx, y: Number(s.y) + dy } : s
     );
   }
   return out;

@@ -125,8 +125,31 @@ export function elementStroke(el, opts = {}) {
  * @param {object} fill
  * @param {{ dark?: boolean }} [opts]
  */
+const PATTERNED_FILLS = new Set([
+  "hatch",
+  "hatched",
+  "stripe",
+  "stripes",
+  "hatch-rev",
+  "hatch_rev",
+  "backslash",
+  "reverse",
+  "crosshatch",
+  "cross-hatch",
+  "cross",
+  "stipple",
+  "dots",
+  "dotted",
+  "water",
+  "liquid",
+  "waves",
+  "vertical",
+  "vert",
+]);
+
 export function resolveFillPaint(fill, opts = {}) {
-  const hatch = String(fill && fill.pattern ? fill.pattern : "").toLowerCase() === "hatch";
+  const pat = String(fill && fill.pattern ? fill.pattern : "").trim().toLowerCase();
+  const hatch = PATTERNED_FILLS.has(pat);
   const explicit = fill && fill.color != null && String(fill.color).trim() !== "";
   const opacityGiven = fill && fill.opacity != null && fill.opacity !== "" && Number.isFinite(Number(fill.opacity));
   if (explicit) {

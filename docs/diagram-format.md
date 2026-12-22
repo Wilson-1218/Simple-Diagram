@@ -230,10 +230,10 @@ AI 路徑只透過 **JSON document + ops**，不模擬 DOM／點擊。
 - `yLabel` 沿縱軸直寫：`yLabelMode` `rotate`（−90°，英文題常用）或 `stack`（逐字直排）
 - 水平格線與刻度：`yTicks` 或 `yStep`／自動nice；`showGrid` 預設 true
 
-### fills（斜線）
+### fills（多樣式剖面填充）
 
-- `pattern`: `"solid"`（預設）｜`"hatch"` — 同向斜短線（考試棒陰影）；可選 `hatchSpacing`
-- 斜線可套在 polygon／其他 kind；棒形圖亦可經 `barPattern:"hatch"` 直接畫
+- `pattern`: `"solid"`（預設）｜`"hatch"`（45° `/`）｜`"hatch-rev"`（−45° `\`）｜`"crosshatch"`（交叉斜線）｜`"vertical"`（直線）｜`"stipple"`（點狀：土壤／玻璃棉／脂肪／蒸氣）｜`"water"`（錯落水平短線：液體／水）；可選 `hatchSpacing`
+- 所有樣式均可套在 polygon／sector／segment／polyArc／pathFill；棒形圖亦可經 `barPattern:"hatch"` 直接畫
 
 ### coordPlots
 
@@ -260,7 +260,7 @@ AI 路徑只透過 **JSON document + ops**，不模擬 DOM／點擊。
 - `showTickLabels: false`：繪製／匯出隱藏軸上數字**與**刻度線；軸線、箭頭與原點 `O` 仍可顯示（`showOrigin`）
 - `showTicks`：可單獨關閉刻度線；UI「顯示軸上刻度與數值」會同步兩者
 
-**曲線 `type`（必填，嚴格驗證）：** `line`｜`vline`｜`quad`｜`log`｜`ln`｜`exp`｜`circle`｜`sin`｜`cos`｜`tan`。不可傳入 `expr`/`equation`/`fn`，亦不可把參數寫在 `params` 之外（`applyOps` 與 `validateDiagram` 均會直接報錯並提示正確格式）。
+**曲線 `type`（必填，嚴格驗證）：** `line`｜`vline`｜`quad`｜`log`｜`ln`｜`exp`｜`circle`｜`sin`｜`cos`｜`tan`｜`polyline`｜`spline`。不可傳入 `expr`/`equation`/`fn`，亦不可把參數寫在 `params` 之外（`applyOps` 與 `validateDiagram` 均會直接報錯並提示正確格式）；曲線 `style` 支援 `solid`｜`dashed`｜`dotted`｜`dashdot`。
 
 | type | 主要 params |
 |---|---|
@@ -271,6 +271,10 @@ AI 路徑只透過 **JSON document + ops**，不模擬 DOM／點擊。
 | ln / exp | `a`；（exp 另有 `b`） |
 | circle | `circleForm`: `general`\|`standard`\|`center`；`D,E,F` 或 `h,k,r` |
 | sin/cos/tan | `A`, `B`, `C`, `D`；三角參數單位見 plot 的 `xAngleUnit` |
+| polyline | `points`: `[[x,y] \| null, ...]`（`null` 表示階躍／不連續斷點） |
+| spline | `points`: `[[x,y] \| null, ...]`, `tension?`（Catmull-Rom 平滑樣條，適用黑體輻射／等響度／I-V 飽和曲線） |
+
+**物理實驗圖表擴充（`addCoordPlot`）：** `showGrid`、`minorGrid`（如 `5` 畫 5×5 毫米方格紙）、`showAxes: false`（無軸光學作圖紙）、`scaleBar`、`axisBreak: {x?,y?}`、`xScale`/`yScale`（`"linear"|"log"`）、`xReverse`/`yReverse`（反向軸如 H-R 圖）、`plotW`/`plotH`、`markers: [{x,y,style:"x"|"+"|"dot"|"open"|"star",label?}]`、`vBands: [{from,to,label?}]`。
 
 ---
 
@@ -280,20 +284,30 @@ AI 路徑只透過 **JSON document + ops**，不模擬 DOM／點擊。
 
 | `kind` | 對應 Op（別名） | 說明 |
 |---|---|---|
-| `circuitComponent` | `addCircuitComponent` (`addComponent`) | IEC 電路元件：`cell`、`battery`、`ac`、`resistor`（矩形）、`varResistor`（斜箭）、`bulb`（燈絲弧／`cross`）、`switch`、`ammeter`、`voltmeter`、`galvanometer`、`capacitor`、`diode`、`fuse`、`ground`、`terminal`、`junction`、`box`；自動補兩端引線 |
+| `circuitComponent` | `addCircuitComponent` (`addComponent`) | 21 種 IEC 電路元件：`cell`、`battery`、`ac`、`resistor`、`varResistor`（雙端斜箭）、`rheostat`（`potentiometer` 三端滑動觸頭）、`thermistor`、`bulb`（燈絲弧／`cross`）、`switch`（1/2/3 路切換與 `ganged` 雙刀）、`ammeter`/`voltmeter`/`galvanometer`（支援 `meterLabel` 如 `μA` 與 `polarity`）、`capacitor`、`diode`、`fuse`、`transformer`（支援 `centerTap`/`dualSecondary`）、`photocell`（光電管）、`ground`、`terminal`、`junction`、`box` |
 | `wire` | `addWire` | 正交／折線接線（`points` 或 `x1,y1,x2,y2`＋`route:"hv"\|"vh"\|"direct"`），可選接點圓點與 `currentArrow` |
 | `vector` | `addVector` (`addForce`) | 受力／速度／加速度箭頭（`headStyle: filled\|open\|double`、`labelPos: tip\|mid\|side\|start`） |
 | `surface` | `addSurface` (`addGround`) | 地面／牆面／天花板／斜面線＋45° 斜線 hatch |
 | `block` | `addBlock` | 水平或斜面方塊（`anchor:"bottom"\|"center"`、`deg` 傾角、`label`、`wheels`） |
 | `pulley` | `addPulley` | 滑輪（圓輪＋軸心＋可選支架角度 `mountDeg`） |
 | `spring` | `addSpring` | 彈簧（兩端引線＋可調 `coils` 與 `amplitude`） |
-| `lens` | `addLens` (`addMirror`) | `convex`（外箭）／`concave`（內缺口）／`planeMirror`／`convexMirror`／`concaveMirror`，可選 `showAxis` 與對稱焦點 `focalLength`（`F`、`F'`） |
-| `ray` | `addRay` | 中段帶箭頭的光線（實線預設顯示箭頭、虛線延長線預設隱藏） |
+| `lens` | `addLens` (`addMirror`) | `convex`/`concave`/`unknown`/`biconvex`/`biconcave`/`planeMirror`/`convexMirror`/`concaveMirror`，支援主軸、`F`/`F'` 焦點與物像箭頭 `object`/`image` |
+| `ray` | `addRay` | 中段帶箭頭的光線；支援 `curved:true`（平滑彎曲軌跡／力線／散射）與 `wavy:true`（波浪光子箭頭 `~~~>`） |
 | `wave` | `addWave` | 正弦行波（`traveling`）或駐波（`standing`，含虛線反相包絡與平衡軸） |
+| `wavefront` | `addWavefront` (`addWavefronts`) | 2D 平面平行波前（`mode:"plane"`）或單／雙源圓形水波槽干涉波前（`mode:"circular"`，實線波峰＋虛線波谷） |
+| `particleWave` | `addParticleWave` (`addLongitudinalWave`) | 縱波質點列（平衡位置與疏密位移質點＋格線＋標籤 `a..k`） |
 | `slits` | `addSlits` (`addGrating`) | 單縫、雙縫、衍射光柵 |
+| `spectrumStrip` | `addSpectrumStrip` (`addFringes`) | 原子發射／吸收線光譜帶或雙縫／光柵干涉條紋帶 |
+| `eye` | `addEye` | HKDSE 標準側視觀察者眼睛圖示 |
+| `acoustic` | `addAcoustic` (`addLoudspeaker`/`addMicrophone`/`addVibrator`) | 喇叭、麥克風、機械振動器圖示 |
 | `fieldRegion` | `addFieldRegion` (`addMagneticField`) | 入紙 `×` 陣列（`into`）、出紙 `•`/`⊙` 陣列（`out`）、平行磁場線（`uniform`） |
 | `parallelPlates` | `addParallelPlates` | 平行金屬板（可選 `+-`/`-+` 極性、電場線與引線） |
 | `coil` | `addCoil` (`addSolenoid`) | 螺線管／線圈（可選鐵芯 `core:"iron"` 與電流方向箭頭） |
+| `magnet` | `addMagnet` (`addBarMagnet`) | 條形磁鐵（`N\|S`）、單極磁塊（`pole`）或小磁針（`compass`） |
+| `rotationArrow` | `addRotationArrow` | 順／逆時針旋轉弧箭頭（支援 `tilt3d` 畫 3D 繞軸旋轉箭頭） |
+| `particle` | `addParticle` (`addCharge`/`addWireCross`) | 獨立點電荷（`⊕`/`⊖`）或載流導線截面（`⊗`/`⊙`） |
+| `energyLevels` | `addEnergyLevels` | 原子能級圖（按能量比例排列橫線＋垂直躍遷箭頭） |
+| `cro` | `addCRO` (`addOscilloscope`) | CRO 示波器或超聲波 A-scan 回波脈衝螢幕 |
 
 ---
 

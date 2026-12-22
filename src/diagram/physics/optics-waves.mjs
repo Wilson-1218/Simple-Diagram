@@ -20,7 +20,16 @@ import {
   resolveSideSign,
 } from "./core.mjs";
 
-const LENS_TYPES = new Set(["convex", "concave", "planeMirror", "convexMirror", "concaveMirror"]);
+const LENS_TYPES = new Set([
+  "convex",
+  "concave",
+  "unknown",
+  "biconvex",
+  "biconcave",
+  "planeMirror",
+  "convexMirror",
+  "concaveMirror",
+]);
 
 export function normalizeLens(raw) {
   const ctx = "addLens";
@@ -38,7 +47,14 @@ export function normalizeLens(raw) {
     y,
     height,
     deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
-    showAxis: raw.showAxis != null ? !!raw.showAxis : lensType === "convex" || lensType === "concave",
+    showAxis:
+      raw.showAxis != null
+        ? !!raw.showAxis
+        : lensType === "convex" ||
+          lensType === "concave" ||
+          lensType === "unknown" ||
+          lensType === "biconvex" ||
+          lensType === "biconcave",
     axisLen: Math.max(40, num(raw.axisLen, 260)),
   };
   copyPhysicsMeta(item, raw);
@@ -56,6 +72,21 @@ export function normalizeLens(raw) {
   const label = cleanStr(raw.label != null ? raw.label : raw.text);
   if (label) item.label = label;
   if (raw.mirrorSide === "left" || raw.mirrorSide === "right") item.mirrorSide = raw.mirrorSide;
+  if (raw.style != null) item.style = cleanStyle(raw.style, "solid");
+  if (raw.object && typeof raw.object === "object") {
+    const u = Number(raw.object.u != null ? raw.object.u : raw.object.dist);
+    const h = Number(raw.object.h != null ? raw.object.h : raw.object.height);
+    if (Number.isFinite(u) && Number.isFinite(h) && Math.abs(h) > 1e-6) {
+      item.object = { u, h, label: cleanStr(raw.object.label) || "O" };
+    }
+  }
+  if (raw.image && typeof raw.image === "object") {
+    const v = Number(raw.image.v != null ? raw.image.v : raw.image.dist);
+    const h = Number(raw.image.h != null ? raw.image.h : raw.image.height);
+    if (Number.isFinite(v) && Number.isFinite(h) && Math.abs(h) > 1e-6) {
+      item.image = { v, h, virtual: raw.image.virtual === true, label: cleanStr(raw.image.label) || "I" };
+    }
+  }
   return item;
 }
 
@@ -122,6 +153,24 @@ export function lensParts(item) {
     const upDir = tr(0, -1);
     pushOpenArrowHead(parts, top.x, top.y, dnDir.x - item.x, dnDir.y - item.y, 9, 5.5, 1.05);
     pushOpenArrowHead(parts, bot.x, bot.y, upDir.x - item.x, upDir.y - item.y, 9, 5.5, 1.05);
+  } else if (item.lensType === "unknown") {
+    parts.lines.push({ x1: top.x, y1: top.y, x2: bot.x, y2: bot.y, style: item.style || "solid", strokeMult: 1.05 });
+  } else if (item.lensType === "biconvex" || item.lensType === "biconcave") {
+    const thick = Math.min(18, hh * 0.28);
+    const waist = Math.max(3, thick * 0.35);
+    const steps = 16;
+    const poly = [];
+    for (let i = 0; i <= steps; i++) {
+      const s = -1 + (2 * i) / steps;
+      const u = item.lensType === "biconvex" ? thick * (1 - s * s) : waist + (thick - waist) * s * s;
+      poly.push(tr(u, s * hh));
+    }
+    for (let i = steps; i >= 0; i--) {
+      const s = -1 + (2 * i) / steps;
+      const u = item.lensType === "biconvex" ? -thick * (1 - s * s) : -(waist + (thick - waist) * s * s);
+      poly.push(tr(u, s * hh));
+    }
+    parts.polygons.push({ points: poly, fill: "gray", stroke: "ink", style: "solid", strokeMult: 1 });
   } else if (item.lensType === "planeMirror") {
     parts.lines.push({ x1: top.x, y1: top.y, x2: bot.x, y2: bot.y, style: "solid", strokeMult: 1.15 });
     const side = item.mirrorSide === "left" ? -1 : 1;
@@ -146,6 +195,29 @@ export function lensParts(item) {
       const p = pts[i];
       const b = { x: p.x + Math.cos(rad) * side * 6 - Math.sin(rad) * 4, y: p.y + Math.sin(rad) * side * 6 + Math.cos(rad) * 4 };
       parts.lines.push({ x1: p.x, y1: p.y, x2: b.x, y2: b.y, style: "solid", strokeMult: 0.72 });
+    }
+  }
+
+  if (item.object) {
+    const ob = item.object;
+    const b = tr(-ob.u, 0);
+    const t = tr(-ob.u, -ob.h);
+    parts.lines.push({ x1: b.x, y1: b.y, x2: t.x, y2: t.y, style: "solid", strokeMult: 1.25 });
+    pushFilledArrowHead(parts, t.x, t.y, t.x - b.x, t.y - b.y, 7.5, 3.2);
+    if (ob.label) {
+      const lp = tr(-ob.u, ob.h >= 0 ? -ob.h - 13 : -ob.h + 13);
+      parts.texts.push({ x: lp.x, y: lp.y, text: ob.label, size: 13.5, anchor: "middle", baseline: "middle", italicIfPlain: true });
+    }
+  }
+  if (item.image) {
+    const im = item.image;
+    const b = tr(im.v, 0);
+    const t = tr(im.v, -im.h);
+    parts.lines.push({ x1: b.x, y1: b.y, x2: t.x, y2: t.y, style: im.virtual ? "dashed" : "solid", strokeMult: 1.2 });
+    pushOpenArrowHead(parts, t.x, t.y, t.x - b.x, t.y - b.y, 7.5, 3.4, 1.1);
+    if (im.label) {
+      const lp = tr(im.v, im.h >= 0 ? -im.h - 13 : -im.h + 13);
+      parts.texts.push({ x: lp.x, y: lp.y, text: im.label, size: 13.5, anchor: "middle", baseline: "middle", italicIfPlain: true });
     }
   }
 
@@ -205,39 +277,126 @@ export function normalizeRay(raw) {
   if (raw.labelOx != null && Number.isFinite(Number(raw.labelOx))) item.labelOx = Number(raw.labelOx);
   if (raw.labelOy != null && Number.isFinite(Number(raw.labelOy))) item.labelOy = Number(raw.labelOy);
   if (raw.labelSize != null && Number.isFinite(Number(raw.labelSize))) item.labelSize = Number(raw.labelSize);
+  if (raw.curved === true) item.curved = true;
+  if (raw.wavy === true) {
+    item.wavy = true;
+    item.wavelength = Math.max(4, num(raw.wavelength, 10));
+    item.amplitude = Math.max(1.5, num(raw.amplitude, 3.5));
+  }
   return item;
+}
+
+function sampleRaySpline(pts, subdiv = 14) {
+  if (pts.length <= 2) return pts.slice();
+  const out = [];
+  const n = pts.length;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(n - 1, i + 2)];
+    const m1x = 0.5 * (p2.x - p0.x);
+    const m1y = 0.5 * (p2.y - p0.y);
+    const m2x = 0.5 * (p3.x - p1.x);
+    const m2y = 0.5 * (p3.y - p1.y);
+    for (let k = 0; k < subdiv; k++) {
+      const t = k / subdiv;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const h00 = 2 * t3 - 3 * t2 + 1;
+      const h10 = t3 - 2 * t2 + t;
+      const h01 = -2 * t3 + 3 * t2;
+      const h11 = t3 - t2;
+      out.push({
+        x: h00 * p1.x + h10 * m1x + h01 * p2.x + h11 * m2x,
+        y: h00 * p1.y + h10 * m1y + h01 * p2.y + h11 * m2y,
+      });
+    }
+  }
+  out.push(pts[n - 1]);
+  return out;
 }
 
 export function rayParts(item) {
   const parts = emptyParts();
   const pts = item.points || [];
   if (pts.length < 2) return parts;
-  parts.polylines.push({
-    points: pts.map((p) => ({ x: p.x, y: p.y })),
-    closed: false,
-    style: item.style || "solid",
-  });
 
-  if (item.showArrow) {
-    const t = num(item.arrowT, 0.5);
-    const count = item.arrowCount === 2 ? 2 : 1;
+  if (item.wavy) {
+    const wl = num(item.wavelength, 10);
+    const amp = num(item.amplitude, 3.5);
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i];
       const b = pts[i + 1];
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const len = Math.hypot(dx, dy);
-      if (len < 10) continue;
+      if (len < 2) continue;
       const ux = dx / len;
       const uy = dy / len;
-      const offsets = count === 2 ? [-3.5, 3.5] : [0];
-      for (const off of offsets) {
-        const tx = a.x + dx * t + ux * off;
-        const ty = a.y + dy * t + uy * off;
-        if (item.arrowStyle === "filled") {
-          pushFilledArrowHead(parts, tx + ux * 3, ty + uy * 3, ux, uy, 8, 3.2);
-        } else {
-          pushOpenArrowHead(parts, tx + ux * 3, ty + uy * 3, ux, uy, 7.5, 3.6);
+      const nx = -uy;
+      const ny = ux;
+      const leadEnd = Math.min(8, len * 0.2);
+      const waveLen = Math.max(0, len - leadEnd);
+      const steps = Math.max(24, Math.round((waveLen / wl) * 12));
+      const wPts = [];
+      for (let k = 0; k <= steps; k++) {
+        const s = (k / steps) * waveLen;
+        const off = Math.sin((s / wl) * Math.PI * 2) * amp * Math.sin(Math.min(1, s / (wl * 0.5)) * (Math.PI / 2));
+        wPts.push({ x: a.x + ux * s + nx * off, y: a.y + uy * s + ny * off });
+      }
+      wPts.push({ x: b.x, y: b.y });
+      parts.polylines.push({ points: wPts, closed: false, style: item.style || "solid" });
+      if (item.showArrow && i === pts.length - 2) {
+        pushFilledArrowHead(parts, b.x, b.y, ux, uy, 8, 3.2);
+      }
+    }
+  } else if (item.curved && pts.length >= 3) {
+    const smooth = sampleRaySpline(pts, 14);
+    parts.polylines.push({ points: smooth, closed: false, style: item.style || "solid" });
+    if (item.showArrow && smooth.length >= 3) {
+      const t = num(item.arrowT, 0.5);
+      const idx = Math.max(1, Math.min(smooth.length - 2, Math.round(t * (smooth.length - 1))));
+      const p = smooth[idx];
+      const dx = smooth[idx + 1].x - smooth[idx - 1].x;
+      const dy = smooth[idx + 1].y - smooth[idx - 1].y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      if (item.arrowStyle === "filled") {
+        pushFilledArrowHead(parts, p.x + ux * 3, p.y + uy * 3, ux, uy, 8, 3.2);
+      } else {
+        pushOpenArrowHead(parts, p.x + ux * 3, p.y + uy * 3, ux, uy, 7.5, 3.6);
+      }
+    }
+  } else {
+    parts.polylines.push({
+      points: pts.map((p) => ({ x: p.x, y: p.y })),
+      closed: false,
+      style: item.style || "solid",
+    });
+
+    if (item.showArrow) {
+      const t = num(item.arrowT, 0.5);
+      const count = item.arrowCount === 2 ? 2 : 1;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 10) continue;
+        const ux = dx / len;
+        const uy = dy / len;
+        const offsets = count === 2 ? [-3.5, 3.5] : [0];
+        for (const off of offsets) {
+          const tx = a.x + dx * t + ux * off;
+          const ty = a.y + dy * t + uy * off;
+          if (item.arrowStyle === "filled") {
+            pushFilledArrowHead(parts, tx + ux * 3, ty + uy * 3, ux, uy, 8, 3.2);
+          } else {
+            pushOpenArrowHead(parts, tx + ux * 3, ty + uy * 3, ux, uy, 7.5, 3.6);
+          }
         }
       }
     }
@@ -459,6 +618,439 @@ export function slitsParts(item) {
       baseline: "middle",
       italicIfPlain: false,
     });
+  }
+  return parts;
+}
+
+/** Stylized HKDSE side-profile observer eye icon pointing along `deg` (0° = looking right). */
+export function normalizeEye(raw) {
+  const ctx = "addEye";
+  const item = {
+    kind: "eye",
+    x: reqNum(raw.x, "x", ctx),
+    y: reqNum(raw.y, "y", ctx),
+    deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 180),
+    scale: Math.max(0.4, num(raw.scale, 1)),
+  };
+  copyPhysicsMeta(item, raw);
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  return item;
+}
+
+export function eyeParts(item) {
+  const parts = emptyParts();
+  const rad = num(item.deg, 180) * DEG;
+  const sc = num(item.scale, 1);
+  const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+  const corner = tr(-11 * sc, 0);
+  const topLid = tr(9 * sc, -9.5 * sc);
+  const botLid = tr(9 * sc, 9.5 * sc);
+  parts.lines.push({ x1: corner.x, y1: corner.y, x2: topLid.x, y2: topLid.y, style: "solid" });
+  parts.lines.push({ x1: corner.x, y1: corner.y, x2: botLid.x, y2: botLid.y, style: "solid" });
+  const arcPts = [];
+  for (let i = 0; i <= 12; i++) {
+    const ang = -0.78 + (i / 12) * 1.56;
+    arcPts.push(tr(-2 * sc + Math.cos(ang) * 9.5 * sc, Math.sin(ang) * 9.5 * sc));
+  }
+  parts.polylines.push({ points: arcPts, closed: false, style: "solid" });
+  const pupilPts = [];
+  for (let i = 0; i <= 12; i++) {
+    const ang = (i / 12) * Math.PI * 2;
+    pupilPts.push(tr(5.6 * sc + Math.cos(ang) * 1.8 * sc, Math.sin(ang) * 4.2 * sc));
+  }
+  parts.polygons.push({ points: pupilPts, fill: "ink", stroke: "none" });
+  if (item.label) {
+    const lp = tr(-14 * sc, -14 * sc);
+    parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: false });
+  }
+  return parts;
+}
+
+/** Emission / absorption optical line spectrum or interference fringe strip. */
+export function normalizeSpectrumStrip(raw) {
+  const ctx = "addSpectrumStrip";
+  const x = reqNum(raw.x, "x", ctx);
+  const y = reqNum(raw.y, "y", ctx);
+  const width = Math.max(40, num(raw.width != null ? raw.width : raw.w, 220));
+  const height = Math.max(12, num(raw.height != null ? raw.height : raw.h, 28));
+  const mode =
+    raw.mode === "absorption" || raw.mode === "fringes" || raw.mode === "emission"
+      ? raw.mode
+      : "emission";
+  const rawLines = Array.isArray(raw.lines) ? raw.lines : [0.18, 0.35, 0.58, 0.82];
+  const lines = rawLines.map((l, i) => {
+    if (typeof l === "number" && Number.isFinite(l)) {
+      return { pos: Math.min(1, Math.max(0, l)), width: 1.5, style: "solid" };
+    }
+    if (l && typeof l === "object") {
+      const pos = reqNum(l.pos != null ? l.pos : l.x, `lines[${i}].pos`, ctx);
+      const out = {
+        pos: Math.min(1, Math.max(0, pos)),
+        width: Math.max(0.6, num(l.width, mode === "fringes" ? 4 : 1.6)),
+        style: cleanStyle(l.style, "solid"),
+      };
+      const lab = cleanStr(l.label);
+      if (lab) out.label = lab;
+      return out;
+    }
+    throw new Error(`${ctx}: lines[${i}] must be a number in [0,1] or {pos,label?,width?}`);
+  });
+  const item = { kind: "spectrumStrip", x, y, width, height, mode, lines };
+  copyPhysicsMeta(item, raw);
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  const leftLabel = cleanStr(raw.leftLabel);
+  const rightLabel = cleanStr(raw.rightLabel);
+  const arrowLabel = cleanStr(raw.arrowLabel);
+  if (leftLabel) item.leftLabel = leftLabel;
+  if (rightLabel) item.rightLabel = rightLabel;
+  if (arrowLabel) item.arrowLabel = arrowLabel;
+  return item;
+}
+
+export function spectrumStripParts(item) {
+  const parts = emptyParts();
+  const { x, y, width, height, mode } = item;
+  parts.polygons.push({
+    points: [
+      { x, y },
+      { x: x + width, y },
+      { x: x + width, y: y + height },
+      { x, y: y + height },
+    ],
+    fill: mode === "absorption" ? "gray" : "paper",
+    stroke: "ink",
+    style: "solid",
+  });
+  for (const ln of item.lines || []) {
+    const lx = x + ln.pos * width;
+    if (ln.width >= 3) {
+      const hw = ln.width / 2;
+      parts.polygons.push({
+        points: [
+          { x: lx - hw, y },
+          { x: lx + hw, y },
+          { x: lx + hw, y: y + height },
+          { x: lx - hw, y: y + height },
+        ],
+        fill: "ink",
+        stroke: "none",
+      });
+    } else {
+      parts.lines.push({
+        x1: lx,
+        y1: y,
+        x2: lx,
+        y2: y + height,
+        style: ln.style || "solid",
+        strokeMult: Math.max(0.8, ln.width),
+        cap: "butt",
+      });
+    }
+    if (ln.label) {
+      parts.texts.push({
+        x: lx,
+        y: y - 10,
+        text: ln.label,
+        size: 12,
+        anchor: "middle",
+        baseline: "middle",
+        italicIfPlain: true,
+      });
+    }
+  }
+  if (item.label) {
+    parts.texts.push({ x: x - 10, y: y + height / 2, text: item.label, size: 13, anchor: "end", baseline: "middle", italicIfPlain: false });
+  }
+  if (item.leftLabel) {
+    parts.texts.push({ x, y: y + height + 13, text: item.leftLabel, size: 12, anchor: "start", baseline: "middle", italicIfPlain: false });
+  }
+  if (item.rightLabel) {
+    parts.texts.push({ x: x + width, y: y + height + 13, text: item.rightLabel, size: 12, anchor: "end", baseline: "middle", italicIfPlain: false });
+  }
+  if (item.arrowLabel) {
+    const ay = y + height + 22;
+    const ax0 = x + width * 0.18;
+    const ax1 = x + width * 0.82;
+    parts.lines.push({ x1: ax0, y1: ay, x2: ax1, y2: ay, style: "solid", strokeMult: 0.9 });
+    pushFilledArrowHead(parts, ax1, ay, 1, 0, 7, 2.8);
+    parts.texts.push({ x: (ax0 + ax1) / 2, y: ay + 12, text: item.arrowLabel, size: 12, anchor: "middle", baseline: "middle", italicIfPlain: false });
+  }
+  return parts;
+}
+
+/** 2D Wavefronts: mode "plane" (parallel lines) or "circular" (1 or 2 ripple-tank sources). */
+export function normalizeWavefront(raw) {
+  const ctx = "addWavefront";
+  const mode = raw.mode === "circular" ? "circular" : "plane";
+  if (mode === "circular") {
+    let sources = [];
+    if (Array.isArray(raw.sources) && raw.sources.length >= 1) {
+      sources = raw.sources.map((s, i) => ({
+        x: reqNum(s.x, `sources[${i}].x`, ctx),
+        y: reqNum(s.y, `sources[${i}].y`, ctx),
+        label: cleanStr(s.label),
+      }));
+    } else {
+      sources = [{ x: reqNum(raw.x, "x", ctx), y: reqNum(raw.y, "y", ctx), label: cleanStr(raw.sourceLabel) }];
+    }
+    const item = {
+      kind: "wavefront",
+      mode: "circular",
+      sources,
+      wavelength: Math.max(6, num(raw.wavelength != null ? raw.wavelength : raw.spacing, 22)),
+      count: Math.max(1, Math.min(12, Math.round(num(raw.count, 5)))),
+      alternateCrestTrough: raw.alternateCrestTrough !== false,
+      startDeg: num(raw.startDeg, -90),
+      endDeg: num(raw.endDeg, 90),
+      showLegend: raw.showLegend === true,
+    };
+    copyPhysicsMeta(item, raw);
+    const label = cleanStr(raw.label != null ? raw.label : raw.text);
+    if (label) item.label = label;
+    return item;
+  }
+  const item = {
+    kind: "wavefront",
+    mode: "plane",
+    x: reqNum(raw.x, "x", ctx),
+    y: reqNum(raw.y, "y", ctx),
+    width: Math.max(20, num(raw.width != null ? raw.width : raw.w, 100)),
+    count: Math.max(2, Math.min(20, Math.round(num(raw.count, 5)))),
+    spacing: Math.max(6, num(raw.spacing != null ? raw.spacing : raw.wavelength, 18)),
+    deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+    style: cleanStyle(raw.style, "solid"),
+    showArrow: raw.showArrow !== false,
+  };
+  copyPhysicsMeta(item, raw);
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  return item;
+}
+
+export function wavefrontParts(item) {
+  const parts = emptyParts();
+  if (item.mode === "circular") {
+    const wl = num(item.wavelength, 22);
+    const count = item.count || 5;
+    const a0 = num(item.startDeg, -90) * DEG;
+    const a1 = num(item.endDeg, 90) * DEG;
+    const full = Math.abs(a1 - a0) >= Math.PI * 1.999;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    for (const src of item.sources || []) {
+      parts.circles.push({ cx: src.x, cy: src.y, r: 2.6, fill: "ink", strokeMult: 0 });
+      if (src.label) {
+        parts.texts.push({ x: src.x - 12, y: src.y, text: src.label, size: 13, anchor: "end", baseline: "middle", italicIfPlain: true });
+      }
+      const maxR = count * wl;
+      maxX = Math.max(maxX, src.x + maxR);
+      minY = Math.min(minY, src.y - maxR);
+      for (let i = 1; i <= count; i++) {
+        const rCrest = i * wl;
+        if (full) {
+          parts.circles.push({ cx: src.x, cy: src.y, r: rCrest, fill: "none", style: "solid", strokeMult: 0.95 });
+        } else {
+          parts.arcs.push({ cx: src.x, cy: src.y, r: rCrest, a0, a1, ccw: a1 < a0, style: "solid", strokeMult: 0.95 });
+        }
+        if (item.alternateCrestTrough) {
+          const rTrough = (i - 0.5) * wl;
+          if (full) {
+            parts.circles.push({ cx: src.x, cy: src.y, r: rTrough, fill: "none", style: "dashed", strokeMult: 0.78 });
+          } else {
+            parts.arcs.push({ cx: src.x, cy: src.y, r: rTrough, a0, a1, ccw: a1 < a0, style: "dashed", strokeMult: 0.78 });
+          }
+        }
+      }
+    }
+    if (item.showLegend && Number.isFinite(maxX)) {
+      const lx = maxX + 16;
+      const ly = minY + 12;
+      parts.lines.push({ x1: lx, y1: ly, x2: lx + 20, y2: ly, style: "solid" });
+      parts.texts.push({ x: lx + 25, y: ly, text: "crest", size: 12, anchor: "start", baseline: "middle", italicIfPlain: false });
+      parts.lines.push({ x1: lx, y1: ly + 16, x2: lx + 20, y2: ly + 16, style: "dashed" });
+      parts.texts.push({ x: lx + 25, y: ly + 16, text: "trough", size: 12, anchor: "start", baseline: "middle", italicIfPlain: false });
+    }
+    return parts;
+  }
+
+  const rad = num(item.deg, 0) * DEG;
+  const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+  const hw = item.width / 2;
+  const count = item.count || 5;
+  const sp = item.spacing || 18;
+  for (let i = 0; i < count; i++) {
+    const u = i * sp;
+    const p0 = tr(u, -hw);
+    const p1 = tr(u, hw);
+    parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: item.style || "solid" });
+  }
+  if (item.showArrow) {
+    const a0 = tr(-sp * 0.4, 0);
+    const a1 = tr((count - 1) * sp + sp * 0.85, 0);
+    parts.lines.push({ x1: a0.x, y1: a0.y, x2: a1.x, y2: a1.y, style: "solid", strokeMult: 0.9 });
+    pushFilledArrowHead(parts, a1.x, a1.y, a1.x - a0.x, a1.y - a0.y, 8, 3.2);
+  }
+  if (item.label) {
+    const lp = tr(((count - 1) * sp) / 2, -hw - 14);
+    parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: false });
+  }
+  return parts;
+}
+
+/** 1D Longitudinal wave particle-position strip (equilibrium vs displaced compressions & rarefactions). */
+export function normalizeParticleWave(raw) {
+  const ctx = "addParticleWave";
+  const count = Math.max(5, Math.min(26, Math.round(num(raw.count, 11))));
+  const width = Math.max(60, num(raw.width != null ? raw.width : raw.w, 220));
+  const item = {
+    kind: "particleWave",
+    x: reqNum(raw.x, "x", ctx),
+    y: reqNum(raw.y, "y", ctx),
+    width,
+    count,
+    wavelength: Math.max(20, num(raw.wavelength, width * 0.8)),
+    amplitude: Math.max(1, num(raw.amplitude, (width / (count - 1)) * 0.45)),
+    phaseDeg: num(raw.phaseDeg, 0),
+    showEquilibrium: raw.showEquilibrium !== false,
+    showGrid: raw.showGrid !== false,
+    rowGap: Math.max(20, num(raw.rowGap, 32)),
+  };
+  copyPhysicsMeta(item, raw);
+  if (Array.isArray(raw.labels)) {
+    item.labels = raw.labels.map((s) => String(s));
+  } else if (typeof raw.labels === "string" && raw.labels.length === 1) {
+    const code = raw.labels.charCodeAt(0);
+    item.labels = Array.from({ length: count }, (_, i) => String.fromCharCode(code + i));
+  } else if (raw.labels !== false) {
+    item.labels = Array.from({ length: count }, (_, i) => String.fromCharCode(97 + i));
+  }
+  if (raw.dirArrow === "right" || raw.dirArrow === "left") item.dirArrow = raw.dirArrow;
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  return item;
+}
+
+export function particleWaveParts(item) {
+  const parts = emptyParts();
+  const { x, y, width, count, wavelength, amplitude, rowGap } = item;
+  const step = width / (count - 1);
+  const phase = num(item.phaseDeg, 0) * DEG;
+  const yEq = y;
+  const yDisp = item.showEquilibrium ? y + rowGap : y;
+  const topY = yEq - 12;
+  const botY = yDisp + 14;
+
+  if (item.showGrid) {
+    for (let i = 0; i < count; i++) {
+      const gx = x + i * step;
+      parts.lines.push({ x1: gx, y1: topY, x2: gx, y2: botY, style: "dotted", strokeMult: 0.55 });
+    }
+  }
+  if (item.showEquilibrium) {
+    parts.lines.push({ x1: x - 6, y1: yEq, x2: x + width + 6, y2: yEq, style: "dashed", strokeMult: 0.6 });
+  }
+  parts.lines.push({ x1: x - 6, y1: yDisp, x2: x + width + 6, y2: yDisp, style: "dashed", strokeMult: 0.6 });
+
+  for (let i = 0; i < count; i++) {
+    const x0 = x + i * step;
+    const dx = Math.sin(((i * step) / wavelength) * Math.PI * 2 + phase) * amplitude;
+    if (item.showEquilibrium) {
+      parts.circles.push({ cx: x0, cy: yEq, r: 2.6, fill: "ink", strokeMult: 0 });
+      if (Array.isArray(item.labels) && item.labels[i]) {
+        parts.texts.push({ x: x0, y: yEq - 14, text: item.labels[i], size: 12, anchor: "middle", baseline: "middle", italicIfPlain: true });
+      }
+    }
+    parts.circles.push({ cx: x0 + dx, cy: yDisp, r: 2.8, fill: "ink", strokeMult: 0 });
+    if (Array.isArray(item.labels) && item.labels[i]) {
+      parts.texts.push({ x: x0 + dx, y: yDisp + 15, text: item.labels[i], size: 12, anchor: "middle", baseline: "middle", italicIfPlain: true });
+    }
+  }
+  if (item.dirArrow) {
+    const ay = topY - 12;
+    const a0 = item.dirArrow === "left" ? x + width * 0.65 : x + width * 0.35;
+    const a1 = item.dirArrow === "left" ? x + width * 0.35 : x + width * 0.65;
+    parts.lines.push({ x1: a0, y1: ay, x2: a1, y2: ay, style: "solid" });
+    pushFilledArrowHead(parts, a1, ay, a1 - a0, 0, 7.5, 3);
+  }
+  if (item.label) {
+    parts.texts.push({ x: x - 12, y: yDisp, text: item.label, size: 12.5, anchor: "end", baseline: "middle", italicIfPlain: false });
+  }
+  return parts;
+}
+
+/** Acoustic & wave lab transducers: loudspeaker, microphone, vibrator. */
+export function normalizeAcoustic(raw) {
+  const ctx = "addAcoustic";
+  const dev = String(raw.device || raw.type || raw.subtype || "loudspeaker").trim().toLowerCase();
+  const device =
+    dev === "mic" || dev === "microphone"
+      ? "microphone"
+      : dev === "vibrator" || dev === "oscillator" || dev === "dipper"
+        ? "vibrator"
+        : "loudspeaker";
+  const item = {
+    kind: "acoustic",
+    device,
+    x: reqNum(raw.x, "x", ctx),
+    y: reqNum(raw.y, "y", ctx),
+    deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+    scale: Math.max(0.4, num(raw.scale, 1)),
+  };
+  copyPhysicsMeta(item, raw);
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  return item;
+}
+
+export function acousticParts(item) {
+  const parts = emptyParts();
+  const rad = num(item.deg, 0) * DEG;
+  const sc = num(item.scale, 1);
+  const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+
+  if (item.device === "loudspeaker") {
+    parts.polygons.push({
+      points: [tr(-12 * sc, -7 * sc), tr(-3 * sc, -7 * sc), tr(-3 * sc, 7 * sc), tr(-12 * sc, 7 * sc)],
+      fill: "paper",
+      stroke: "ink",
+      style: "solid",
+    });
+    parts.polygons.push({
+      points: [tr(-3 * sc, -7 * sc), tr(10 * sc, -15 * sc), tr(10 * sc, 15 * sc), tr(-3 * sc, 7 * sc)],
+      fill: "paper",
+      stroke: "ink",
+      style: "solid",
+    });
+  } else if (item.device === "microphone") {
+    parts.circles.push({ cx: tr(4 * sc, 0).x, cy: tr(4 * sc, 0).y, r: 7 * sc, fill: "paper", strokeMult: 1 });
+    const g0 = tr(4 * sc, -7 * sc), g1 = tr(4 * sc, 7 * sc);
+    parts.lines.push({ x1: g0.x, y1: g0.y, x2: g1.x, y2: g1.y, style: "solid", strokeMult: 0.9 });
+    parts.polygons.push({
+      points: [tr(-14 * sc, -2.5 * sc), tr(-3 * sc, -4.5 * sc), tr(-3 * sc, 4.5 * sc), tr(-14 * sc, 2.5 * sc)],
+      fill: "paper",
+      stroke: "ink",
+      style: "solid",
+    });
+  } else {
+    parts.polygons.push({
+      points: [tr(-16 * sc, -11 * sc), tr(16 * sc, -11 * sc), tr(16 * sc, 11 * sc), tr(-16 * sc, 11 * sc)],
+      fill: "paper",
+      stroke: "ink",
+      style: "solid",
+    });
+    const r0 = tr(0, -11 * sc), r1 = tr(0, -23 * sc);
+    parts.lines.push({ x1: r0.x, y1: r0.y, x2: r1.x, y2: r1.y, style: "solid", strokeMult: 1.3 });
+    const a0 = tr(9 * sc, -13 * sc), a1 = tr(9 * sc, -23 * sc);
+    parts.lines.push({ x1: a0.x, y1: a0.y, x2: a1.x, y2: a1.y, style: "solid", strokeMult: 0.85 });
+    pushOpenArrowHead(parts, a1.x, a1.y, a1.x - a0.x, a1.y - a0.y, 4.5 * sc, 2.5 * sc, 0.85);
+    pushOpenArrowHead(parts, a0.x, a0.y, a0.x - a1.x, a0.y - a1.y, 4.5 * sc, 2.5 * sc, 0.85);
+  }
+
+  if (item.label) {
+    const lp = tr(0, 22 * sc);
+    parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: false });
   }
   return parts;
 }

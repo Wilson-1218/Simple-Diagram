@@ -200,12 +200,12 @@ export const OP_CATALOG = {
   addDiameter: { args: "circleId, throughId|angle|deg, style?" },
   addChord: { args: "circleId, startId+endId | deg0+deg1 | angle0+angle1, style?" },
   addCoordPlot: {
-    args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, xmin?, xmax?, ymin?, ymax?, curves?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?",
-    note: "curves[] MUST use {type, params} (NEVER expr/equation/fn and NEVER put m/c/a/b outside params). Valid curve types & params: line{m,c}, vline{x}, quad{a,b,c}, log{a,base}, ln{a}, exp{a,b}, circle{circleForm:general|standard|center, h,k,r,r2,D,E,F}, sin/cos/tan{A,B,C,D}. Optional curve domain:[uMin,uMax], style:solid|dashed|dotted, color, label:{show,kind,text}. xTicks/yTicks replace that axis (optional ox/dx, oy/dy pixel nudge). axisLabelX/Y: undefined/null default to x/y; \"\" or false hides. axisLabelXPos below|right.",
+    args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, xmin?, xmax?, ymin?, ymax?, curves?, showGrid?, minorGrid?, showAxes?, showFrame?, xScale?:linear|log, yScale?:linear|log, xReverse?, yReverse?, plotW?, plotH?, axisBreak?:{x?,y?}, markers?, vBands?, scaleBar?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?",
+    note: "curves[] MUST use {type, params} (NEVER expr/equation/fn and NEVER put m/c/a/b outside params). Valid curve types: line{m,c}, vline{x}, quad{a,b,c}, log{a,base}, ln{a}, exp{a,b}, circle{circleForm,h,k,r,r2,D,E,F}, sin/cos/tan{A,B,C,D}, polyline{points:[[x,y]|null,...]}, spline{points:[[x,y]|null,...],tension?}. style: solid|dashed|dotted|dashdot. Physics graph features: minorGrid:5 (millimeter graph paper), showAxes:false (optical ray-tracing grid + scaleBar), xScale/yScale:'log', xReverse/yReverse:true (H-R diagram / equal-loudness), markers:[{x,y,style:'x'|'+'|'dot'|'open'|'star',label?}], vBands:[{from,to,label?}].",
   },
   addCurve: {
     args: "plotId, type, params?, label?, domain?, style?, color?",
-    note: "type REQUIRED (line|vline|quad|log|ln|exp|circle|sin|cos|tan). Put parameters inside params:{...} (never expr/equation and never top-level m/c/a/b). Params: line{m,c}, vline{x}, quad{a,b,c}, log{a,base}, ln{a}, exp{a,b}, circle{circleForm,h,k,r,D,E,F}, sin/cos/tan{A,B,C,D}.",
+    note: "type REQUIRED (line|vline|quad|log|ln|exp|circle|sin|cos|tan|polyline|spline). Put parameters inside params:{...} (never expr/equation and never top-level m/c/a/b). polyline/spline take params:{points:[[x,y]|null,...]} (null breaks discontinuous step/sawtooth segments).",
   },
   addCurveIntersection: {
     args: "curve1|of1, curve2|of2, plotId?, id?, id2?, ids?, pick?, nearU?, domain?, label?, role?, color?",
@@ -244,8 +244,8 @@ export const OP_CATALOG = {
     note: "Alias of insertTemplate",
   },
   addCircuitComponent: {
-    args: "component, (x1,y1,x2,y2 | from,to | x,y,length?,deg?), label?, labelSide?, labelOffset?, cells?, polarity?, reverse?, bulbStyle?, acStyle?, closed?, zigzag?, style?, scale?",
-    note: "HKDSE IEC circuit component. component: cell|battery|ac|resistor|varResistor(rheostat)|bulb(lamp)|switch|ammeter|voltmeter|galvanometer|capacitor|diode|fuse|ground(earth)|terminal|junction|box. Resistor is IEC rectangle (not zigzag unless zigzag:true); bulb defaults to filament loop (bulbStyle:cross for ×); acStyle circle|terminals. Single-point kinds (ground, terminal, junction) take x,y (or at). Two-terminal kinds auto-draw connecting leads. Alias addComponent",
+    args: "component, (x1,y1,x2,y2 | from,to | x,y,length?,deg?), label?, labelSide?, labelOffset?, cells?, polarity?, reverse?, bulbStyle?, acStyle?, closed?, ways?:1|2|3, position?, contacts?, ganged?, wiperPos?, wiperSide?, wiperLead?, wiperLabel?, meterLabel?, primaryTurns?, secondaryTurns?, centerTap?, dualSecondary?, primaryLabel?, secondaryLabel?, cathodeLabel?, anodeLabel?, zigzag?, style?, scale?",
+    note: "HKDSE IEC circuit component (21 kinds): cell|battery|ac|resistor|varResistor|rheostat(potentiometer, 3-terminal wiper)|thermistor|bulb(lamp)|switch(1/2/3-way, ganged)|ammeter|voltmeter|galvanometer(custom meterLabel e.g. μA, polarity)|capacitor|diode|fuse|transformer(centerTap/dualSecondary)|photocell(phototube)|ground(earth)|terminal|junction|box. Alias addComponent",
   },
   addComponent: {
     args: "same as addCircuitComponent",
@@ -284,16 +284,16 @@ export const OP_CATALOG = {
     note: "Spring with straight lead stubs and zigzag coils",
   },
   addLens: {
-    args: "x, y, lensType?:convex|concave|planeMirror|convexMirror|concaveMirror, height?, deg?, showAxis?, axisLen?, focalLength?, focalLabels?, showFocalLabels?, axisLabel?, mirrorSide?, label?",
-    note: "HKDSE thin lens/mirror symbol (convex: outward arrows; concave: inward V-notches). Optional principal axis + symmetric F/F' ticks. Alias addMirror",
+    args: "x, y, lensType?:convex|concave|unknown|biconvex|biconcave|planeMirror|convexMirror|concaveMirror, height?, deg?, showAxis?, axisLen?, focalLength?, focalLabels?, showFocalLabels?, axisLabel?, mirrorSide?, style?, object?:{u,h,label?}, image?:{v,h,virtual?,label?}, label?",
+    note: "HKDSE thin lens/thick lens/mirror symbol (convex: outward arrows; concave: inward V-notches; unknown: plain line L; biconvex/biconcave: shaded thick glass body). Optional principal axis, F/F' ticks, and object/image vertical arrows. Alias addMirror",
   },
   addMirror: {
     args: "same as addLens",
     note: "Alias of addLens",
   },
   addRay: {
-    args: "points:[[x,y]|pointId,...] | (x1,y1,x2,y2 | from,to), style?:solid|dashed, showArrow?, arrowT?, arrowCount?:1|2, arrowStyle?:open|filled, label?, labelPos?:end|start|mid, labelOx?, labelOy?",
-    note: "Optical ray with mid-segment arrowheads (arrowT defaults 0.5). Solid rays show arrows by default; dashed virtual extensions default showArrow:false unless explicitly set true",
+    args: "points:[[x,y]|pointId,...] | (x1,y1,x2,y2 | from,to), style?:solid|dashed, curved?, wavy?, wavelength?, amplitude?, showArrow?, arrowT?, arrowCount?:1|2, arrowStyle?:open|filled, label?, labelPos?:end|start|mid, labelOx?, labelOy?",
+    note: "Optical ray, curved trajectory (curved:true smooth spline w/ mid-arrowhead for projectiles/Rutherford scattering/E-B deflection/field lines), or wavy photon arrow (wavy:true ~~~>)",
   },
   addWave: {
     args: "x, y, length?, amplitude?, cycles?, phaseDeg?, deg?, mode?:traveling|standing, showAxis?, showEnvelope?, showDirection?, style?, label?",
@@ -326,6 +326,86 @@ export const OP_CATALOG = {
   addSolenoid: {
     args: "same as addCoil",
     note: "Alias of addCoil",
+  },
+  addEye: {
+    args: "x, y, deg?, scale?, label?",
+    note: "HKDSE side-profile observer eye icon pointing along deg (0=right, 180=left)",
+  },
+  addSpectrumStrip: {
+    args: "x, y, width?, height?, mode?:emission|absorption|fringes, lines:[pos|{pos,width?,style?,label?}], label?, leftLabel?, rightLabel?, arrowLabel?",
+    note: "Optical emission/absorption line spectrum or double-slit/grating interference fringe strip. Alias addFringes",
+  },
+  addFringes: {
+    args: "same as addSpectrumStrip",
+    note: "Alias of addSpectrumStrip",
+  },
+  addWavefront: {
+    args: "mode?:plane|circular, (plane: x,y,width?,count?,spacing?,deg?,style?,showArrow?) | (circular: sources:[{x,y,label?}]|x,y, wavelength?, count?, alternateCrestTrough?, startDeg?, endDeg?, showLegend?), label?",
+    note: "2D plane parallel wavefronts or 1/2-source concentric circular ripple-tank wavefront interference (solid crests + dashed troughs). Alias addWavefronts",
+  },
+  addWavefronts: {
+    args: "same as addWavefront",
+    note: "Alias of addWavefront",
+  },
+  addParticleWave: {
+    args: "x, y, width?, count?, wavelength?, amplitude?, phaseDeg?, showEquilibrium?, showGrid?, rowGap?, labels?, dirArrow?:right|left, label?",
+    note: "1D longitudinal wave particle-position strip showing equilibrium vs displaced compressions & rarefactions. Alias addLongitudinalWave",
+  },
+  addLongitudinalWave: {
+    args: "same as addParticleWave",
+    note: "Alias of addParticleWave",
+  },
+  addAcoustic: {
+    args: "device?:loudspeaker|microphone|vibrator, x, y, deg?, scale?, label?",
+    note: "Acoustic/wave lab transducer symbol. Aliases: addLoudspeaker, addMicrophone, addVibrator",
+  },
+  addLoudspeaker: {
+    args: "x, y, deg?, scale?, label?",
+    note: "Alias of addAcoustic(device:'loudspeaker')",
+  },
+  addMicrophone: {
+    args: "x, y, deg?, scale?, label?",
+    note: "Alias of addAcoustic(device:'microphone')",
+  },
+  addVibrator: {
+    args: "x, y, deg?, scale?, label?",
+    note: "Alias of addAcoustic(device:'vibrator')",
+  },
+  addMagnet: {
+    args: "x, y, style?:bar|pole|compass, width?, height?, deg?, pole?:N|S, reverse?, shadeNorth?, label?",
+    note: "Bar magnet (N|S), single magnet pole block, or plotting compass needle. Alias addBarMagnet",
+  },
+  addBarMagnet: {
+    args: "same as addMagnet",
+    note: "Alias of addMagnet",
+  },
+  addRotationArrow: {
+    args: "x, y, r?, startDeg?, sweepDeg?, dir?:cw|ccw, tilt3d?:0..0.85, deg?, style?, label?",
+    note: "Curved CW/CCW rotation arc arrow (set tilt3d e.g. 0.55 for 3D perspective wrap-around axis arrow)",
+  },
+  addParticle: {
+    args: "x, y, r?, symbol?:+|-|in|out|neutral|dot, label?, labelSide?",
+    note: "Standalone circled point charge (⊕/⊖) or current-carrying wire cross-section (⊗/⊙). Aliases: addCharge, addWireCross",
+  },
+  addCharge: {
+    args: "same as addParticle",
+    note: "Alias of addParticle",
+  },
+  addWireCross: {
+    args: "same as addParticle",
+    note: "Alias of addParticle",
+  },
+  addEnergyLevels: {
+    args: "x, y, width?, height?, levels:[{n?,energy?,energyText?,label?,yFrac?,style?}], transitions?:[{from,to,label?,xFrac?,style?}], showAxis?, axisLabel?, label?",
+    note: "Atomic energy level diagram with energy-scaled horizontal bars and vertical absorption/emission transition arrows",
+  },
+  addCRO: {
+    args: "x, y, width?, height?, cols?, rows?, trace?:{kind:'sine'|'harmonic'|'spikes'|'points', amplitude?, cycles?, phaseDeg?, harmonics?, spikes?, points?}, label?, xLabel?, yLabel?",
+    note: "CRO oscilloscope screen or ultrasound A-scan echo-spike display with graticule grid. Alias addOscilloscope",
+  },
+  addOscilloscope: {
+    args: "same as addCRO",
+    note: "Alias of addCRO",
   },
 };
 
@@ -419,6 +499,26 @@ export const OP_CATEGORIES = {
     "addParallelPlates",
     "addCoil",
     "addSolenoid",
+    "addEye",
+    "addSpectrumStrip",
+    "addFringes",
+    "addWavefront",
+    "addWavefronts",
+    "addParticleWave",
+    "addLongitudinalWave",
+    "addAcoustic",
+    "addLoudspeaker",
+    "addMicrophone",
+    "addVibrator",
+    "addMagnet",
+    "addBarMagnet",
+    "addRotationArrow",
+    "addParticle",
+    "addCharge",
+    "addWireCross",
+    "addEnergyLevels",
+    "addCRO",
+    "addOscilloscope",
   ],
   meta: [
     "alignPoints",

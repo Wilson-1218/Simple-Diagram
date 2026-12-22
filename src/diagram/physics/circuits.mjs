@@ -30,6 +30,8 @@ export const CIRCUIT_COMPONENTS = new Set([
   "ac",
   "resistor",
   "varResistor",
+  "rheostat",
+  "thermistor",
   "bulb",
   "switch",
   "ammeter",
@@ -38,6 +40,8 @@ export const CIRCUIT_COMPONENTS = new Set([
   "capacitor",
   "diode",
   "fuse",
+  "transformer",
+  "photocell",
   "ground",
   "terminal",
   "junction",
@@ -45,10 +49,13 @@ export const CIRCUIT_COMPONENTS = new Set([
 ]);
 
 const COMPONENT_ALIASES = {
-  rheostat: "varResistor",
   variableresistor: "varResistor",
   varresistor: "varResistor",
-  potentiometer: "varResistor",
+  potentiometer: "rheostat",
+  slidingrheostat: "rheostat",
+  potdivider: "rheostat",
+  phototube: "photocell",
+  photoelectriccell: "photocell",
   lamp: "bulb",
   lightbulb: "bulb",
   acsource: "ac",
@@ -126,6 +133,43 @@ export function normalizeCircuitComponent(raw) {
   }
   if (comp === "switch") {
     item.closed = raw.closed === true;
+    const ways = Math.round(num(raw.ways, 1));
+    if (ways === 2 || ways === 3) {
+      item.ways = ways;
+      item.position = Math.max(0, Math.min(ways - 1, Math.round(num(raw.position, 0))));
+      if (Array.isArray(raw.contacts)) item.contacts = raw.contacts.map((c) => String(c));
+    }
+    if (raw.ganged === true) item.ganged = true;
+  }
+  if (comp === "rheostat") {
+    item.wiperPos = Math.min(0.85, Math.max(0.15, num(raw.wiperPos, 0.5)));
+    item.wiperSide = raw.wiperSide === "below" ? "below" : "above";
+    item.wiperLead = Math.max(8, num(raw.wiperLead, 18));
+    const wl = cleanStr(raw.wiperLabel);
+    if (wl) item.wiperLabel = wl;
+  }
+  if (comp === "ammeter" || comp === "voltmeter" || comp === "galvanometer") {
+    const ml = cleanStr(raw.meterLabel);
+    if (ml) item.meterLabel = ml;
+    if (raw.polarity === true) item.polarity = true;
+    if (raw.reverse === true) item.reverse = true;
+  }
+  if (comp === "transformer") {
+    item.primaryTurns = Math.max(2, Math.min(8, Math.round(num(raw.primaryTurns, 4))));
+    item.secondaryTurns = Math.max(2, Math.min(8, Math.round(num(raw.secondaryTurns, 4))));
+    if (raw.centerTap === true) item.centerTap = true;
+    if (raw.dualSecondary === true) item.dualSecondary = true;
+    const pl = cleanStr(raw.primaryLabel);
+    const sl = cleanStr(raw.secondaryLabel);
+    if (pl) item.primaryLabel = pl;
+    if (sl) item.secondaryLabel = sl;
+  }
+  if (comp === "photocell") {
+    if (raw.reverse === true) item.reverse = true;
+    const cl = cleanStr(raw.cathodeLabel);
+    const al = cleanStr(raw.anodeLabel);
+    if (cl) item.cathodeLabel = cl;
+    if (al) item.anodeLabel = al;
   }
   if (comp === "resistor" && raw.zigzag === true) {
     item.zigzag = true;
@@ -234,7 +278,14 @@ export function circuitComponentParts(item) {
     parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "solid" });
   };
 
-  if (comp === "resistor" || comp === "varResistor" || comp === "fuse" || comp === "box") {
+  if (
+    comp === "resistor" ||
+    comp === "varResistor" ||
+    comp === "rheostat" ||
+    comp === "thermistor" ||
+    comp === "fuse" ||
+    comp === "box"
+  ) {
     const bh = 7 * sc;
     bodyHalf = Math.min(totalLen * 0.42, 18 * sc);
     labelClear = bh + 12;
@@ -273,6 +324,29 @@ export function circuitComponentParts(item) {
         parts.lines.push({ x1: s0.x, y1: s0.y, x2: s1.x, y2: s1.y, style: "solid" });
         pushOpenArrowHead(parts, s1.x, s1.y, s1.x - s0.x, s1.y - s0.y, 6.5 * sc, 3.2 * sc, 1);
         labelClear = bh + 16 * sc;
+      }
+      if (comp === "thermistor") {
+        // IEC hockey-stick line crossing resistor body
+        const p0 = tr(-bodyHalf * 0.85, bh + 5 * sc);
+        const p1 = tr(-bodyHalf * 0.45, bh + 5 * sc);
+        const p2 = tr(bodyHalf * 0.65, -(bh + 5 * sc));
+        parts.polylines.push({ points: [p0, p1, p2], closed: false, style: "solid" });
+        labelClear = bh + 15 * sc;
+      }
+      if (comp === "rheostat") {
+        // 3-terminal sliding wiper perpendicular to resistor body
+        const wPos = -bodyHalf + num(item.wiperPos, 0.5) * (2 * bodyHalf);
+        const wSign = item.wiperSide === "below" ? 1 : -1;
+        const wLen = num(item.wiperLead, 18) * sc;
+        const tip = tr(wPos, wSign * bh);
+        const stemEnd = tr(wPos, wSign * (bh + wLen));
+        parts.lines.push({ x1: stemEnd.x, y1: stemEnd.y, x2: tip.x, y2: tip.y, style: "solid" });
+        pushFilledArrowHead(parts, tip.x, tip.y, tip.x - stemEnd.x, tip.y - stemEnd.y, 6.5 * sc, 3 * sc);
+        if (item.wiperLabel) {
+          const wl = tr(wPos + 9 * sc, wSign * (bh + wLen * 0.55));
+          parts.texts.push({ x: wl.x, y: wl.y, text: item.wiperLabel, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: true });
+        }
+        labelClear = bh + (wSign === -1 ? 14 : 12) * sc;
       }
     }
     pushLead(-totalLen / 2, -bodyHalf);
@@ -344,16 +418,23 @@ export function circuitComponentParts(item) {
     bodyHalf = r;
     labelClear = r + 11;
     parts.circles.push({ cx: mx, cy: my, r, fill: "paper", strokeMult: 1 });
-    const glyph = comp === "ammeter" ? "A" : comp === "voltmeter" ? "V" : "G";
+    const glyph = item.meterLabel || (comp === "ammeter" ? "A" : comp === "voltmeter" ? "V" : "G");
     parts.texts.push({
       x: mx,
       y: my,
       text: glyph,
-      size: 14 * sc,
+      size: (glyph.length > 1 ? 11.5 : 14) * sc,
       anchor: "middle",
       baseline: "middle",
       italicIfPlain: false,
     });
+    if (item.polarity) {
+      const dir = item.reverse ? -1 : 1;
+      const pPos = tr(dir === 1 ? -r - 7 * sc : r + 7 * sc, -9 * sc);
+      const mPos = tr(dir === 1 ? r + 7 * sc : -r - 7 * sc, -9 * sc);
+      parts.texts.push({ x: pPos.x, y: pPos.y, text: "+", size: 12, anchor: "middle", baseline: "middle", italicIfPlain: false });
+      parts.texts.push({ x: mPos.x, y: mPos.y, text: "−", size: 12, anchor: "middle", baseline: "middle", italicIfPlain: false });
+    }
     pushLead(-totalLen / 2, -bodyHalf);
     pushLead(bodyHalf, totalLen / 2);
   } else if (comp === "ac") {
@@ -392,21 +473,152 @@ export function circuitComponentParts(item) {
       pushLead(bodyHalf, totalLen / 2);
     }
   } else if (comp === "switch") {
-    bodyHalf = Math.min(totalLen * 0.36, 13 * sc);
+    bodyHalf = Math.min(totalLen * 0.36, 14 * sc);
     const termR = 2.8 * sc;
-    labelClear = 16 * sc;
-    const tL = tr(-bodyHalf, 0);
-    const tR = tr(bodyHalf, 0);
-    if (item.closed) {
-      parts.lines.push({ x1: tL.x, y1: tL.y, x2: tR.x, y2: tR.y, style: "solid" });
-    } else {
-      const leverEnd = tr(bodyHalf * 0.88, -11.5 * sc);
-      parts.lines.push({ x1: tL.x, y1: tL.y, x2: leverEnd.x, y2: leverEnd.y, style: "solid" });
+    const ways = item.ways === 2 || item.ways === 3 ? item.ways : 1;
+    labelClear = (ways > 1 ? 22 : 16) * sc;
+    const drawPole = (vShift) => {
+      const tL = tr(-bodyHalf, vShift);
+      if (ways === 1) {
+        const tR = tr(bodyHalf, vShift);
+        if (item.closed) {
+          parts.lines.push({ x1: tL.x, y1: tL.y, x2: tR.x, y2: tR.y, style: "solid" });
+        } else {
+          const leverEnd = tr(bodyHalf * 0.88, vShift - 11.5 * sc);
+          parts.lines.push({ x1: tL.x, y1: tL.y, x2: leverEnd.x, y2: leverEnd.y, style: "solid" });
+        }
+        parts.circles.push({ cx: tL.x, cy: tL.y, r: termR, fill: "paper", strokeMult: 1 });
+        parts.circles.push({ cx: tR.x, cy: tR.y, r: termR, fill: "paper", strokeMult: 1 });
+        if (vShift === 0) {
+          pushLead(-totalLen / 2, -bodyHalf - termR);
+          pushLead(bodyHalf + termR, totalLen / 2);
+        }
+      } else {
+        const yOffsets = ways === 2 ? [-10 * sc, 10 * sc] : [-12 * sc, 0, 12 * sc];
+        const pos = Math.max(0, Math.min(ways - 1, item.position || 0));
+        const target = tr(bodyHalf, vShift + yOffsets[pos]);
+        parts.lines.push({ x1: tL.x, y1: tL.y, x2: target.x, y2: target.y, style: "solid" });
+        parts.circles.push({ cx: tL.x, cy: tL.y, r: termR, fill: "paper", strokeMult: 1 });
+        for (let i = 0; i < yOffsets.length; i++) {
+          const ct = tr(bodyHalf, vShift + yOffsets[i]);
+          parts.circles.push({ cx: ct.x, cy: ct.y, r: termR, fill: "paper", strokeMult: 1 });
+          const leadOut = tr(totalLen / 2, vShift + yOffsets[i]);
+          if (totalLen / 2 - (bodyHalf + termR) > 1) {
+            const leadIn = tr(bodyHalf + termR, vShift + yOffsets[i]);
+            parts.lines.push({ x1: leadIn.x, y1: leadIn.y, x2: leadOut.x, y2: leadOut.y, style: "solid" });
+          }
+          if (vShift === 0 && Array.isArray(item.contacts) && item.contacts[i]) {
+            const cl = tr(bodyHalf + 10 * sc, vShift + yOffsets[i] - 7 * sc);
+            parts.texts.push({ x: cl.x, y: cl.y, text: item.contacts[i], size: 11.5, anchor: "middle", baseline: "middle", italicIfPlain: false });
+          }
+        }
+        if (vShift === 0) pushLead(-totalLen / 2, -bodyHalf - termR);
+      }
+    };
+    drawPole(0);
+    if (item.ganged) {
+      const gap = (ways > 1 ? 30 : 20) * sc;
+      drawPole(gap);
+      const g0 = tr(0, -4 * sc);
+      const g1 = tr(0, gap - 4 * sc);
+      parts.lines.push({ x1: g0.x, y1: g0.y, x2: g1.x, y2: g1.y, style: "dashed", strokeMult: 0.85 });
     }
-    parts.circles.push({ cx: tL.x, cy: tL.y, r: termR, fill: "paper", strokeMult: 1 });
-    parts.circles.push({ cx: tR.x, cy: tR.y, r: termR, fill: "paper", strokeMult: 1 });
-    pushLead(-totalLen / 2, -bodyHalf - termR);
-    pushLead(bodyHalf + termR, totalLen / 2);
+  } else if (comp === "transformer") {
+    // Primary coil on -u side, vertical laminated iron core || in center, secondary coil(s) on +u side
+    const hh = 24 * sc;
+    const coreGap = 3.2 * sc;
+    const coilOffset = 7.5 * sc;
+    const coilR = 5.5 * sc;
+    bodyHalf = coilOffset + coilR + 4 * sc;
+    labelClear = hh + 14;
+
+    // Laminated iron core bars (||)
+    for (const uCore of [-coreGap / 2, coreGap / 2]) {
+      const a = tr(uCore, -hh);
+      const b = tr(uCore, hh);
+      parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "solid", strokeMult: 1.25 });
+    }
+
+    const drawWinding = (sideSign, vTop, vBot, turns) => {
+      const uEdge = sideSign * coilOffset;
+      const step = (vBot - vTop) / turns;
+      const rArc = Math.min(coilR, step * 0.55);
+      for (let i = 0; i < turns; i++) {
+        const vc = vTop + (i + 0.5) * step;
+        const pts = [];
+        for (let k = 0; k <= 10; k++) {
+          const ang = -Math.PI / 2 + (k / 10) * Math.PI;
+          const u = uEdge - sideSign * Math.cos(ang) * rArc;
+          const v = vc + Math.sin(ang) * (step * 0.5);
+          pts.push(tr(u, v));
+        }
+        parts.polylines.push({ points: pts, closed: false, style: "solid" });
+      }
+      // Top & bottom horizontal leads out to ±totalLen/2
+      const uOut = sideSign * (totalLen / 2);
+      const t0 = tr(uEdge, vTop), t1 = tr(uOut, vTop);
+      const b0 = tr(uEdge, vBot), b1 = tr(uOut, vBot);
+      parts.lines.push({ x1: t0.x, y1: t0.y, x2: t1.x, y2: t1.y, style: "solid" });
+      parts.lines.push({ x1: b0.x, y1: b0.y, x2: b1.x, y2: b1.y, style: "solid" });
+    };
+
+    drawWinding(-1, -hh * 0.85, hh * 0.85, item.primaryTurns || 4);
+    if (item.dualSecondary) {
+      drawWinding(1, -hh * 0.9, -hh * 0.12, Math.max(2, Math.round((item.secondaryTurns || 4) / 2)));
+      drawWinding(1, hh * 0.12, hh * 0.9, Math.max(2, Math.round((item.secondaryTurns || 4) / 2)));
+    } else {
+      drawWinding(1, -hh * 0.85, hh * 0.85, item.secondaryTurns || 4);
+      if (item.centerTap) {
+        const c0 = tr(coilOffset, 0);
+        const c1 = tr(totalLen / 2, 0);
+        parts.lines.push({ x1: c0.x, y1: c0.y, x2: c1.x, y2: c1.y, style: "solid" });
+        parts.circles.push({ cx: c0.x, cy: c0.y, r: 2.2 * sc, fill: "ink", strokeMult: 0 });
+      }
+    }
+    if (item.primaryLabel) {
+      const lp = tr(-coilOffset - 12 * sc, 0);
+      parts.texts.push({ x: lp.x, y: lp.y, text: item.primaryLabel, size: 12.5, anchor: "end", baseline: "middle", italicIfPlain: true });
+    }
+    if (item.secondaryLabel) {
+      const lp = tr(coilOffset + 12 * sc, 0);
+      parts.texts.push({ x: lp.x, y: lp.y, text: item.secondaryLabel, size: 12.5, anchor: "start", baseline: "middle", italicIfPlain: true });
+    }
+  } else if (comp === "photocell") {
+    const r = 16 * sc;
+    const dir = item.reverse ? -1 : 1;
+    bodyHalf = r;
+    labelClear = r + 12;
+    parts.circles.push({ cx: mx, cy: my, r, fill: "paper", strokeMult: 1 });
+    // Curved photocathode arc on -dir side
+    const cathPts = [];
+    const cathR = r * 0.62;
+    for (let i = 0; i <= 14; i++) {
+      const ang = -Math.PI * 0.36 + (i / 14) * Math.PI * 0.72;
+      const u = -dir * Math.cos(ang) * cathR - dir * r * 0.08;
+      const v = Math.sin(ang) * cathR;
+      cathPts.push(tr(u, v));
+    }
+    parts.polylines.push({ points: cathPts, closed: false, style: "solid", strokeMult: 1.5 });
+    const cLead0 = tr(-dir * r, 0);
+    const cLead1 = tr(-dir * (cathR + r * 0.08), 0);
+    parts.lines.push({ x1: cLead0.x, y1: cLead0.y, x2: cLead1.x, y2: cLead1.y, style: "solid" });
+    // Anode rod/pin on +dir side
+    const aLead0 = tr(dir * r, 0);
+    const aLead1 = tr(dir * r * 0.32, 0);
+    parts.lines.push({ x1: aLead0.x, y1: aLead0.y, x2: aLead1.x, y2: aLead1.y, style: "solid" });
+    const aBar0 = tr(dir * r * 0.32, -r * 0.32);
+    const aBar1 = tr(dir * r * 0.32, r * 0.32);
+    parts.lines.push({ x1: aBar0.x, y1: aBar0.y, x2: aBar1.x, y2: aBar1.y, style: "solid", strokeMult: 1.4 });
+    if (item.cathodeLabel) {
+      const cl = tr(-dir * r * 0.48, -r * 0.72);
+      parts.texts.push({ x: cl.x, y: cl.y, text: item.cathodeLabel, size: 12, anchor: "middle", baseline: "middle", italicIfPlain: true });
+    }
+    if (item.anodeLabel) {
+      const al = tr(dir * r * 0.45, -r * 0.72);
+      parts.texts.push({ x: al.x, y: al.y, text: item.anodeLabel, size: 12, anchor: "middle", baseline: "middle", italicIfPlain: true });
+    }
+    pushLead(-totalLen / 2, -bodyHalf);
+    pushLead(bodyHalf, totalLen / 2);
   } else if (comp === "capacitor") {
     bodyHalf = 3.5 * sc;
     const hh = 12 * sc;

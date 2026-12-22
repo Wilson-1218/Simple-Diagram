@@ -35,7 +35,12 @@ import {
   barChartParts,
   addBarChartBounds,
 } from "./bar-chart.mjs";
-import { normalizeFillPattern, hatchStrokesForPolygon, HATCH_INK_PAPER } from "./hatch.mjs";
+import {
+  normalizeFillPattern,
+  isPatternedFill,
+  patternPrimitivesForPolygon,
+  HATCH_INK_PAPER,
+} from "./hatch.mjs";
 import { fillOutlinePoints, minorArcDelta } from "./path-fill.mjs";
 import { addCoordPlotBounds, svgCoordPlot, COORD_PLOT_VIEW_PAD } from "./coord-plot.mjs";
 import { parseMathRuns, svgPaintedText } from "./math-text.mjs";
@@ -950,16 +955,19 @@ export function documentToSvg(doc, opts = {}) {
   const emitFillPath = (f, d, screenPts) => {
     if (!d || !shown(f)) return;
     const paint = resolveFillPaint(f, { dark: false });
-    const pattern = paint.hatch ? "hatch" : normalizeFillPattern(f.pattern);
-    if (pattern === "hatch") {
+    const pattern = normalizeFillPattern(f.pattern);
+    if (pattern !== "solid") {
       const clipId = `hatchclip${hatchClipSeq++}`;
       const spacing = Math.max(2, Number(f.hatchSpacing) || 8) * scale;
-      const strokes = hatchStrokesForPolygon(screenPts, { spacing });
+      const prims = patternPrimitivesForPolygon(screenPts, pattern, { spacing });
       const strokeCol = paint.color || HATCH_INK_PAPER;
       defs += `<clipPath id="${clipId}"><path d="${d}" /></clipPath>\n`;
       body += `<g clip-path="url(#${clipId})"${svgDataAttrs(f)}>\n`;
-      for (const s of strokes) {
+      for (const s of prims.lines) {
         body += `<line x1="${s.x1.toFixed(2)}" y1="${s.y1.toFixed(2)}" x2="${s.x2.toFixed(2)}" y2="${s.y2.toFixed(2)}" stroke="${strokeCol}" stroke-width="${sw}" stroke-linecap="butt" />\n`;
+      }
+      for (const dot of prims.dots) {
+        body += `<circle cx="${dot.cx.toFixed(2)}" cy="${dot.cy.toFixed(2)}" r="${dot.r.toFixed(2)}" fill="${strokeCol}" stroke="none" />\n`;
       }
       body += `</g>\n`;
     } else {
@@ -978,7 +986,7 @@ export function documentToSvg(doc, opts = {}) {
       f.kind === "pathFill"
         ? f.kind
         : "polygon";
-    const hatchWanted = normalizeFillPattern(f.pattern) === "hatch";
+    const hatchWanted = isPatternedFill(f.pattern);
     if (hatchWanted && kind !== "polygon") {
       const outline = fillOutlinePoints(f, (id) => pts.get(id), { circle: circleOf });
       if (outline && outline.length >= 3) {

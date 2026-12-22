@@ -345,3 +345,96 @@ export function coilParts(item) {
   }
   return parts;
 }
+
+/** Bar magnet (N|S), single magnet pole block, or plotting compass. */
+export function normalizeMagnet(raw) {
+  const ctx = "addMagnet";
+  const st = String(raw.style || raw.magnetStyle || "bar").trim().toLowerCase();
+  const style = st === "pole" ? "pole" : st === "compass" ? "compass" : "bar";
+  const item = {
+    kind: "magnet",
+    style,
+    x: reqNum(raw.x, "x", ctx),
+    y: reqNum(raw.y, "y", ctx),
+    width: Math.max(16, num(raw.width != null ? raw.width : raw.w, style === "bar" ? 76 : style === "pole" ? 36 : 24)),
+    height: Math.max(12, num(raw.height != null ? raw.height : raw.h, style === "bar" ? 26 : style === "pole" ? 36 : 24)),
+    deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+  };
+  copyPhysicsMeta(item, raw);
+  if (raw.reverse === true) item.reverse = true;
+  if (raw.shadeNorth === false) item.shadeNorth = false;
+  if (style === "pole") item.pole = String(raw.pole || "N").toUpperCase() === "S" ? "S" : "N";
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  return item;
+}
+
+export function magnetParts(item) {
+  const parts = emptyParts();
+  const rad = num(item.deg, 0) * DEG;
+  const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+
+  if (item.style === "compass") {
+    const r = Math.max(8, item.width / 2);
+    parts.circles.push({ cx: item.x, cy: item.y, r, fill: "paper", strokeMult: 1 });
+    // Pointed N (filled black) toward +u, S (white) toward -u
+    const nLen = r * 0.78;
+    const hw = r * 0.28;
+    parts.polygons.push({
+      points: [tr(0, -hw), tr(nLen, 0), tr(0, hw)],
+      fill: "ink",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.8,
+    });
+    parts.polygons.push({
+      points: [tr(0, -hw), tr(-nLen, 0), tr(0, hw)],
+      fill: "paper",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.8,
+    });
+    if (item.label) {
+      parts.texts.push({ x: item.x, y: item.y - r - 12, text: item.label, size: 12.5, anchor: "middle", baseline: "middle", italicIfPlain: false });
+    }
+    return parts;
+  }
+
+  const hw = item.width / 2;
+  const hh = item.height / 2;
+  if (item.style === "pole") {
+    parts.polygons.push({
+      points: [tr(-hw, -hh), tr(hw, -hh), tr(hw, hh), tr(-hw, hh)],
+      fill: item.pole === "N" && item.shadeNorth !== false ? "gray" : "paper",
+      stroke: "ink",
+      style: "solid",
+    });
+    parts.texts.push({ x: item.x, y: item.y, text: item.pole || "N", size: 15, bold: true, anchor: "middle", baseline: "middle", italicIfPlain: false });
+  } else {
+    const leftPole = item.reverse ? "S" : "N";
+    const rightPole = item.reverse ? "N" : "S";
+    const shadeL = leftPole === "N" && item.shadeNorth !== false;
+    const shadeR = rightPole === "N" && item.shadeNorth !== false;
+    parts.polygons.push({
+      points: [tr(-hw, -hh), tr(0, -hh), tr(0, hh), tr(-hw, hh)],
+      fill: shadeL ? "gray" : "paper",
+      stroke: "ink",
+      style: "solid",
+    });
+    parts.polygons.push({
+      points: [tr(0, -hh), tr(hw, -hh), tr(hw, hh), tr(0, hh)],
+      fill: shadeR ? "gray" : "paper",
+      stroke: "ink",
+      style: "solid",
+    });
+    const lp = tr(-hw / 2, 0);
+    const rp = tr(hw / 2, 0);
+    parts.texts.push({ x: lp.x, y: lp.y, text: leftPole, size: 14, bold: true, anchor: "middle", baseline: "middle", italicIfPlain: false });
+    parts.texts.push({ x: rp.x, y: rp.y, text: rightPole, size: 14, bold: true, anchor: "middle", baseline: "middle", italicIfPlain: false });
+  }
+  if (item.label) {
+    const lp = tr(0, -hh - 13);
+    parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: false });
+  }
+  return parts;
+}

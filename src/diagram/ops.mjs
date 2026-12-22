@@ -613,7 +613,7 @@ function curveExtras(c) {
   const extra = {};
   if (!c || typeof c !== "object") return extra;
   if (c.style != null && c.style !== "") {
-    if (c.style !== "solid" && c.style !== "dashed" && c.style !== "dotted") {
+    if (c.style !== "solid" && c.style !== "dashed" && c.style !== "dotted" && c.style !== "dashdot") {
       throw new Error(`invalid curve style: ${c.style}`);
     }
     extra.style = c.style;
@@ -759,13 +759,13 @@ function normalizeAndValidateCurve(raw, ctx, nextId) {
   }
   if (raw.type == null || String(raw.type).trim() === "") {
     throw new Error(
-      `${ctx}: curve "type" is required (one of: line, vline, quad, log, ln, exp, circle, sin, cos, tan)`
+      `${ctx}: curve "type" is required (one of: line, vline, quad, log, ln, exp, circle, sin, cos, tan, polyline, spline)`
     );
   }
   const rawType = String(raw.type).trim();
   if (!CURVE_TYPES.has(rawType)) {
     throw new Error(
-      `${ctx}: unknown curve type "${rawType}". Allowed: line, vline, quad, log, ln, exp, circle, sin, cos, tan`
+      `${ctx}: unknown curve type "${rawType}". Allowed: line, vline, quad, log, ln, exp, circle, sin, cos, tan, polyline, spline`
     );
   }
   const ctype = rawType === "log10" ? "log" : rawType;
@@ -784,18 +784,53 @@ function normalizeAndValidateCurve(raw, ctx, nextId) {
     );
   }
 
-  if (raw.params != null) {
-    if (typeof raw.params !== "object" || Array.isArray(raw.params)) {
-      throw new Error(`${ctx}: params must be a plain object, e.g. ${spec.example}`);
-    }
+  let effectiveParams = raw.params != null ? { ...raw.params } : {};
+  if ((ctype === "polyline" || ctype === "spline") && effectiveParams.points == null && Array.isArray(raw.points)) {
+    effectiveParams.points = raw.points;
+  }
+  if (raw.params != null && (typeof raw.params !== "object" || Array.isArray(raw.params))) {
+    throw new Error(`${ctx}: params must be a plain object, e.g. ${spec.example}`);
+  }
+  if (Object.keys(effectiveParams).length > 0 || ctype === "polyline" || ctype === "spline") {
     const allowed = new Set(spec.keys);
-    for (const [pk, pv] of Object.entries(raw.params)) {
+    for (const [pk, pv] of Object.entries(effectiveParams)) {
       if (!allowed.has(pk)) {
         throw new Error(
           `${ctx}: unknown param "${pk}" for curve type "${ctype}". Allowed params: [${spec.keys.join(", ")}], e.g. ${spec.example}`
         );
       }
-      if (pk === "circleForm") {
+      if (pk === "points") {
+        if (!Array.isArray(pv)) {
+          throw new Error(`${ctx}: params.points must be an array of [x,y] pairs (or null for breaks)`);
+        }
+        let validCount = 0;
+        const cleaned = [];
+        for (let i = 0; i < pv.length; i++) {
+          const entry = pv[i];
+          if (entry == null) {
+            cleaned.push(null);
+            continue;
+          }
+          let u;
+          let v;
+          if (Array.isArray(entry) && entry.length >= 2) {
+            u = Number(entry[0]);
+            v = Number(entry[1]);
+          } else if (typeof entry === "object") {
+            u = Number(entry.x != null ? entry.x : entry.u);
+            v = Number(entry.y != null ? entry.y : entry.v);
+          }
+          if (!Number.isFinite(u) || !Number.isFinite(v)) {
+            throw new Error(`${ctx}: params.points[${i}] must be [x,y] with finite numbers or null`);
+          }
+          validCount++;
+          cleaned.push([u, v]);
+        }
+        if (validCount < 2) {
+          throw new Error(`${ctx}: params.points must contain at least 2 finite [x,y] points`);
+        }
+        effectiveParams.points = cleaned;
+      } else if (pk === "circleForm") {
         if (pv != null && pv !== "general" && pv !== "standard" && pv !== "center") {
           throw new Error(`${ctx}: params.circleForm must be "general" | "standard" | "center"`);
         }
@@ -805,12 +840,15 @@ function normalizeAndValidateCurve(raw, ctx, nextId) {
         throw new Error(`${ctx}: params.${pk} must be a finite number`);
       }
     }
+    if ((ctype === "polyline" || ctype === "spline") && !Array.isArray(effectiveParams.points)) {
+      throw new Error(`${ctx}: ${ctype} requires params.points (array of ≥2 [x,y] pairs), e.g. ${spec.example}`);
+    }
   }
 
   const curve = {
     id: raw.id || nextId("curve"),
     type: ctype,
-    params: { ...defaultCurveParams(ctype), ...(raw.params || {}) },
+    params: { ...defaultCurveParams(ctype), ...effectiveParams },
     label: defaultCurveLabel(raw.label),
     ...curveExtras(raw),
   };
@@ -1758,6 +1796,26 @@ const DSE_WORLD_XY_OPS = new Set([
   "addParallelPlates",
   "addCoil",
   "addSolenoid",
+  "addEye",
+  "addSpectrumStrip",
+  "addFringes",
+  "addWavefront",
+  "addWavefronts",
+  "addParticleWave",
+  "addLongitudinalWave",
+  "addAcoustic",
+  "addLoudspeaker",
+  "addMicrophone",
+  "addVibrator",
+  "addMagnet",
+  "addBarMagnet",
+  "addRotationArrow",
+  "addParticle",
+  "addCharge",
+  "addWireCross",
+  "addEnergyLevels",
+  "addCRO",
+  "addOscilloscope",
 ]);
 
 /** Shift world coordinates of one DSE template op. Label offsets stay put. */
@@ -1781,6 +1839,13 @@ export function translateDseOp(op, dx, dy) {
         }
         return p;
       });
+    }
+    if (Array.isArray(o.sources)) {
+      o.sources = o.sources.map((s) =>
+        s && typeof s === "object" && Number.isFinite(Number(s.x)) && Number.isFinite(Number(s.y))
+          ? { ...s, x: Number(s.x) + dx, y: Number(s.y) + dy }
+          : s
+      );
     }
   }
   if (name === "addCoordPlot") {
@@ -2437,19 +2502,20 @@ const HANDLERS = {
         ? op.kind
         : "polygon";
     const pattern = normalizeFillPattern(op.pattern);
+    const isPatterned = pattern !== "solid";
     const explicitColor = op.color != null && String(op.color).trim() !== "";
     const solutionFill = elementRole(op) === "solution" && !explicitColor;
     const color = solutionFill
       ? undefined
-      : normalizeFillColor(op.color, pattern === "hatch" ? "#111111" : "#666666");
+      : normalizeFillColor(op.color, isPatterned ? "#111111" : "#666666");
     const opacity = solutionFill
-      ? clampOpacity(op.opacity, pattern === "hatch" ? 1 : 0.25)
-      : clampOpacity(op.opacity, pattern === "hatch" ? 1 : 0.2);
+      ? clampOpacity(op.opacity, isPatterned ? 1 : 0.25)
+      : clampOpacity(op.opacity, isPatterned ? 1 : 0.2);
     const hatchSpacing =
       op.hatchSpacing != null ? Math.max(2, Number(op.hatchSpacing) || 8) : undefined;
     const withPattern = (f) => {
-      if (pattern === "hatch") {
-        f.pattern = "hatch";
+      if (isPatterned) {
+        f.pattern = pattern;
         if (hatchSpacing != null) f.hatchSpacing = hatchSpacing;
       }
       if (solutionFill) delete f.color;
@@ -3064,6 +3130,57 @@ const HANDLERS = {
     if (op.axisLabelXPos != null && String(op.axisLabelXPos).trim().toLowerCase() === "right") {
       plot.axisLabelXPos = "right";
     }
+    // Physics graph extensions (millimeter graph paper, log/reversed axes, markers, vertical bands, scale bar)
+    if (op.showGrid === true) plot.showGrid = true;
+    if (op.showAxes === false) plot.showAxes = false;
+    if (op.showFrame === true) plot.showFrame = true;
+    if (op.xScale === "log") plot.xScale = "log";
+    if (op.yScale === "log") plot.yScale = "log";
+    if (op.xReverse === true) plot.xReverse = true;
+    if (op.yReverse === true) plot.yReverse = true;
+    for (const k of ["gridStep", "gridStepX", "gridStepY", "plotW", "plotH"]) {
+      const v = optionalPositive(op[k]);
+      if (v != null) plot[k] = v;
+    }
+    if (op.minorGrid === false) {
+      plot.minorGrid = false;
+    } else if (op.minorGrid != null && Number.isInteger(Number(op.minorGrid)) && Number(op.minorGrid) >= 2) {
+      plot.minorGrid = Math.min(10, Number(op.minorGrid));
+    }
+    if (op.axisBreak && typeof op.axisBreak === "object") {
+      const ab = {};
+      if (op.axisBreak.x) ab.x = true;
+      if (op.axisBreak.y) ab.y = true;
+      if (ab.x || ab.y) plot.axisBreak = ab;
+    }
+    if (Array.isArray(op.markers) && op.markers.length) {
+      plot.markers = op.markers
+        .filter((m) => m && typeof m === "object" && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.y)))
+        .map((m) => {
+          const out = { x: Number(m.x), y: Number(m.y) };
+          if (m.style) out.style = String(m.style);
+          if (m.size != null && Number.isFinite(Number(m.size))) out.size = Number(m.size);
+          if (m.label != null && String(m.label) !== "") out.label = String(m.label);
+          if (m.ox != null && Number.isFinite(Number(m.ox))) out.ox = Number(m.ox);
+          if (m.oy != null && Number.isFinite(Number(m.oy))) out.oy = Number(m.oy);
+          if (m.color) out.color = String(m.color);
+          return out;
+        });
+    }
+    if (Array.isArray(op.vBands) && op.vBands.length) {
+      plot.vBands = op.vBands
+        .filter((b) => b && typeof b === "object" && Number.isFinite(Number(b.from)) && Number.isFinite(Number(b.to)))
+        .map((b) => {
+          const out = { from: Number(b.from), to: Number(b.to) };
+          if (b.color) out.color = String(b.color);
+          if (b.opacity != null && Number.isFinite(Number(b.opacity))) out.opacity = Number(b.opacity);
+          if (b.label != null && String(b.label) !== "") out.label = String(b.label);
+          return out;
+        });
+    }
+    if (op.scaleBar != null && op.scaleBar !== "") {
+      plot.scaleBar = typeof op.scaleBar === "string" ? op.scaleBar : String(op.scaleBar.text || "");
+    }
     if (Array.isArray(op.curves)) {
       for (let i = 0; i < op.curves.length; i++) {
         plot.curves.push(
@@ -3399,6 +3516,56 @@ const HANDLERS = {
   addCoil(doc, op, nextId) {
     return pushPhysicsItem(doc, op, nextId, "coil", "coil");
   },
+
+  /** HKDSE Physics: stylized side-profile observer eye icon. */
+  addEye(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "eye", "eye");
+  },
+
+  /** HKDSE Physics: emission/absorption optical line spectrum or interference fringe strip. */
+  addSpectrumStrip(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "spectrumStrip", "spec");
+  },
+
+  /** HKDSE Physics: 2D plane parallel wavefronts or circular ripple-tank wavefront interference. */
+  addWavefront(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "wavefront", "wfr");
+  },
+
+  /** HKDSE Physics: 1D longitudinal wave particle-position strip (compressions & rarefactions). */
+  addParticleWave(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "particleWave", "pwave");
+  },
+
+  /** HKDSE Physics: acoustic/wave transducer icon (loudspeaker, microphone, or vibrator). */
+  addAcoustic(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "acoustic", "acou");
+  },
+
+  /** HKDSE Physics: 2D bar magnet (N|S), pole block, or plotting compass. */
+  addMagnet(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "magnet", "mag");
+  },
+
+  /** HKDSE Physics: curved CW/CCW rotation arc arrow (2D or 3D elliptical wrap). */
+  addRotationArrow(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "rotationArrow", "rot");
+  },
+
+  /** HKDSE Physics: standalone circled point charge (+ / -) or wire cross-section (in × / out •). */
+  addParticle(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "particle", "ptcl");
+  },
+
+  /** HKDSE Physics: atomic energy level diagram with scaled bars and vertical transition arrows. */
+  addEnergyLevels(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "energyLevels", "elvl");
+  },
+
+  /** HKDSE Physics: CRO oscilloscope or ultrasound A-scan screen with graticule grid and trace. */
+  addCRO(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "cro", "cro");
+  },
 };
 
 /** Aliases for AI-friendly names */
@@ -3435,6 +3602,19 @@ HANDLERS.addMirror = HANDLERS.addLens;
 HANDLERS.addGrating = HANDLERS.addSlits;
 HANDLERS.addMagneticField = HANDLERS.addFieldRegion;
 HANDLERS.addSolenoid = HANDLERS.addCoil;
+HANDLERS.addFringes = HANDLERS.addSpectrumStrip;
+HANDLERS.addWavefronts = HANDLERS.addWavefront;
+HANDLERS.addLongitudinalWave = HANDLERS.addParticleWave;
+HANDLERS.addLoudspeaker = (doc, op, nextId) =>
+  HANDLERS.addAcoustic(doc, { ...op, device: "loudspeaker" }, nextId);
+HANDLERS.addMicrophone = (doc, op, nextId) =>
+  HANDLERS.addAcoustic(doc, { ...op, device: "microphone" }, nextId);
+HANDLERS.addVibrator = (doc, op, nextId) =>
+  HANDLERS.addAcoustic(doc, { ...op, device: "vibrator" }, nextId);
+HANDLERS.addBarMagnet = HANDLERS.addMagnet;
+HANDLERS.addCharge = HANDLERS.addParticle;
+HANDLERS.addWireCross = HANDLERS.addParticle;
+HANDLERS.addOscilloscope = HANDLERS.addCRO;
 
 function resolvePhysicsCoord(doc, ref, ctx) {
   if (typeof ref === "string" && ref.trim() !== "") {

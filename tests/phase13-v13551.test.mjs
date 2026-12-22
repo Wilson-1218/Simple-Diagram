@@ -16,7 +16,7 @@ import {
 test("APP_VERSION is 13.5.78 and the new ops are registered", () => {
   assert.equal(APP_VERSION, "13.6.0");
   assert.equal(CURVE_AREA_STEPS, 80);
-  assert.equal(OP_NAMES.length, 85);
+  assert.equal(OP_NAMES.length, 105);
   for (const name of ["addCumulativeFrequency", "addOgive", "addHistogram", "addDotPattern"]) {
     assert.ok(OP_NAMES.includes(name), name);
   }

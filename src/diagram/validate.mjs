@@ -419,6 +419,10 @@ export function validateDiagram(doc) {
                 errors.push(
                   `${cp}.params.${pk} unknown for type "${c.type}" (allowed: ${CURVE_PARAM_SPECS[c.type].keys.join(", ")})`
                 );
+              } else if (pk === "points") {
+                if (!Array.isArray(pv) || pv.filter((x) => x != null).length < 2) {
+                  errors.push(`${cp}.params.points must be an array with ≥2 [x,y] points`);
+                }
               } else if (pk !== "circleForm" && !(pk === "base" && (pv === "e" || pv === "E"))) {
                 if (pv != null && !Number.isFinite(Number(pv))) {
                   errors.push(`${cp}.params.${pk} must be finite`);
@@ -426,8 +430,8 @@ export function validateDiagram(doc) {
               }
             }
           }
-          if (c.style != null && c.style !== "solid" && c.style !== "dashed" && c.style !== "dotted") {
-            errors.push(`${cp}.style must be solid|dashed|dotted`);
+          if (c.style != null && c.style !== "solid" && c.style !== "dashed" && c.style !== "dotted" && c.style !== "dashdot") {
+            errors.push(`${cp}.style must be solid|dashed|dotted|dashdot`);
           }
           if (c.domain != null) {
             const ok =

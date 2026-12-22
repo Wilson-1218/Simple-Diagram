@@ -17,6 +17,8 @@ export const CURVE_TYPES = new Set([
   "sin",
   "cos",
   "tan",
+  "polyline",
+  "spline",
   "none",
 ]);
 
@@ -36,8 +38,26 @@ export const CURVE_PARAM_SPECS = {
   sin: { keys: ["A", "B", "C", "D"], example: '{"type":"sin","params":{"A":2,"B":1,"C":0,"D":0}}' },
   cos: { keys: ["A", "B", "C", "D"], example: '{"type":"cos","params":{"A":1,"B":1,"C":0,"D":0}}' },
   tan: { keys: ["A", "B", "C", "D"], example: '{"type":"tan","params":{"A":1,"B":1,"C":0,"D":0}}' },
+  polyline: {
+    keys: ["points"],
+    example: '{"type":"polyline","params":{"points":[[0,0],[2,4],[5,4],null,[5,1],[8,1]]}}',
+  },
+  spline: {
+    keys: ["points", "tension"],
+    example: '{"type":"spline","params":{"points":[[0,0],[1,3],[2,4.5],[4,2],[6,0.5]]}}',
+  },
   none: { keys: [], example: '{"type":"none"}' },
 };
+
+export const FILL_PATTERNS = new Set([
+  "solid",
+  "hatch",
+  "hatch-rev",
+  "crosshatch",
+  "stipple",
+  "water",
+  "vertical",
+]);
 
 export const DOC_ARRAY_KEYS = [
   "points",
