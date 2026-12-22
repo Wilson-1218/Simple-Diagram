@@ -1,25 +1,19 @@
-import { CURRENT_FORMAT_VERSION } from "./empty-doc.mjs";
+import {
+  CURRENT_FORMAT_VERSION,
+  LINE_STYLES,
+  CURVE_TYPES,
+  CURVE_PARAM_SPECS,
+  DOC_ARRAY_KEYS,
+} from "./empty-doc.mjs";
 import { normalizeBoxWhisker } from "./box-whisker.mjs";
 import { normalizeBarChart } from "./bar-chart.mjs";
 import { normalizeStatChart } from "./stat-charts.mjs";
+import { normalizePhysicsItem } from "./physics/index.mjs";
+import { approxTextWidth } from "./length-mark.mjs";
 
-const LINE_STYLES = new Set(["solid", "dashed", "dotted", "dashdot"]);
-const MARKERS = new Set(["x", "foot"]);
+const MARKERS = new Set(["x", "foot", "none"]);
 const GRID_MODES = new Set(["square", "triangle"]);
-const CURVE_TYPES = new Set([
-  "line",
-  "quad",
-  "log",
-  "log10",
-  "ln",
-  "exp",
-  "circle",
-  "sin",
-  "cos",
-  "tan",
-  "vline",
-  "none",
-]);
+const CURVE_EXPR_MISTAKE_KEYS = ["expr", "expression", "equation", "formula", "fn", "func"];
 
 /**
  * @typedef {{ ok: boolean, errors: string[], warnings?: string[] }} ValidateResult
@@ -58,27 +52,7 @@ export function validateDiagram(doc) {
     }
   }
 
-  const arrayFields = [
-    "points",
-    "segments",
-    "labels",
-    "texts",
-    "rightAngles",
-    "angleArcs",
-    "midTicks",
-    "parallelMarks",
-    "equalMarks",
-    "lengthLabels",
-    "circles",
-    "ellipses",
-    "sectors",
-    "fills",
-    "coordPlots",
-    "boxWhiskers",
-    "barCharts",
-  ];
-
-  for (const key of arrayFields) {
+  for (const key of DOC_ARRAY_KEYS) {
     if (d[key] != null && !Array.isArray(d[key])) {
       errors.push(`${key} must be an array`);
     }
@@ -424,11 +398,33 @@ export function validateDiagram(doc) {
             errors.push(`${cp} must be an object`);
             continue;
           }
-          if (c.type != null && !CURVE_TYPES.has(c.type)) {
+          for (const bad of CURVE_EXPR_MISTAKE_KEYS) {
+            if (c[bad] !== undefined) {
+              errors.push(
+                `${cp}.${bad} is unsupported — use "type" + "params" (e.g. {"type":"line","params":{"m":2,"c":1}})`
+              );
+            }
+          }
+          if (c.type == null || String(c.type).trim() === "") {
+            errors.push(`${cp}.type required`);
+          } else if (!CURVE_TYPES.has(c.type)) {
             errors.push(`${cp}.type unknown: ${c.type}`);
           }
           if (c.params != null && (typeof c.params !== "object" || Array.isArray(c.params))) {
             errors.push(`${cp}.params must be an object`);
+          } else if (c.params && c.type && CURVE_PARAM_SPECS[c.type]) {
+            const allowed = new Set(CURVE_PARAM_SPECS[c.type].keys);
+            for (const [pk, pv] of Object.entries(c.params)) {
+              if (!allowed.has(pk)) {
+                errors.push(
+                  `${cp}.params.${pk} unknown for type "${c.type}" (allowed: ${CURVE_PARAM_SPECS[c.type].keys.join(", ")})`
+                );
+              } else if (pk !== "circleForm" && !(pk === "base" && (pv === "e" || pv === "E"))) {
+                if (pv != null && !Number.isFinite(Number(pv))) {
+                  errors.push(`${cp}.params.${pk} must be finite`);
+                }
+              }
+            }
           }
           if (c.style != null && c.style !== "solid" && c.style !== "dashed" && c.style !== "dotted") {
             errors.push(`${cp}.style must be solid|dashed|dotted`);
@@ -472,6 +468,30 @@ export function validateDiagram(doc) {
     }
   }
 
+  if (Array.isArray(d.physics)) {
+    const physIds = new Set();
+    for (let i = 0; i < d.physics.length; i++) {
+      const ph = d.physics[i];
+      const path = `physics[${i}]`;
+      if (!ph || typeof ph !== "object" || Array.isArray(ph)) {
+        errors.push(`${path} must be an object`);
+        continue;
+      }
+      if (typeof ph.id !== "string" || !ph.id) {
+        errors.push(`${path}.id required`);
+      } else if (physIds.has(ph.id)) {
+        errors.push(`duplicate physics id: ${ph.id}`);
+      } else {
+        physIds.add(ph.id);
+      }
+      try {
+        normalizePhysicsItem(ph);
+      } catch (e) {
+        errors.push(`${path}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
   if (d.view != null) {
     if (typeof d.view !== "object" || Array.isArray(d.view)) {
       errors.push("view must be an object");
@@ -504,8 +524,168 @@ export function validateDiagram(doc) {
     }
   }
 
+  // Geometric layout checks (warning-only; does not fail ok)
+  if (errors.length === 0) {
+    checkLabelLayoutWarnings(d, points, warnings);
+  }
+
   // Silence unused in case we expand formatVersion branching later
   void formatVersion;
 
   return { ok: errors.length === 0, errors, warnings };
+}
+
+/**
+ * Liang-Barsky segment-AABB intersection test.
+ * Returns true if segment (ax,ay)-(bx,by) intersects [x0,x1]×[y0,y1].
+ */
+function segmentIntersectsBox(ax, ay, bx, by, box) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  let t0 = 0;
+  let t1 = 1;
+  const checks = [
+    [-dx, ax - box.x0],
+    [dx, box.x1 - ax],
+    [-dy, ay - box.y0],
+    [dy, box.y1 - ay],
+  ];
+  for (const [p, q] of checks) {
+    if (Math.abs(p) < 1e-12) {
+      if (q < 0) return false;
+    } else {
+      const r = q / p;
+      if (p < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return t0 <= t1;
+}
+
+function boxesOverlap(a, b, pad = 0) {
+  return (
+    a.x0 - pad < b.x1 &&
+    a.x1 + pad > b.x0 &&
+    a.y0 - pad < b.y1 &&
+    a.y1 + pad > b.y0
+  );
+}
+
+function estimateLabelBox(x, y, text, fs, anchor = "middle") {
+  const tw = Math.max(fs * 0.5, approxTextWidth(text || "", fs) * 0.88);
+  const hh = fs * 0.42;
+  let x0;
+  let x1;
+  if (anchor === "start") {
+    x0 = x;
+    x1 = x + tw;
+  } else if (anchor === "end") {
+    x0 = x - tw;
+    x1 = x;
+  } else {
+    x0 = x - tw / 2;
+    x1 = x + tw / 2;
+  }
+  return { x0, y0: y - hh, x1, y1: y + hh };
+}
+
+function checkLabelLayoutWarnings(d, points, warnings) {
+  const labels = Array.isArray(d.labels) ? d.labels : [];
+  if (!labels.length) return;
+  const segs = Array.isArray(d.segments) ? d.segments : [];
+  const defaultFs = Number(d.labelFontSize) > 0 ? Number(d.labelFontSize) : 16;
+
+  // Incident count per pointId
+  const degreeMap = new Map();
+  for (const s of segs) {
+    if (!s || typeof s !== "object") continue;
+    degreeMap.set(s.a, (degreeMap.get(s.a) || 0) + 1);
+    degreeMap.set(s.b, (degreeMap.get(s.b) || 0) + 1);
+  }
+
+  const labelEntries = [];
+  for (const lab of labels) {
+    if (!lab || typeof lab !== "object" || !String(lab.text || "").trim()) continue;
+    const p = points.get(lab.pointId);
+    if (!p) continue;
+    const x = Number(p.x) + (Number(lab.ox) || 0);
+    const y = Number(p.y) + (Number(lab.oy) || 0);
+    const fs = Number(lab.size) > 0 ? Number(lab.size) : defaultFs;
+    const anchor = lab.anchor === "end" ? "end" : lab.anchor === "start" ? "start" : "middle";
+    const box = estimateLabelBox(x, y, lab.text, fs, anchor);
+    labelEntries.push({ lab, p, box, degree: degreeMap.get(lab.pointId) || 0 });
+  }
+
+  // 1. Label vs segment overlap
+  for (const entry of labelEntries) {
+    const { lab, box, degree } = entry;
+    for (const s of segs) {
+      if (!s || typeof s !== "object") continue;
+      const a = points.get(s.a);
+      const b = points.get(s.b);
+      if (!a || !b) continue;
+      let ax = Number(a.x);
+      let ay = Number(a.y);
+      let bx = Number(b.x);
+      let by = Number(b.y);
+      const len = Math.hypot(bx - ax, by - ay);
+      if (!(len > 1e-6)) continue;
+      const isIncident = s.a === lab.pointId || s.b === lab.pointId;
+      if (isIncident) {
+        // Trim a small vertex clearance near lab.pointId so normal outside placement does not false-positive
+        const trim = Math.min(6, len * 0.25) / len;
+        if (s.a === lab.pointId) {
+          ax = ax + (bx - ax) * trim;
+          ay = ay + (by - ay) * trim;
+        } else {
+          bx = bx + (ax - bx) * trim;
+          by = by + (ay - by) * trim;
+        }
+      }
+      if (segmentIntersectsBox(ax, ay, bx, by, box)) {
+        const tag = isIncident
+          ? degree >= 3
+            ? `incident segment ${s.id} (${s.a}-${s.b}) [interior junction, degree ${degree}]`
+            : `incident segment ${s.id} (${s.a}-${s.b})`
+          : `segment ${s.id} (${s.a}-${s.b})`;
+        warnings.push(`label-overlap-segment: label "${lab.text}" (${lab.pointId}) overlaps ${tag}`);
+      }
+    }
+  }
+
+  // 2. Pairwise label vs label overlap
+  for (let i = 0; i < labelEntries.length; i++) {
+    for (let j = i + 1; j < labelEntries.length; j++) {
+      const a = labelEntries[i];
+      const b = labelEntries[j];
+      if (boxesOverlap(a.box, b.box, 0)) {
+        warnings.push(
+          `label-overlap-label: label "${a.lab.text}" (${a.lab.pointId}) overlaps label "${b.lab.text}" (${b.lab.pointId})`
+        );
+      }
+    }
+  }
+
+  // 3. Label vs non-rotated text overlap
+  const texts = Array.isArray(d.texts) ? d.texts : [];
+  for (const tx of texts) {
+    if (!tx || typeof tx !== "object" || !String(tx.text || "").trim()) continue;
+    if (Number.isFinite(Number(tx.rotate)) && Number(tx.rotate) !== 0) continue;
+    const fs = Number(tx.size) > 0 ? Number(tx.size) : defaultFs;
+    let align = String(tx.align || "center").toLowerCase();
+    const anchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
+    const tBox = estimateLabelBox(Number(tx.x), Number(tx.y), tx.text, fs, anchor);
+    for (const entry of labelEntries) {
+      if (boxesOverlap(entry.box, tBox, 0)) {
+        warnings.push(
+          `label-overlap-text: label "${entry.lab.text}" (${entry.lab.pointId}) overlaps text "${tx.text}" (${tx.id || "text"})`
+        );
+      }
+    }
+  }
 }

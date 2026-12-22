@@ -1,0 +1,338 @@
+/**
+ * Unified HKDSE Physics entry point:
+ * - normalizePhysicsItem(raw)
+ * - physicsItemParts(item)
+ * - physicsItemBounds(item)
+ * - addPhysicsBounds(item, add)
+ * - translatePhysicsItem(item, dx, dy)
+ * - svgPhysicsItem(item, toS, ink, opts)
+ */
+
+import { svgPaintedText } from "../math-text.mjs";
+import { elementStroke } from "../appearance.mjs";
+import { approxTextWidth } from "../length-mark.mjs";
+import { svgDataAttrs } from "../stat-charts.mjs";
+import {
+  CIRCUIT_COMPONENTS,
+  canonicalComponentType,
+  circuitComponentParts,
+  normalizeCircuitComponent,
+  normalizeWire,
+  wireParts,
+} from "./circuits.mjs";
+import {
+  blockParts,
+  normalizeBlock,
+  normalizePulley,
+  normalizeSpring,
+  normalizeSurface,
+  normalizeVector,
+  pulleyParts,
+  springParts,
+  surfaceParts,
+  vectorParts,
+} from "./mechanics.mjs";
+import {
+  lensParts,
+  normalizeLens,
+  normalizeRay,
+  normalizeSlits,
+  normalizeWave,
+  rayParts,
+  slitsParts,
+  waveParts,
+} from "./optics-waves.mjs";
+import {
+  coilParts,
+  fieldRegionParts,
+  normalizeCoil,
+  normalizeFieldRegion,
+  normalizeParallelPlates,
+  parallelPlatesParts,
+} from "./electromagnetism.mjs";
+
+export { CIRCUIT_COMPONENTS, canonicalComponentType };
+
+export const PHYSICS_KINDS = new Set([
+  "circuitComponent",
+  "wire",
+  "vector",
+  "surface",
+  "block",
+  "pulley",
+  "spring",
+  "lens",
+  "ray",
+  "wave",
+  "slits",
+  "fieldRegion",
+  "parallelPlates",
+  "coil",
+]);
+
+export function normalizePhysicsItem(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("physics item must be an object");
+  }
+  const kind = String(raw.kind || "");
+  switch (kind) {
+    case "circuitComponent":
+      return normalizeCircuitComponent(raw);
+    case "wire":
+      return normalizeWire(raw);
+    case "vector":
+      return normalizeVector(raw);
+    case "surface":
+      return normalizeSurface(raw);
+    case "block":
+      return normalizeBlock(raw);
+    case "pulley":
+      return normalizePulley(raw);
+    case "spring":
+      return normalizeSpring(raw);
+    case "lens":
+      return normalizeLens(raw);
+    case "ray":
+      return normalizeRay(raw);
+    case "wave":
+      return normalizeWave(raw);
+    case "slits":
+      return normalizeSlits(raw);
+    case "fieldRegion":
+      return normalizeFieldRegion(raw);
+    case "parallelPlates":
+      return normalizeParallelPlates(raw);
+    case "coil":
+      return normalizeCoil(raw);
+    default:
+      throw new Error(`physics: unknown kind "${kind}"`);
+  }
+}
+
+export function physicsItemParts(item) {
+  if (!item || typeof item !== "object") {
+    return { lines: [], polylines: [], circles: [], arcs: [], polygons: [], texts: [] };
+  }
+  switch (item.kind) {
+    case "circuitComponent":
+      return circuitComponentParts(item);
+    case "wire":
+      return wireParts(item);
+    case "vector":
+      return vectorParts(item);
+    case "surface":
+      return surfaceParts(item);
+    case "block":
+      return blockParts(item);
+    case "pulley":
+      return pulleyParts(item);
+    case "spring":
+      return springParts(item);
+    case "lens":
+      return lensParts(item);
+    case "ray":
+      return rayParts(item);
+    case "wave":
+      return waveParts(item);
+    case "slits":
+      return slitsParts(item);
+    case "fieldRegion":
+      return fieldRegionParts(item);
+    case "parallelPlates":
+      return parallelPlatesParts(item);
+    case "coil":
+      return coilParts(item);
+    default:
+      return { lines: [], polylines: [], circles: [], arcs: [], polygons: [], texts: [] };
+  }
+}
+
+export function physicsItemBounds(item) {
+  const parts = physicsItemParts(item);
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const add = (x, y) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  };
+  for (const l of parts.lines) {
+    add(l.x1, l.y1);
+    add(l.x2, l.y2);
+  }
+  for (const pl of parts.polylines) {
+    for (const p of pl.points || []) add(p.x, p.y);
+  }
+  for (const pg of parts.polygons) {
+    for (const p of pg.points || []) add(p.x, p.y);
+  }
+  for (const c of parts.circles) {
+    add(c.cx - c.r, c.cy - c.r);
+    add(c.cx + c.r, c.cy + c.r);
+  }
+  for (const a of parts.arcs) {
+    add(a.cx - a.r, a.cy - a.r);
+    add(a.cx + a.r, a.cy + a.r);
+  }
+  for (const t of parts.texts) {
+    const fs = Number(t.size) > 0 ? Number(t.size) : 14;
+    const tw = approxTextWidth(t.text || "", fs);
+    const anchor = t.anchor || "middle";
+    if (anchor === "start") {
+      add(t.x, t.y - fs * 0.65);
+      add(t.x + tw, t.y + fs * 0.5);
+    } else if (anchor === "end") {
+      add(t.x - tw, t.y - fs * 0.65);
+      add(t.x, t.y + fs * 0.5);
+    } else {
+      add(t.x - tw / 2, t.y - fs * 0.65);
+      add(t.x + tw / 2, t.y + fs * 0.5);
+    }
+  }
+  if (!Number.isFinite(minX)) return null;
+  return { minX, minY, maxX, maxY };
+}
+
+export function addPhysicsBounds(item, add) {
+  const b = physicsItemBounds(item);
+  if (!b) return;
+  add(b.minX, b.minY);
+  add(b.maxX, b.maxY);
+}
+
+/** Mutates a cloned physics item by shifting all world coordinates by (dx, dy). */
+export function translatePhysicsItem(item, dx, dy) {
+  const out = structuredClone(item);
+  if (Number.isFinite(Number(out.x))) out.x = Number(out.x) + dx;
+  if (Number.isFinite(Number(out.y))) out.y = Number(out.y) + dy;
+  if (Number.isFinite(Number(out.x1))) out.x1 = Number(out.x1) + dx;
+  if (Number.isFinite(Number(out.y1))) out.y1 = Number(out.y1) + dy;
+  if (Number.isFinite(Number(out.x2))) out.x2 = Number(out.x2) + dx;
+  if (Number.isFinite(Number(out.y2))) out.y2 = Number(out.y2) + dy;
+  if (Array.isArray(out.points)) {
+    out.points = out.points.map((p) =>
+      Array.isArray(p)
+        ? [Number(p[0]) + dx, Number(p[1]) + dy]
+        : { ...p, x: Number(p.x) + dx, y: Number(p.y) + dy }
+    );
+  }
+  return out;
+}
+
+function resolveFill(fillKind, inkHex) {
+  if (fillKind === "ink") return inkHex;
+  if (fillKind === "paper") return "#ffffff";
+  if (fillKind === "gray") return "rgba(102,102,102,0.2)";
+  return "none";
+}
+
+function dashAttrFor(style, ink) {
+  if (!style || style === "solid") return "";
+  const arr = ink.dash(style);
+  if (!arr || !arr.length) return "";
+  return ` stroke-dasharray="${arr.map((d) => d.toFixed(2)).join(" ")}"`;
+}
+
+/**
+ * Render one normalized physics item to SVG markup.
+ */
+export function svgPhysicsItem(item, toS, ink, scale = 2) {
+  const parts = physicsItemParts(item);
+  const inkHex = elementStroke(item, { fallback: "#111" });
+  const baseSw = Number(ink.stroke) || 1.5;
+  let inner = "";
+
+  for (const pg of parts.polygons) {
+    const pts = (pg.points || []).map((p) => {
+      const s = toS(p.x, p.y);
+      return `${s.x.toFixed(2)},${s.y.toFixed(2)}`;
+    });
+    if (pts.length < 3) continue;
+    const fill = resolveFill(pg.fill, inkHex);
+    const stroke = pg.stroke === "none" ? "none" : inkHex;
+    const sw = (baseSw * (pg.strokeMult != null ? pg.strokeMult : 1)).toFixed(3);
+    const da = pg.stroke === "none" ? "" : dashAttrFor(pg.style, ink);
+    inner += `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}"${stroke !== "none" ? ` stroke-width="${sw}" stroke-linejoin="round"` : ""}${da} />\n`;
+  }
+
+  for (const l of parts.lines) {
+    const a = toS(l.x1, l.y1);
+    const b = toS(l.x2, l.y2);
+    const sw = (baseSw * (l.strokeMult != null ? l.strokeMult : 1)).toFixed(3);
+    const cap = l.cap || (l.style && l.style !== "solid" ? "butt" : "round");
+    const da = dashAttrFor(l.style, ink);
+    inner += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${inkHex}" stroke-width="${sw}" stroke-linecap="${cap}"${da} />\n`;
+  }
+
+  for (const pl of parts.polylines) {
+    const pts = (pl.points || []).map((p) => {
+      const s = toS(p.x, p.y);
+      return `${s.x.toFixed(2)},${s.y.toFixed(2)}`;
+    });
+    if (pts.length < 2) continue;
+    const sw = (baseSw * (pl.strokeMult != null ? pl.strokeMult : 1)).toFixed(3);
+    const cap = pl.style && pl.style !== "solid" ? "butt" : "round";
+    const da = dashAttrFor(pl.style, ink);
+    const tag = pl.closed ? "polygon" : "polyline";
+    const fill = pl.fill ? resolveFill(pl.fill, inkHex) : "none";
+    inner += `<${tag} points="${pts.join(" ")}" fill="${fill}" stroke="${inkHex}" stroke-width="${sw}" stroke-linecap="${cap}" stroke-linejoin="round"${da} />\n`;
+  }
+
+  for (const c of parts.circles) {
+    const sc = toS(c.cx, c.cy);
+    const sr = c.r * scale;
+    const fill = resolveFill(c.fill, inkHex);
+    const strokeMult = c.strokeMult != null ? c.strokeMult : 1;
+    const stroke = strokeMult > 0 ? inkHex : "none";
+    const sw = (baseSw * strokeMult).toFixed(3);
+    const da = strokeMult > 0 ? dashAttrFor(c.style, ink) : "";
+    inner += `<circle cx="${sc.x.toFixed(2)}" cy="${sc.y.toFixed(2)}" r="${sr.toFixed(2)}" fill="${fill}" stroke="${stroke}"${strokeMult > 0 ? ` stroke-width="${sw}"` : ""}${da} />\n`;
+  }
+
+  for (const a of parts.arcs) {
+    const sr = a.r * scale;
+    const p0 = toS(a.cx + Math.cos(a.a0) * a.r, a.cy + Math.sin(a.a0) * a.r);
+    const p1 = toS(a.cx + Math.cos(a.a1) * a.r, a.cy + Math.sin(a.a1) * a.r);
+    let delta = a.a1 - a.a0;
+    while (delta <= -Math.PI) delta += Math.PI * 2;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    const large = Math.abs(delta) > Math.PI ? 1 : 0;
+    const sweep = a.ccw ? 0 : 1;
+    const sw = (baseSw * (a.strokeMult != null ? a.strokeMult : 1)).toFixed(3);
+    const da = dashAttrFor(a.style, ink);
+    inner += `<path d="M${p0.x.toFixed(2)},${p0.y.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${p1.x.toFixed(2)},${p1.y.toFixed(2)}" fill="none" stroke="${inkHex}" stroke-width="${sw}" stroke-linecap="round"${da} />\n`;
+  }
+
+  for (const t of parts.texts) {
+    const sp = toS(t.x, t.y);
+    const fs = ink.fontForSize(t.size || 14);
+    const halo = ink.oneToOne
+      ? Math.min(2.4, Math.max(0.9, fs * 0.16))
+      : Math.max(3.5, fs * 0.28);
+    const deg = Number(t.rotate);
+    const rotAttr =
+      Number.isFinite(deg) && deg !== 0
+        ? `transform="rotate(${Math.round(deg * 1000) / 1000}, ${sp.x.toFixed(2)}, ${sp.y.toFixed(2)})"`
+        : "";
+    inner += svgPaintedText({
+      text: t.text || "",
+      x: sp.x,
+      y: sp.y,
+      fontPx: fs,
+      italicIfPlain: t.italicIfPlain !== false,
+      bold: !!t.bold,
+      anchor: t.anchor || "middle",
+      baseline: t.baseline || "middle",
+      fill: inkHex,
+      halo,
+      extra: rotAttr,
+    });
+  }
+
+  const attrs = svgDataAttrs(item);
+  return `<g data-physics-kind="${item.kind}"${attrs}>\n${inner}</g>\n`;
+}

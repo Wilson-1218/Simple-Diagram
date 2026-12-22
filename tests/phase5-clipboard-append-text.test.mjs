@@ -12,11 +12,11 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION bumped for phase5 clipboard/append/addText", () => {
-  assert.equal(APP_VERSION, "13.5.86");
+  assert.equal(APP_VERSION, "13.6.0");
 });
 
 test("stable top-level keys include texts (38)", () => {
-  assert.equal(STABLE_TOP_LEVEL_KEYS.length, 38);
+  assert.equal(STABLE_TOP_LEVEL_KEYS.length, 39);
   assert.ok(STABLE_TOP_LEVEL_KEYS.includes("texts"));
   const doc = emptyDiagram();
   assert.ok(Array.isArray(doc.texts));

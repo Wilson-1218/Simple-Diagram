@@ -6,6 +6,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { embedPhysicsIntoApp } from "./embed-physics.mjs";
+
+embedPhysicsIntoApp();
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const index = fs.readFileSync(path.join(root, "index.html"), "utf8");

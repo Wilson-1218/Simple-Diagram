@@ -11,7 +11,7 @@
 
 Schema: [`diagram-format.md`](diagram-format.md) · Module: `src/diagram/` · MCP: `mcp/server.mjs`
 
-**Pages-only AI guide (Gemini):** [`ai.html`](../ai.html) — **full ops catalog** (coord plots, fills, shapes, macros…). Share the tab with Gemini in Chrome; then user **Paste JSON**. Schema detail: [`diagram-format.md`](diagram-format.md).
+**AI discovery (MCP first · v13.6.0+):** Connect `mcp/server.mjs` (supported by Gemini Chatbot, Claude, Cursor, Codex). Call `list_ops` (with `category` or `op`), `get_guide` (`overview`\|`physics`\|`coord`\|`geometry`\|`charts`\|`rules`), or read MCP Resources `simple-diagram://guide/*`. Legacy static `ai.html` is deprecated. Schema detail: [`diagram-format.md`](diagram-format.md).
 
 ---
 
@@ -26,8 +26,8 @@ Schema: [`diagram-format.md`](diagram-format.md) · Module: `src/diagram/` · MC
 CLI:
 
 ```bash
-node tools/apply-ops.mjs --ops examples/ops-right-triangle.json --out /tmp/tri.json --validate
-node tools/validate-diagram.mjs /tmp/tri.json
+node tools/apply-ops.mjs --ops examples/ops-right-triangle.json --out /tmp/tri.json --validate --strict-warnings
+node tools/validate-diagram.mjs --strict-warnings /tmp/tri.json
 ```
 
 ---
@@ -94,7 +94,9 @@ Later fills paint on top. Opaque white (`#ffffff`, `opacity: 1`) is only for oth
 | `summarize_diagram` | Counts/ids without full geometry |
 | `validate_diagram` | Standalone check |
 | `load_example` | Bundled doc or ops array |
-| `list_ops` | Names + arg catalog |
+| `list_ops` | Live ops + arg catalog (filter by `category` or single `op`), `curveParamSpecs`, `circuitComponents` |
+| `get_guide` | Concise topic guide (`overview`\|`physics`\|`coord`\|`geometry`\|`charts`\|`rules`) |
+| MCP Resources | `simple-diagram://guide/overview`, `simple-diagram://guide/physics`, `simple-diagram://guide/coord`, `simple-diagram://schema/ops-catalog` |
 
 ---
 

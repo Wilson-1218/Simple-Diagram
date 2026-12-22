@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261130-release-v13.5.86" />
-  <title>Simple Diagram · v13.5.86</title>
+  <meta name="simple-diagram-build" content="20261222-release-v13.6.0" />
+  <title>Simple Diagram · v13.6.0</title>
   <style>
 :root {
   --bg: #e8e6e1;
@@ -2325,7 +2325,7 @@ body.dark-canvas .coord-curve-row {
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.5.86</span>
+            <span class="brand-sub">v13.6.0</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -3340,6 +3340,8 @@ square:4</textarea>
   /** @type {object[]} Dedicated box-and-whisker plots (ops / JSON; not rect+segment assemblies) */
   let boxWhiskers = [];
   let barCharts = [];
+  /** @type {object[]} HKDSE Physics elements (circuits, mechanics, optics/waves, EM). */
+  let physics = [];
   /** @type {{id:string,segmentId:string,pointId?:string}[]} */
   let midTicks = []; // ratio division ticks only (midpoint tool does not use these)
   /** @type {{id:string,segmentId:string,group:number,side?:number}[]} */
@@ -3874,7 +3876,7 @@ square:4</textarea>
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.5.86",
+      title_doc: "Simple Diagram · v13.6.0",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -4238,7 +4240,7 @@ square:4</textarea>
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.5.86",
+      title_doc: "Simple Diagram · v13.6.0",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -6844,6 +6846,7 @@ square:4</textarea>
       coordPlots,
       boxWhiskers,
       barCharts,
+      physics,
       nextLetter,
       labelFontSize,
       rightAngleSize,
@@ -6884,6 +6887,7 @@ square:4</textarea>
     coordPlots = (data.coordPlots || []).map((p) => normalizeCoordPlot(p) || p);
     boxWhiskers = (data.boxWhiskers || []).map((b) => normalizeBoxWhiskerRecord(b)).filter(Boolean);
     barCharts = (data.barCharts || []).map((b) => normalizeBarChartRecord(b)).filter(Boolean);
+    physics = Array.isArray(data.physics) ? structuredClone(data.physics) : [];
     midTicks = data.midTicks || [];
     parallelMarks = (data.parallelMarks || []).map((m) => ({
       ...m,
@@ -7218,6 +7222,8 @@ square:4</textarea>
     if (seg) return { type: "segment", id: seg.id };
     const fillHit = nearestFillHit(wx, wy);
     if (fillHit) return { type: "fill", id: fillHit.id };
+    const physHit = nearestPhysicsHit(wx, wy);
+    if (physHit) return { type: "physics", id: physHit.id };
     if (coordsOk) {
       const clab = nearestCoordCurveLabelHit(wx, wy);
       if (clab) return { type: "coordPlot", id: clab.plotId, curveId: clab.curveId, label: true };
@@ -7746,7 +7752,8 @@ square:4</textarea>
       !fills.length &&
       !coordPlots.length &&
       !boxWhiskers.length &&
-      !barCharts.length;
+      !barCharts.length &&
+      !physics.length;
     if (empty) {
       statusHint.textContent = "畫布已是空白";
       return;
@@ -7770,6 +7777,7 @@ square:4</textarea>
     coordPlots = [];
     boxWhiskers = [];
     barCharts = [];
+    physics = [];
     setSelection([]);
     draft = null;
     hoverSnap = null;
@@ -7854,6 +7862,8 @@ square:4</textarea>
       boxWhiskers = boxWhiskers.filter((p) => p.id !== id);
     } else if (type === "barChart") {
       barCharts = barCharts.filter((p) => p.id !== id);
+    } else if (type === "physics") {
+      physics = physics.filter((p) => p.id !== id);
     }
   }
 
@@ -8799,14 +8809,22 @@ square:4</textarea>
     if (!raw || typeof raw !== "object") return null;
     const plot = { ...raw };
     if (Array.isArray(raw.curves)) {
-      plot.curves = raw.curves.map((c) => ({
-        id: (c && c.id) || uid(),
-        type: c && c.type,
-        params: { ...((c && c.params) || {}) },
-        label: c && c.label ? { ...c.label } : undefined,
-        style: c && c.style,
-        domain: c && c.domain ? c.domain.slice() : undefined,
-      }));
+      plot.curves = raw.curves.map((c) => {
+        const out = {
+          id: (c && c.id) || uid(),
+          type: c && c.type,
+          params: { ...((c && c.params) || {}) },
+          label: c && c.label ? { ...c.label } : undefined,
+          style: c && c.style,
+          domain: c && c.domain ? c.domain.slice() : undefined,
+        };
+        if (c && c.color != null && String(c.color).trim() !== "") out.color = String(c.color).trim();
+        if (c && (c.role === "solution" || c.role === "question")) out.role = c.role;
+        if (c && Number.isInteger(Number(c.solutionStep)) && Number(c.solutionStep) > 0) {
+          out.solutionStep = Number(c.solutionStep);
+        }
+        return out;
+      });
     } else {
       delete plot.curves;
     }
@@ -9132,21 +9150,65 @@ square:4</textarea>
     }
     if (needsPosX) x0 = Math.max(x0, 1e-4);
     if (x1 <= x0) return pts;
+    let prevU = null;
     let prevV = null;
+    let prevIn = false;
+    const yLo = plot.ymin;
+    const yHi = plot.ymax;
+    const clipY = (u0, v0, u1, v1) => {
+      const in0 = v0 >= yLo - 1e-9 && v0 <= yHi + 1e-9;
+      const outV = in0 ? v1 : v0;
+      const bound = outV > yHi ? yHi : outV < yLo ? yLo : null;
+      if (bound == null) return null;
+      const dy = v1 - v0;
+      if (Math.abs(dy) < 1e-15) return null;
+      const t = (bound - v0) / dy;
+      if (t < -1e-6 || t > 1 + 1e-6) return null;
+      const tt = Math.min(1, Math.max(0, t));
+      return { u: u0 + tt * (u1 - u0), v: bound };
+    };
+    const crossWin = (u0, v0, u1, v1) => {
+      const dy = v1 - v0;
+      if (Math.abs(dy) < 1e-15) return null;
+      let t0 = (yLo - v0) / dy;
+      let t1 = (yHi - v0) / dy;
+      if (t0 > t1) [t0, t1] = [t1, t0];
+      const lo = Math.max(0, t0);
+      const hi = Math.min(1, t1);
+      if (hi - lo < 1e-8) return null;
+      return [
+        { u: u0 + lo * (u1 - u0), v: v0 + lo * dy },
+        { u: u0 + hi * (u1 - u0), v: v0 + hi * dy },
+      ];
+    };
     for (let i = 0; i <= n; i++) {
       const u = x0 + ((x1 - x0) * i) / n;
       const v = coordEvalY(curve, u, plot);
-      if (!Number.isFinite(v) || v < plot.ymin || v > plot.ymax) {
+      const finite = Number.isFinite(v);
+      const inside = finite && v >= yLo - 1e-9 && v <= yHi + 1e-9;
+      if (prevU != null && finite && Number.isFinite(prevV) && prevIn !== inside) {
+        const edge = clipY(prevU, prevV, u, v);
+        if (edge) pts.push(coordWorldFromAxis(plot, edge.u, edge.v));
+        if (!inside) pts.push(null);
+      } else if (prevU != null && !prevIn && !inside && finite && Number.isFinite(prevV)) {
+        const span = crossWin(prevU, prevV, u, v);
+        if (span) {
+          pts.push(coordWorldFromAxis(plot, span[0].u, span[0].v));
+          pts.push(coordWorldFromAxis(plot, span[1].u, span[1].v));
+          pts.push(null);
+        } else pts.push(null);
+      } else if (!inside) {
         pts.push(null);
-        prevV = null;
-        continue;
       }
-      // Break tan (and wild jumps) so asymptotes do not connect
-      if (type === "tan" && prevV != null && Math.abs(v - prevV) > (plot.ymax - plot.ymin) * 0.85) {
-        pts.push(null);
+      if (inside) {
+        if (type === "tan" && prevIn && Math.abs(v - prevV) > (yHi - yLo) * 0.85) {
+          pts.push(null);
+        }
+        pts.push(coordWorldFromAxis(plot, u, v));
       }
-      pts.push(coordWorldFromAxis(plot, u, v));
-      prevV = v;
+      prevU = u;
+      prevV = finite ? v : null;
+      prevIn = inside;
     }
     return pts;
   }
@@ -14219,6 +14281,2210 @@ square:4</textarea>
   }
 
 
+  /* @@PHYSICS_ENGINE_BEGIN@@ */
+  const PHYSICS_ENGINE = (() => {
+    // --- core.mjs ---
+    /**
+     * Shared math, primitive builders, bounding box, translation, and SVG emission
+     * for HKDSE Physics diagram elements.
+     *
+     * Every Physics element expands via physicsItemParts(item) into pure world-space
+     * primitives so Node SVG export and Browser Canvas rendering stay 100% identical.
+     */
+    
+    const DEG = Math.PI / 180;
+    
+    function num(v, fallback) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    }
+    
+    function reqNum(v, name, ctx) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) throw new Error(`${ctx}: ${name} must be a finite number`);
+      return n;
+    }
+    
+    function cleanStyle(s, fallback = "solid") {
+      if (s === "solid" || s === "dashed" || s === "dotted" || s === "dashdot") return s;
+      return fallback;
+    }
+    
+    function cleanStr(v) {
+      return v != null && String(v).trim() !== "" ? String(v).trim() : "";
+    }
+    
+    /** Local (u along axis, v perpendicular right-hand in y-down) -> world {x, y}. */
+    function frameTransform(ox, oy, cos, sin) {
+      return (u, v) => ({
+        x: ox + u * cos - v * sin,
+        y: oy + u * sin + v * cos,
+      });
+    }
+    
+    /** Empty primitive container. */
+    function emptyParts() {
+      return {
+        lines: [],
+        polylines: [],
+        circles: [],
+        arcs: [],
+        polygons: [],
+        texts: [],
+      };
+    }
+    
+    /** Merge src parts into dst parts. */
+    function mergeParts(dst, src) {
+      if (!src) return dst;
+      for (const k of ["lines", "polylines", "circles", "arcs", "polygons", "texts"]) {
+        if (src[k] && src[k].length) dst[k].push(...src[k]);
+      }
+      return dst;
+    }
+    
+    /**
+     * Push a filled triangular arrowhead pointing along (ux, uy) with tip at (tipX, tipY).
+     */
+    function pushFilledArrowHead(parts, tipX, tipY, ux, uy, len = 8.5, halfW = 3.4) {
+      const l = Math.hypot(ux, uy) || 1;
+      const dx = ux / l;
+      const dy = uy / l;
+      const px = -dy;
+      const py = dx;
+      const bx = tipX - dx * len;
+      const by = tipY - dy * len;
+      parts.polygons.push({
+        points: [
+          { x: tipX, y: tipY },
+          { x: bx + px * halfW, y: by + py * halfW },
+          { x: bx - px * halfW, y: by - py * halfW },
+        ],
+        fill: "ink",
+        stroke: "none",
+      });
+    }
+    
+    /**
+     * Push an open V-chevron arrowhead pointing along (ux, uy) with tip at (tipX, tipY).
+     */
+    function pushOpenArrowHead(parts, tipX, tipY, ux, uy, len = 7.5, halfW = 3.8, strokeMult = 1) {
+      const l = Math.hypot(ux, uy) || 1;
+      const dx = ux / l;
+      const dy = uy / l;
+      const px = -dy;
+      const py = dx;
+      const bx = tipX - dx * len;
+      const by = tipY - dy * len;
+      parts.polylines.push({
+        points: [
+          { x: bx + px * halfW, y: by + py * halfW },
+          { x: tipX, y: tipY },
+          { x: bx - px * halfW, y: by - py * halfW },
+        ],
+        closed: false,
+        style: "solid",
+        strokeMult,
+      });
+    }
+    
+    /**
+     * Resolve semantic side ("above"|"below"|"left"|"right"|1|-1) into ±1
+     * relative to the perpendicular normal (-uy, ux) of unit vector (ux, uy).
+     * In canvas y-down, (ux=1, uy=0) has normal (0, 1) = downward ("below").
+     */
+    function resolveSideSign(side, ux, uy, defaultSign = -1) {
+      if (side === 1 || side === "1") return 1;
+      if (side === -1 || side === "-1") return -1;
+      if (typeof side !== "string" || !side.trim()) return defaultSign;
+      const s = side.trim().toLowerCase();
+      const nx = -uy;
+      const ny = ux;
+      if (s === "above" || s === "top" || s === "up") return ny < -1e-6 ? 1 : ny > 1e-6 ? -1 : defaultSign;
+      if (s === "below" || s === "bottom" || s === "down") return ny > 1e-6 ? 1 : ny < -1e-6 ? -1 : defaultSign;
+      if (s === "right") return nx > 1e-6 ? 1 : nx < -1e-6 ? -1 : defaultSign;
+      if (s === "left") return nx < -1e-6 ? 1 : nx > 1e-6 ? -1 : defaultSign;
+      return defaultSign;
+    }
+    
+    /**
+     * Resolve two-endpoint geometry from (x1,y1,x2,y2) OR (x,y,length,deg).
+     */
+    function normalizeEndpoints(raw, ctx, defaultLen = 64) {
+      if (raw.x1 != null && raw.y1 != null && raw.x2 != null && raw.y2 != null) {
+        const x1 = reqNum(raw.x1, "x1", ctx);
+        const y1 = reqNum(raw.y1, "y1", ctx);
+        const x2 = reqNum(raw.x2, "x2", ctx);
+        const y2 = reqNum(raw.y2, "y2", ctx);
+        if (Math.hypot(x2 - x1, y2 - y1) < 1e-6) {
+          throw new Error(`${ctx}: endpoints (x1,y1) and (x2,y2) must differ`);
+        }
+        return { x1, y1, x2, y2 };
+      }
+      if (raw.x != null && raw.y != null) {
+        const x = reqNum(raw.x, "x", ctx);
+        const y = reqNum(raw.y, "y", ctx);
+        const length = num(raw.length, defaultLen);
+        if (!(length > 1e-6)) throw new Error(`${ctx}: length must be > 0`);
+        const deg = num(raw.deg != null ? raw.deg : raw.angleDeg, 0);
+        const rad = deg * DEG;
+        const half = length / 2;
+        return {
+          x1: x - Math.cos(rad) * half,
+          y1: y - Math.sin(rad) * half,
+          x2: x + Math.cos(rad) * half,
+          y2: y + Math.sin(rad) * half,
+        };
+      }
+      throw new Error(`${ctx}: provide (x1,y1,x2,y2) or (x,y,length?,deg?)`);
+    }
+    
+    /**
+     * Copy optional appearance fields onto a normalized physics item.
+     */
+    function copyPhysicsMeta(dst, raw) {
+      if (typeof raw.id === "string" && raw.id) dst.id = raw.id;
+      if (raw.role === "solution") dst.role = "solution";
+      else if (raw.role === "question") dst.role = "question";
+      if (raw.color != null && String(raw.color).trim() !== "") dst.color = String(raw.color).trim();
+      const step = Number(raw.solutionStep);
+      if (Number.isInteger(step) && step > 0) dst.solutionStep = step;
+      return dst;
+    }
+
+    // --- circuits.mjs ---
+    /**
+     * HKDSE Physics Circuit primitives (IEC / British exam style).
+     * - Resistors: hollow rectangle (not US zigzag unless style:"zigzag")
+     * - Variable resistor / rheostat: hollow rectangle with piercing diagonal arrow
+     * - Bulb / lamp: circle with internal filament arc (default) or cross
+     * - Battery / cell: alternating long-thin (+) and short-thick (-) plates
+     * - AC supply: circle with vector sine wave (or open terminals o ~ o)
+     * - Switch, ammeter, voltmeter, galvanometer, capacitor, diode, fuse, ground, terminal, junction, box
+     * - Orthogonal wires with optional junction dots & current arrow
+     */
+    
+    
+    const CIRCUIT_COMPONENTS = new Set([
+      "cell",
+      "battery",
+      "ac",
+      "resistor",
+      "varResistor",
+      "bulb",
+      "switch",
+      "ammeter",
+      "voltmeter",
+      "galvanometer",
+      "capacitor",
+      "diode",
+      "fuse",
+      "ground",
+      "terminal",
+      "junction",
+      "box",
+    ]);
+    
+    const COMPONENT_ALIASES = {
+      rheostat: "varResistor",
+      variableresistor: "varResistor",
+      varresistor: "varResistor",
+      potentiometer: "varResistor",
+      lamp: "bulb",
+      lightbulb: "bulb",
+      acsource: "ac",
+      acsupply: "ac",
+      mains: "ac",
+      earth: "ground",
+      gnd: "ground",
+      node: "junction",
+      dot: "junction",
+      placeholder: "box",
+    };
+    
+    const SINGLE_POINT_COMPONENTS = new Set(["ground", "terminal", "junction"]);
+    
+    function canonicalComponentType(raw) {
+      if (raw == null) return "";
+      const s = String(raw).trim();
+      if (CIRCUIT_COMPONENTS.has(s)) return s;
+      const low = s.toLowerCase().replace(/[\s_-]+/g, "");
+      if (COMPONENT_ALIASES[low]) return COMPONENT_ALIASES[low];
+      for (const name of CIRCUIT_COMPONENTS) {
+        if (name.toLowerCase() === low) return name;
+      }
+      return s;
+    }
+    
+    function normalizeCircuitComponent(raw) {
+      const ctx = "addCircuitComponent";
+      const comp = canonicalComponentType(
+        raw.component != null ? raw.component : raw.type != null ? raw.type : raw.subtype
+      );
+      if (!CIRCUIT_COMPONENTS.has(comp)) {
+        throw new Error(
+          `${ctx}: unknown component "${comp}". Allowed: ${[...CIRCUIT_COMPONENTS].join(", ")}`
+        );
+      }
+      const item = { kind: "circuitComponent", component: comp };
+      copyPhysicsMeta(item, raw);
+    
+      if (SINGLE_POINT_COMPONENTS.has(comp)) {
+        item.x = reqNum(raw.x != null ? raw.x : raw.x1, "x", ctx);
+        item.y = reqNum(raw.y != null ? raw.y : raw.y1, "y", ctx);
+        if (comp === "ground") item.deg = num(raw.deg, 90);
+      } else {
+        const ep = normalizeEndpoints(raw, ctx, 64);
+        item.x1 = ep.x1;
+        item.y1 = ep.y1;
+        item.x2 = ep.x2;
+        item.y2 = ep.y2;
+      }
+    
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.labelSide != null && raw.labelSide !== "") item.labelSide = raw.labelSide;
+      if (raw.labelOffset != null && Number.isFinite(Number(raw.labelOffset))) {
+        item.labelOffset = Number(raw.labelOffset);
+      }
+      if (raw.labelSize != null && Number.isFinite(Number(raw.labelSize))) {
+        item.labelSize = Number(raw.labelSize);
+      }
+      if (raw.style != null) item.style = cleanStyle(raw.style, "solid");
+      if (comp === "battery") {
+        const cells = Math.max(2, Math.min(6, Math.round(num(raw.cells, 2))));
+        item.cells = cells;
+      }
+      if (comp === "cell" || comp === "battery") {
+        if (raw.polarity === true) item.polarity = true;
+        if (raw.reverse === true) item.reverse = true;
+      }
+      if (comp === "bulb") {
+        item.bulbStyle = raw.bulbStyle === "cross" ? "cross" : "filament";
+      }
+      if (comp === "ac") {
+        item.acStyle = raw.acStyle === "terminals" ? "terminals" : "circle";
+      }
+      if (comp === "switch") {
+        item.closed = raw.closed === true;
+      }
+      if (comp === "resistor" && raw.zigzag === true) {
+        item.zigzag = true;
+      }
+      if (comp === "box") {
+        item.style = cleanStyle(raw.style, "dashed");
+      }
+      if (raw.scale != null && Number.isFinite(Number(raw.scale)) && Number(raw.scale) > 0) {
+        item.scale = Number(raw.scale);
+      }
+      return item;
+    }
+    
+    function circuitComponentParts(item) {
+      const parts = emptyParts();
+      const comp = item.component;
+      const sc = num(item.scale, 1);
+    
+      if (SINGLE_POINT_COMPONENTS.has(comp)) {
+        const x = item.x;
+        const y = item.y;
+        if (comp === "terminal") {
+          parts.circles.push({ cx: x, cy: y, r: 3.3 * sc, fill: "paper", strokeMult: 1 });
+          if (item.label) {
+            const off = num(item.labelOffset, 14);
+            const side = String(item.labelSide || "left").toLowerCase();
+            const dx = side === "right" ? off : side === "left" ? -off : 0;
+            const dy = side === "above" ? -off : side === "below" ? off : 0;
+            parts.texts.push({
+              x: x + dx,
+              y: y + dy,
+              text: item.label,
+              size: num(item.labelSize, 14),
+              anchor: "middle",
+              baseline: "middle",
+              italicIfPlain: true,
+            });
+          }
+          return parts;
+        }
+        if (comp === "junction") {
+          parts.circles.push({ cx: x, cy: y, r: 2.8 * sc, fill: "ink", strokeMult: 0 });
+          if (item.label) {
+            const off = num(item.labelOffset, 14);
+            parts.texts.push({
+              x,
+              y: y - off,
+              text: item.label,
+              size: num(item.labelSize, 14),
+              anchor: "middle",
+              baseline: "middle",
+              italicIfPlain: true,
+            });
+          }
+          return parts;
+        }
+        // ground / earth symbol
+        const rad = num(item.deg, 90) * DEG;
+        const tr = frameTransform(x, y, Math.cos(rad), Math.sin(rad));
+        const stem = 14 * sc;
+        const p0 = tr(0, 0);
+        const p1 = tr(stem, 0);
+        parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid" });
+        const bars = [
+          { u: stem, half: 9.5 * sc },
+          { u: stem + 4.2 * sc, half: 6.2 * sc },
+          { u: stem + 8.4 * sc, half: 3.0 * sc },
+        ];
+        for (const b of bars) {
+          const a = tr(b.u, -b.half);
+          const c = tr(b.u, b.half);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: c.x, y2: c.y, style: "solid" });
+        }
+        if (item.label) {
+          const lp = tr(stem + 18 * sc, 0);
+          parts.texts.push({
+            x: lp.x,
+            y: lp.y,
+            text: item.label,
+            size: num(item.labelSize, 13),
+            anchor: "middle",
+            baseline: "middle",
+            italicIfPlain: false,
+          });
+        }
+        return parts;
+      }
+    
+      // Two-terminal component along (x1,y1) -> (x2,y2)
+      const dx = item.x2 - item.x1;
+      const dy = item.y2 - item.y1;
+      const totalLen = Math.hypot(dx, dy) || 1;
+      const ux = dx / totalLen;
+      const uy = dy / totalLen;
+      const mx = (item.x1 + item.x2) / 2;
+      const my = (item.y1 + item.y2) / 2;
+      const tr = frameTransform(mx, my, ux, uy);
+    
+      let bodyHalf = 18 * sc;
+      let labelClear = 18 * sc;
+    
+      const pushLead = (uStart, uEnd) => {
+        if (uEnd - uStart <= 0.25) return;
+        const a = tr(uStart, 0);
+        const b = tr(uEnd, 0);
+        parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "solid" });
+      };
+    
+      if (comp === "resistor" || comp === "varResistor" || comp === "fuse" || comp === "box") {
+        const bh = 7 * sc;
+        bodyHalf = Math.min(totalLen * 0.42, 18 * sc);
+        labelClear = bh + 12;
+        if (comp === "resistor" && item.zigzag) {
+          const n = 6;
+          const pts = [tr(-bodyHalf, 0)];
+          for (let i = 0; i < n; i++) {
+            const u = -bodyHalf + ((i + 0.5) / n) * (2 * bodyHalf);
+            const v = (i % 2 === 0 ? -1 : 1) * bh;
+            pts.push(tr(u, v));
+          }
+          pts.push(tr(bodyHalf, 0));
+          parts.polylines.push({ points: pts, closed: false, style: "solid" });
+        } else {
+          const rectStyle = comp === "box" ? item.style || "dashed" : "solid";
+          parts.polygons.push({
+            points: [
+              tr(-bodyHalf, -bh),
+              tr(bodyHalf, -bh),
+              tr(bodyHalf, bh),
+              tr(-bodyHalf, bh),
+            ],
+            fill: "paper",
+            stroke: "ink",
+            style: rectStyle,
+          });
+          if (comp === "fuse") {
+            const a = tr(-bodyHalf, 0);
+            const b = tr(bodyHalf, 0);
+            parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "solid" });
+          }
+          if (comp === "varResistor") {
+            // Diagonal piercing arrow bottom-left to top-right (HKDSE standard)
+            const s0 = tr(-bodyHalf * 0.72, bh + 6 * sc);
+            const s1 = tr(bodyHalf * 0.78, -(bh + 6.5 * sc));
+            parts.lines.push({ x1: s0.x, y1: s0.y, x2: s1.x, y2: s1.y, style: "solid" });
+            pushOpenArrowHead(parts, s1.x, s1.y, s1.x - s0.x, s1.y - s0.y, 6.5 * sc, 3.2 * sc, 1);
+            labelClear = bh + 16 * sc;
+          }
+        }
+        pushLead(-totalLen / 2, -bodyHalf);
+        pushLead(bodyHalf, totalLen / 2);
+      } else if (comp === "cell" || comp === "battery") {
+        const count = comp === "battery" ? item.cells || 2 : 1;
+        const dir = item.reverse ? -1 : 1;
+        const plateGap = 5.5 * sc;
+        const pairGap = 7.5 * sc;
+        const longH = 13.5 * sc;
+        const shortH = 7 * sc;
+        const span = count * plateGap + (count - 1) * pairGap;
+        bodyHalf = span / 2;
+        labelClear = longH + 11;
+        for (let i = 0; i < count; i++) {
+          const u0 = -bodyHalf + i * (plateGap + pairGap);
+          const uLong = dir === 1 ? u0 : u0 + plateGap;
+          const uShort = dir === 1 ? u0 + plateGap : u0;
+          const la = tr(uLong, -longH);
+          const lb = tr(uLong, longH);
+          parts.lines.push({ x1: la.x, y1: la.y, x2: lb.x, y2: lb.y, style: "solid", strokeMult: 1 });
+          const sa = tr(uShort, -shortH);
+          const sb = tr(uShort, shortH);
+          parts.lines.push({ x1: sa.x, y1: sa.y, x2: sb.x, y2: sb.y, style: "solid", strokeMult: 2.1, cap: "butt" });
+          if (i < count - 1) {
+            const ga = tr(u0 + plateGap, 0);
+            const gb = tr(u0 + plateGap + pairGap, 0);
+            parts.lines.push({ x1: ga.x, y1: ga.y, x2: gb.x, y2: gb.y, style: "dashed", strokeMult: 0.9 });
+          }
+        }
+        if (item.polarity) {
+          const plusPos = tr(dir === 1 ? -bodyHalf - 7 * sc : bodyHalf + 7 * sc, -longH + 2);
+          const minusPos = tr(dir === 1 ? bodyHalf + 7 * sc : -bodyHalf - 7 * sc, -longH + 2);
+          parts.texts.push({ x: plusPos.x, y: plusPos.y, text: "+", size: 12, anchor: "middle", baseline: "middle", italicIfPlain: false });
+          parts.texts.push({ x: minusPos.x, y: minusPos.y, text: "−", size: 12, anchor: "middle", baseline: "middle", italicIfPlain: false });
+        }
+        pushLead(-totalLen / 2, -bodyHalf);
+        pushLead(bodyHalf, totalLen / 2);
+      } else if (comp === "bulb") {
+        const r = 13 * sc;
+        bodyHalf = r;
+        labelClear = r + 11;
+        parts.circles.push({ cx: mx, cy: my, r, fill: "paper", strokeMult: 1 });
+        if (item.bulbStyle === "cross") {
+          const d = r * 0.7071;
+          const p1 = tr(-d, -d), p2 = tr(d, d), p3 = tr(d, -d), p4 = tr(-d, d);
+          parts.lines.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, style: "solid" });
+          parts.lines.push({ x1: p3.x, y1: p3.y, x2: p4.x, y2: p4.y, style: "solid" });
+        } else {
+          // HKDSE standard filament loop inside circle
+          const loopR = r * 0.42;
+          const a = tr(-r, 0), b = tr(-loopR, 0);
+          const c = tr(loopR, 0), d = tr(r, 0);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "solid" });
+          parts.lines.push({ x1: c.x, y1: c.y, x2: d.x, y2: d.y, style: "solid" });
+          // Semicircle filament arch in local -v (upward for horizontal bulb)
+          const pts = [];
+          const steps = 16;
+          for (let i = 0; i <= steps; i++) {
+            const theta = Math.PI - (i / steps) * Math.PI;
+            pts.push(tr(Math.cos(theta) * loopR, -Math.sin(theta) * loopR));
+          }
+          parts.polylines.push({ points: pts, closed: false, style: "solid" });
+        }
+        pushLead(-totalLen / 2, -bodyHalf);
+        pushLead(bodyHalf, totalLen / 2);
+      } else if (comp === "ammeter" || comp === "voltmeter" || comp === "galvanometer") {
+        const r = 13.5 * sc;
+        bodyHalf = r;
+        labelClear = r + 11;
+        parts.circles.push({ cx: mx, cy: my, r, fill: "paper", strokeMult: 1 });
+        const glyph = comp === "ammeter" ? "A" : comp === "voltmeter" ? "V" : "G";
+        parts.texts.push({
+          x: mx,
+          y: my,
+          text: glyph,
+          size: 14 * sc,
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: false,
+        });
+        pushLead(-totalLen / 2, -bodyHalf);
+        pushLead(bodyHalf, totalLen / 2);
+      } else if (comp === "ac") {
+        if (item.acStyle === "terminals") {
+          bodyHalf = 13 * sc;
+          labelClear = 14 * sc;
+          const tL = tr(-bodyHalf, 0);
+          const tR = tr(bodyHalf, 0);
+          parts.circles.push({ cx: tL.x, cy: tL.y, r: 3 * sc, fill: "paper", strokeMult: 1 });
+          parts.circles.push({ cx: tR.x, cy: tR.y, r: 3 * sc, fill: "paper", strokeMult: 1 });
+          // Sine wave symbol ~ between terminals
+          const wavePts = [];
+          for (let i = 0; i <= 16; i++) {
+            const t = i / 16;
+            const u = (t - 0.5) * 11 * sc;
+            const v = -Math.sin(t * Math.PI * 2) * 2.8 * sc;
+            wavePts.push(tr(u, v));
+          }
+          parts.polylines.push({ points: wavePts, closed: false, style: "solid" });
+          pushLead(-totalLen / 2, -bodyHalf - 3 * sc);
+          pushLead(bodyHalf + 3 * sc, totalLen / 2);
+        } else {
+          const r = 13.5 * sc;
+          bodyHalf = r;
+          labelClear = r + 11;
+          parts.circles.push({ cx: mx, cy: my, r, fill: "paper", strokeMult: 1 });
+          const wavePts = [];
+          for (let i = 0; i <= 16; i++) {
+            const t = i / 16;
+            const u = (t - 0.5) * r * 1.15;
+            const v = -Math.sin(t * Math.PI * 2) * r * 0.28;
+            wavePts.push(tr(u, v));
+          }
+          parts.polylines.push({ points: wavePts, closed: false, style: "solid" });
+          pushLead(-totalLen / 2, -bodyHalf);
+          pushLead(bodyHalf, totalLen / 2);
+        }
+      } else if (comp === "switch") {
+        bodyHalf = Math.min(totalLen * 0.36, 13 * sc);
+        const termR = 2.8 * sc;
+        labelClear = 16 * sc;
+        const tL = tr(-bodyHalf, 0);
+        const tR = tr(bodyHalf, 0);
+        if (item.closed) {
+          parts.lines.push({ x1: tL.x, y1: tL.y, x2: tR.x, y2: tR.y, style: "solid" });
+        } else {
+          const leverEnd = tr(bodyHalf * 0.88, -11.5 * sc);
+          parts.lines.push({ x1: tL.x, y1: tL.y, x2: leverEnd.x, y2: leverEnd.y, style: "solid" });
+        }
+        parts.circles.push({ cx: tL.x, cy: tL.y, r: termR, fill: "paper", strokeMult: 1 });
+        parts.circles.push({ cx: tR.x, cy: tR.y, r: termR, fill: "paper", strokeMult: 1 });
+        pushLead(-totalLen / 2, -bodyHalf - termR);
+        pushLead(bodyHalf + termR, totalLen / 2);
+      } else if (comp === "capacitor") {
+        bodyHalf = 3.5 * sc;
+        const hh = 12 * sc;
+        labelClear = hh + 11;
+        const a1 = tr(-bodyHalf, -hh), a2 = tr(-bodyHalf, hh);
+        const b1 = tr(bodyHalf, -hh), b2 = tr(bodyHalf, hh);
+        parts.lines.push({ x1: a1.x, y1: a1.y, x2: a2.x, y2: a2.y, style: "solid", strokeMult: 1.25 });
+        parts.lines.push({ x1: b1.x, y1: b1.y, x2: b2.x, y2: b2.y, style: "solid", strokeMult: 1.25 });
+        pushLead(-totalLen / 2, -bodyHalf);
+        pushLead(bodyHalf, totalLen / 2);
+      } else if (comp === "diode") {
+        bodyHalf = 9 * sc;
+        const hh = 9 * sc;
+        labelClear = hh + 11;
+        parts.polygons.push({
+          points: [tr(-bodyHalf, -hh), tr(bodyHalf, 0), tr(-bodyHalf, hh)],
+          fill: "paper",
+          stroke: "ink",
+          style: "solid",
+        });
+        const b1 = tr(bodyHalf, -hh), b2 = tr(bodyHalf, hh);
+        parts.lines.push({ x1: b1.x, y1: b1.y, x2: b2.x, y2: b2.y, style: "solid", strokeMult: 1.2 });
+        pushLead(-totalLen / 2, -bodyHalf);
+        pushLead(bodyHalf, totalLen / 2);
+      }
+    
+      if (item.label) {
+        const sign = resolveSideSign(item.labelSide, ux, uy, -1);
+        const dist = num(item.labelOffset, labelClear);
+        const lp = tr(0, sign * dist);
+        parts.texts.push({
+          x: lp.x,
+          y: lp.y,
+          text: item.label,
+          size: num(item.labelSize, 14),
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: true,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizeWire(raw) {
+      const ctx = "addWire";
+      let pts = [];
+      if (Array.isArray(raw.points) && raw.points.length >= 2) {
+        pts = raw.points.map((p, i) => {
+          if (Array.isArray(p) && p.length >= 2) {
+            return { x: reqNum(p[0], `points[${i}][0]`, ctx), y: reqNum(p[1], `points[${i}][1]`, ctx) };
+          }
+          if (p && typeof p === "object") {
+            return { x: reqNum(p.x, `points[${i}].x`, ctx), y: reqNum(p.y, `points[${i}].y`, ctx) };
+          }
+          throw new Error(`${ctx}: points[${i}] must be [x,y] or {x,y}`);
+        });
+      } else if (raw.x1 != null && raw.y1 != null && raw.x2 != null && raw.y2 != null) {
+        const x1 = reqNum(raw.x1, "x1", ctx);
+        const y1 = reqNum(raw.y1, "y1", ctx);
+        const x2 = reqNum(raw.x2, "x2", ctx);
+        const y2 = reqNum(raw.y2, "y2", ctx);
+        const route = String(raw.route || "direct").toLowerCase();
+        if (route === "hv" && Math.abs(x2 - x1) > 1e-6 && Math.abs(y2 - y1) > 1e-6) {
+          pts = [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }];
+        } else if (route === "vh" && Math.abs(x2 - x1) > 1e-6 && Math.abs(y2 - y1) > 1e-6) {
+          pts = [{ x: x1, y: y1 }, { x: x1, y: y2 }, { x: x2, y: y2 }];
+        } else {
+          pts = [{ x: x1, y: y1 }, { x: x2, y: y2 }];
+        }
+      } else {
+        throw new Error(`${ctx}: provide points:[[x,y],...] (≥2) or (x1,y1,x2,y2)`);
+      }
+    
+      const item = {
+        kind: "wire",
+        points: pts,
+        style: cleanStyle(raw.style, "solid"),
+      };
+      copyPhysicsMeta(item, raw);
+      if (raw.startDot === true) item.startDot = true;
+      if (raw.endDot === true) item.endDot = true;
+      if (Array.isArray(raw.dots)) {
+        item.dots = raw.dots.map((i) => Number(i)).filter((i) => Number.isInteger(i) && i >= 0 && i < pts.length);
+      }
+      if (raw.currentArrow != null && raw.currentArrow !== false) {
+        if (typeof raw.currentArrow === "object") {
+          item.currentArrow = {
+            segment: Math.max(0, Math.min(pts.length - 2, Math.floor(num(raw.currentArrow.segment, 0)))),
+            t: Math.min(0.9, Math.max(0.1, num(raw.currentArrow.t, 0.5))),
+            dir: raw.currentArrow.dir === "reverse" || raw.currentArrow.dir === -1 ? -1 : 1,
+            label: cleanStr(raw.currentArrow.label),
+            labelSide: raw.currentArrow.labelSide,
+          };
+        } else {
+          const dir = String(raw.currentArrow).toLowerCase() === "reverse" ? -1 : 1;
+          item.currentArrow = {
+            segment: 0,
+            t: 0.5,
+            dir,
+            label: cleanStr(raw.label),
+            labelSide: raw.labelSide,
+          };
+        }
+      }
+      return item;
+    }
+    
+    function wireParts(item) {
+      const parts = emptyParts();
+      const pts = item.points || [];
+      if (pts.length < 2) return parts;
+      parts.polylines.push({
+        points: pts.map((p) => ({ x: p.x, y: p.y })),
+        closed: false,
+        style: item.style || "solid",
+      });
+      const dotIdx = new Set(item.dots || []);
+      if (item.startDot) dotIdx.add(0);
+      if (item.endDot) dotIdx.add(pts.length - 1);
+      for (const idx of dotIdx) {
+        const p = pts[idx];
+        if (p) parts.circles.push({ cx: p.x, cy: p.y, r: 2.8, fill: "ink", strokeMult: 0 });
+      }
+      if (item.currentArrow) {
+        const ca = item.currentArrow;
+        const i = Math.max(0, Math.min(pts.length - 2, ca.segment || 0));
+        const a = pts[i];
+        const b = pts[i + 1];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len > 1e-6) {
+          const t = ca.t != null ? ca.t : 0.5;
+          const mx = a.x + dx * t;
+          const my = a.y + dy * t;
+          const ux = (dx / len) * (ca.dir === -1 ? -1 : 1);
+          const uy = (dy / len) * (ca.dir === -1 ? -1 : 1);
+          pushFilledArrowHead(parts, mx + ux * 4, my + uy * 4, ux, uy, 8, 3.2);
+          if (ca.label) {
+            const sign = resolveSideSign(ca.labelSide, dx / len, dy / len, -1);
+            parts.texts.push({
+              x: mx + (-dy / len) * sign * 14,
+              y: my + (dx / len) * sign * 14,
+              text: ca.label,
+              size: 14,
+              anchor: "middle",
+              baseline: "middle",
+              italicIfPlain: true,
+            });
+          }
+        }
+      }
+      return parts;
+    }
+
+    // --- mechanics.mjs ---
+    /**
+     * HKDSE Physics Mechanics & Free-Body Diagram primitives:
+     * - vector (force / velocity / acceleration arrows with math labels)
+     * - surface (ground / wall / ceiling / inclined plane with 45° diagonal hatch)
+     * - block (horizontal or tilted on incline, optional wheels for cart)
+     * - pulley (wheel + axle + optional mount bracket)
+     * - spring (zigzag or helical coils with lead stubs)
+     */
+    
+    
+    function normalizeVector(raw) {
+      const ctx = "addVector";
+      let x1;
+      let y1;
+      let x2;
+      let y2;
+      if (raw.x1 != null && raw.y1 != null && raw.x2 != null && raw.y2 != null) {
+        x1 = reqNum(raw.x1, "x1", ctx);
+        y1 = reqNum(raw.y1, "y1", ctx);
+        x2 = reqNum(raw.x2, "x2", ctx);
+        y2 = reqNum(raw.y2, "y2", ctx);
+      } else if (raw.x != null && raw.y != null) {
+        x1 = reqNum(raw.x, "x", ctx);
+        y1 = reqNum(raw.y, "y", ctx);
+        if (raw.dx != null || raw.dy != null) {
+          x2 = x1 + num(raw.dx, 0);
+          y2 = y1 + num(raw.dy, 0);
+        } else {
+          const length = reqNum(raw.length != null ? raw.length : 60, "length", ctx);
+          if (!(length > 1e-6)) throw new Error(`${ctx}: length must be > 0`);
+          const deg = num(raw.deg != null ? raw.deg : raw.angleDeg, 0);
+          x2 = x1 + Math.cos(deg * DEG) * length;
+          y2 = y1 + Math.sin(deg * DEG) * length;
+        }
+      } else {
+        throw new Error(`${ctx}: provide (x1,y1,x2,y2) or (x,y,length,deg)`);
+      }
+      if (Math.hypot(x2 - x1, y2 - y1) < 1e-6) {
+        throw new Error(`${ctx}: vector length must be > 0`);
+      }
+      const item = {
+        kind: "vector",
+        x1,
+        y1,
+        x2,
+        y2,
+        style: cleanStyle(raw.style, "solid"),
+        headStyle:
+          raw.headStyle === "open" || raw.headStyle === "double" ? raw.headStyle : "filled",
+      };
+      copyPhysicsMeta(item, raw);
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.labelPos === "mid" || raw.labelPos === "side" || raw.labelPos === "tip" || raw.labelPos === "start") {
+        item.labelPos = raw.labelPos;
+      }
+      if (raw.labelSide != null && raw.labelSide !== "") item.labelSide = raw.labelSide;
+      if (raw.labelOx != null && Number.isFinite(Number(raw.labelOx))) item.labelOx = Number(raw.labelOx);
+      if (raw.labelOy != null && Number.isFinite(Number(raw.labelOy))) item.labelOy = Number(raw.labelOy);
+      if (raw.labelSize != null && Number.isFinite(Number(raw.labelSize))) item.labelSize = Number(raw.labelSize);
+      if (raw.headSize != null && Number.isFinite(Number(raw.headSize))) item.headSize = Number(raw.headSize);
+      if (raw.rotateLabel === true) item.rotateLabel = true;
+      return item;
+    }
+    
+    function vectorParts(item) {
+      const parts = emptyParts();
+      const dx = item.x2 - item.x1;
+      const dy = item.y2 - item.y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const headLen = num(item.headSize, 9);
+      const headHalf = headLen * 0.4;
+    
+      if (item.headStyle === "open") {
+        parts.lines.push({ x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2, style: item.style });
+        pushOpenArrowHead(parts, item.x2, item.y2, ux, uy, headLen, headHalf * 1.1);
+      } else if (item.headStyle === "double") {
+        // Double arrowhead near tip (acceleration / velocity convention)
+        const trim = Math.min(headLen * 0.7, len * 0.4);
+        parts.lines.push({
+          x1: item.x1,
+          y1: item.y1,
+          x2: item.x2 - ux * trim,
+          y2: item.y2 - uy * trim,
+          style: item.style,
+        });
+        pushFilledArrowHead(parts, item.x2, item.y2, ux, uy, headLen, headHalf);
+        if (len > headLen * 2.2) {
+          pushFilledArrowHead(parts, item.x2 - ux * (headLen * 0.85), item.y2 - uy * (headLen * 0.85), ux, uy, headLen, headHalf);
+        }
+      } else {
+        const trim = Math.min(headLen * 0.72, len * 0.45);
+        parts.lines.push({
+          x1: item.x1,
+          y1: item.y1,
+          x2: item.x2 - ux * trim,
+          y2: item.y2 - uy * trim,
+          style: item.style,
+        });
+        pushFilledArrowHead(parts, item.x2, item.y2, ux, uy, headLen, headHalf);
+      }
+    
+      if (item.label) {
+        const pos = item.labelPos || "tip";
+        let lx;
+        let ly;
+        if (pos === "mid" || pos === "side") {
+          const sign = resolveSideSign(item.labelSide, ux, uy, -1);
+          lx = (item.x1 + item.x2) / 2 + (-uy) * sign * 14;
+          ly = (item.y1 + item.y2) / 2 + ux * sign * 14;
+        } else if (pos === "start") {
+          lx = item.x1 - ux * 14;
+          ly = item.y1 - uy * 14;
+        } else {
+          // tip: extend past tip along arrow direction
+          lx = item.x2 + ux * 14;
+          ly = item.y2 + uy * 14;
+        }
+        if (item.labelOx != null) lx += item.labelOx;
+        if (item.labelOy != null) ly += item.labelOy;
+        let rotate = 0;
+        if (item.rotateLabel) {
+          let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+          if (deg > 90) deg -= 180;
+          if (deg < -90) deg += 180;
+          rotate = deg;
+        }
+        parts.texts.push({
+          x: lx,
+          y: ly,
+          text: item.label,
+          size: num(item.labelSize, 14),
+          anchor: "middle",
+          baseline: "middle",
+          rotate,
+          italicIfPlain: true,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizeSurface(raw) {
+      const ctx = "addSurface";
+      const ep = normalizeEndpoints(raw, ctx, 180);
+      const item = {
+        kind: "surface",
+        x1: ep.x1,
+        y1: ep.y1,
+        x2: ep.x2,
+        y2: ep.y2,
+        hatchSide: raw.hatchSide != null ? raw.hatchSide : "below",
+        hatchSpacing: Math.max(3, num(raw.hatchSpacing, 8)),
+        hatchLen: Math.max(2, num(raw.hatchLen, 7)),
+      };
+      copyPhysicsMeta(item, raw);
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.labelSide != null && raw.labelSide !== "") item.labelSide = raw.labelSide;
+      if (raw.labelSize != null && Number.isFinite(Number(raw.labelSize))) item.labelSize = Number(raw.labelSize);
+      return item;
+    }
+    
+    function surfaceParts(item) {
+      const parts = emptyParts();
+      const dx = item.x2 - item.x1;
+      const dy = item.y2 - item.y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      parts.lines.push({ x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2, style: "solid", strokeMult: 1.15 });
+    
+      const sign = resolveSideSign(item.hatchSide, ux, uy, 1);
+      const nx = -uy * sign;
+      const ny = ux * sign;
+      const spacing = num(item.hatchSpacing, 8);
+      const hLen = num(item.hatchLen, 7);
+      // 45° slanted ticks into the solid backing
+      const hx = (nx - ux) * 0.7071 * hLen;
+      const hy = (ny - uy) * 0.7071 * hLen;
+      for (let d = spacing * 0.6; d <= len - 1; d += spacing) {
+        const px = item.x1 + ux * d;
+        const py = item.y1 + uy * d;
+        parts.lines.push({
+          x1: px,
+          y1: py,
+          x2: px + hx,
+          y2: py + hy,
+          style: "solid",
+          strokeMult: 0.72,
+        });
+      }
+      if (item.label) {
+        const lSign = resolveSideSign(item.labelSide, ux, uy, sign);
+        const lOff = lSign === sign ? hLen + 12 : 14;
+        parts.texts.push({
+          x: (item.x1 + item.x2) / 2 + (-uy) * lSign * lOff,
+          y: (item.y1 + item.y2) / 2 + ux * lSign * lOff,
+          text: item.label,
+          size: num(item.labelSize, 13),
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: false,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizeBlock(raw) {
+      const ctx = "addBlock";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const w = Math.max(4, num(raw.w != null ? raw.w : raw.width, 48));
+      const h = Math.max(4, num(raw.h != null ? raw.h : raw.height, 32));
+      const item = {
+        kind: "block",
+        x,
+        y,
+        w,
+        h,
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+        anchor: raw.anchor === "bottom" ? "bottom" : "center",
+        fill: raw.fill === "gray" || raw.fill === "none" ? raw.fill : "paper",
+      };
+      copyPhysicsMeta(item, raw);
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.labelSize != null && Number.isFinite(Number(raw.labelSize))) item.labelSize = Number(raw.labelSize);
+      if (raw.rotateLabel === false) item.rotateLabel = false;
+      if (raw.wheels === true) item.wheels = true;
+      if (raw.style != null) item.style = cleanStyle(raw.style, "solid");
+      return item;
+    }
+    
+    function blockParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 0) * DEG;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const hw = item.w / 2;
+      const hh = item.h / 2;
+      const cyOff = item.anchor === "bottom" ? -hh : 0;
+      const tr = frameTransform(item.x, item.y, cos, sin);
+    
+      const corners = [
+        tr(-hw, cyOff - hh),
+        tr(hw, cyOff - hh),
+        tr(hw, cyOff + hh),
+        tr(-hw, cyOff + hh),
+      ];
+      parts.polygons.push({
+        points: corners,
+        fill: item.fill || "paper",
+        stroke: "ink",
+        style: item.style || "solid",
+      });
+    
+      if (item.wheels) {
+        const wr = Math.min(8, Math.max(4.5, item.h * 0.28));
+        const wx = hw * 0.58;
+        const wy = cyOff + hh + wr;
+        const wl = tr(-wx, wy);
+        const wrp = tr(wx, wy);
+        parts.circles.push({ cx: wl.x, cy: wl.y, r: wr, fill: "paper", strokeMult: 1 });
+        parts.circles.push({ cx: wrp.x, cy: wrp.y, r: wr, fill: "paper", strokeMult: 1 });
+      }
+    
+      if (item.label) {
+        const c = tr(0, cyOff);
+        let rot = item.rotateLabel === false ? 0 : num(item.deg, 0);
+        if (rot > 90) rot -= 180;
+        if (rot < -90) rot += 180;
+        parts.texts.push({
+          x: c.x,
+          y: c.y,
+          text: item.label,
+          size: num(item.labelSize, 13),
+          anchor: "middle",
+          baseline: "middle",
+          rotate: rot,
+          italicIfPlain: false,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizePulley(raw) {
+      const ctx = "addPulley";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const r = Math.max(4, num(raw.r != null ? raw.r : raw.radius, 16));
+      const item = { kind: "pulley", x, y, r };
+      copyPhysicsMeta(item, raw);
+      if (raw.mountDeg != null && Number.isFinite(Number(raw.mountDeg))) {
+        item.mountDeg = Number(raw.mountDeg);
+        item.mountLen = Math.max(r + 4, num(raw.mountLen, r * 1.9));
+      }
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      return item;
+    }
+    
+    function pulleyParts(item) {
+      const parts = emptyParts();
+      const { x, y, r } = item;
+      if (item.mountDeg != null) {
+        const rad = item.mountDeg * DEG;
+        const mLen = num(item.mountLen, r * 1.9);
+        const mx = x + Math.cos(rad) * mLen;
+        const my = y + Math.sin(rad) * mLen;
+        parts.lines.push({ x1: x, y1: y, x2: mx, y2: my, style: "solid", strokeMult: 1.3 });
+      }
+      parts.circles.push({ cx: x, cy: y, r, fill: "paper", strokeMult: 1 });
+      parts.circles.push({ cx: x, cy: y, r: Math.max(2, r * 0.16), fill: "ink", strokeMult: 0 });
+      if (item.label) {
+        parts.texts.push({
+          x,
+          y: y - r - 12,
+          text: item.label,
+          size: 13,
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: true,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizeSpring(raw) {
+      const ctx = "addSpring";
+      const ep = normalizeEndpoints(raw, ctx, 96);
+      const item = {
+        kind: "spring",
+        x1: ep.x1,
+        y1: ep.y1,
+        x2: ep.x2,
+        y2: ep.y2,
+        coils: Math.max(2, Math.min(20, Math.round(num(raw.coils, 7)))),
+        amplitude: Math.max(2, num(raw.amplitude, 8)),
+        lead: Math.max(0, num(raw.lead, 12)),
+      };
+      copyPhysicsMeta(item, raw);
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.labelSide != null && raw.labelSide !== "") item.labelSide = raw.labelSide;
+      return item;
+    }
+    
+    function springParts(item) {
+      const parts = emptyParts();
+      const dx = item.x2 - item.x1;
+      const dy = item.y2 - item.y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const tr = frameTransform(item.x1, item.y1, ux, uy);
+      const lead = Math.min(item.lead, len * 0.25);
+      const bodyLen = len - 2 * lead;
+      const coils = item.coils || 7;
+      const amp = item.amplitude || 8;
+      const pts = [tr(0, 0), tr(lead, 0)];
+      const peaks = coils * 2;
+      for (let i = 0; i < peaks; i++) {
+        const u = lead + ((i + 0.5) / peaks) * bodyLen;
+        const v = (i % 2 === 0 ? -1 : 1) * amp;
+        pts.push(tr(u, v));
+      }
+      pts.push(tr(len - lead, 0), tr(len, 0));
+      parts.polylines.push({ points: pts, closed: false, style: "solid" });
+      if (item.label) {
+        const sign = resolveSideSign(item.labelSide, ux, uy, -1);
+        const lp = tr(len / 2, sign * (amp + 13));
+        parts.texts.push({
+          x: lp.x,
+          y: lp.y,
+          text: item.label,
+          size: 14,
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: true,
+        });
+      }
+      return parts;
+    }
+
+    // --- optics-waves.mjs ---
+    /**
+     * HKDSE Physics Optics & Waves primitives:
+     * - lens / mirror (convex outward arrows, concave inward V-notches, plane mirror, principal axis, F/F' ticks)
+     * - ray (polyline with mid-segment arrowheads, solid real / dashed virtual extensions)
+     * - wave (traveling sinusoidal wave or standing wave with dashed opposite-phase envelope + axis)
+     * - slits / grating (single slit, double slit, diffraction grating barrier)
+     */
+    
+    
+    const LENS_TYPES = new Set(["convex", "concave", "planeMirror", "convexMirror", "concaveMirror"]);
+    
+    function normalizeLens(raw) {
+      const ctx = "addLens";
+      const lensType = String(raw.lensType || raw.type || raw.subtype || "convex").trim();
+      if (!LENS_TYPES.has(lensType)) {
+        throw new Error(`${ctx}: unknown lensType "${lensType}". Allowed: ${[...LENS_TYPES].join(", ")}`);
+      }
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const height = Math.max(24, num(raw.height != null ? raw.height : raw.h, 120));
+      const item = {
+        kind: "lens",
+        lensType,
+        x,
+        y,
+        height,
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+        showAxis: raw.showAxis != null ? !!raw.showAxis : lensType === "convex" || lensType === "concave",
+        axisLen: Math.max(40, num(raw.axisLen, 260)),
+      };
+      copyPhysicsMeta(item, raw);
+      if (raw.focalLength != null && Number.isFinite(Number(raw.focalLength)) && Number(raw.focalLength) > 0) {
+        item.focalLength = Number(raw.focalLength);
+      }
+      if (Array.isArray(raw.focalLabels) && raw.focalLabels.length >= 2) {
+        item.focalLabels = [String(raw.focalLabels[0]), String(raw.focalLabels[1])];
+      } else if (raw.focalLabel != null && String(raw.focalLabel) !== "") {
+        item.focalLabels = [String(raw.focalLabel), `${raw.focalLabel}'`];
+      }
+      if (raw.showFocalLabels === false) item.showFocalLabels = false;
+      const axisLabel = cleanStr(raw.axisLabel);
+      if (axisLabel) item.axisLabel = axisLabel;
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.mirrorSide === "left" || raw.mirrorSide === "right") item.mirrorSide = raw.mirrorSide;
+      return item;
+    }
+    
+    function lensParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 0) * DEG;
+      // Local u = along principal axis (rightward for deg=0), v = along lens (downward for deg=0)
+      const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const hh = item.height / 2;
+    
+      if (item.showAxis) {
+        const halfAxis = item.axisLen / 2;
+        const aL = tr(-halfAxis, 0);
+        const aR = tr(halfAxis, 0);
+        parts.lines.push({ x1: aL.x, y1: aL.y, x2: aR.x, y2: aR.y, style: "solid", strokeMult: 0.85 });
+        if (item.axisLabel) {
+          const lp = tr(halfAxis + 22, 0);
+          parts.texts.push({
+            x: lp.x,
+            y: lp.y,
+            text: item.axisLabel,
+            size: 13,
+            anchor: "start",
+            baseline: "middle",
+            italicIfPlain: false,
+          });
+        }
+        if (item.focalLength) {
+          const f = item.focalLength;
+          const labels = item.focalLabels || ["F", "F'"];
+          for (const [sign, text] of [[-1, labels[0]], [1, labels[1]]]) {
+            const t0 = tr(sign * f, -4);
+            const t1 = tr(sign * f, 4);
+            parts.lines.push({ x1: t0.x, y1: t0.y, x2: t1.x, y2: t1.y, style: "solid", strokeMult: 0.9 });
+            if (item.showFocalLabels !== false && text) {
+              const fp = tr(sign * f, 15);
+              parts.texts.push({
+                x: fp.x,
+                y: fp.y,
+                text,
+                size: 14,
+                anchor: "middle",
+                baseline: "middle",
+                italicIfPlain: true,
+              });
+            }
+          }
+        }
+      }
+    
+      const top = tr(0, -hh);
+      const bot = tr(0, hh);
+      if (item.lensType === "convex") {
+        parts.lines.push({ x1: top.x, y1: top.y, x2: bot.x, y2: bot.y, style: "solid", strokeMult: 1.05 });
+        // Outward open arrowheads at top & bottom (exact HKDSE standard)
+        const upDir = tr(0, -1);
+        const dnDir = tr(0, 1);
+        pushOpenArrowHead(parts, top.x, top.y, upDir.x - item.x, upDir.y - item.y, 9, 5.5, 1.05);
+        pushOpenArrowHead(parts, bot.x, bot.y, dnDir.x - item.x, dnDir.y - item.y, 9, 5.5, 1.05);
+      } else if (item.lensType === "concave") {
+        parts.lines.push({ x1: top.x, y1: top.y, x2: bot.x, y2: bot.y, style: "solid", strokeMult: 1.05 });
+        // Inward open V-notches at top & bottom (exact HKDSE standard)
+        const dnDir = tr(0, 1);
+        const upDir = tr(0, -1);
+        pushOpenArrowHead(parts, top.x, top.y, dnDir.x - item.x, dnDir.y - item.y, 9, 5.5, 1.05);
+        pushOpenArrowHead(parts, bot.x, bot.y, upDir.x - item.x, upDir.y - item.y, 9, 5.5, 1.05);
+      } else if (item.lensType === "planeMirror") {
+        parts.lines.push({ x1: top.x, y1: top.y, x2: bot.x, y2: bot.y, style: "solid", strokeMult: 1.15 });
+        const side = item.mirrorSide === "left" ? -1 : 1;
+        for (let v = -hh + 5; v <= hh - 3; v += 8) {
+          const a = tr(0, v);
+          const b = tr(side * 6, v + 5);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "solid", strokeMult: 0.72 });
+        }
+      } else {
+        // convexMirror or concaveMirror: curved reflective arc + back hatch
+        const bulge = (item.lensType === "convexMirror" ? -1 : 1) * Math.min(18, hh * 0.22);
+        const pts = [];
+        const steps = 20;
+        for (let i = 0; i <= steps; i++) {
+          const s = -1 + (2 * i) / steps;
+          const u = bulge * (1 - s * s);
+          pts.push(tr(u, s * hh));
+        }
+        parts.polylines.push({ points: pts, closed: false, style: "solid", strokeMult: 1.15 });
+        const side = item.mirrorSide === "left" ? -1 : 1;
+        for (let i = 1; i < steps; i += 2) {
+          const p = pts[i];
+          const b = { x: p.x + Math.cos(rad) * side * 6 - Math.sin(rad) * 4, y: p.y + Math.sin(rad) * side * 6 + Math.cos(rad) * 4 };
+          parts.lines.push({ x1: p.x, y1: p.y, x2: b.x, y2: b.y, style: "solid", strokeMult: 0.72 });
+        }
+      }
+    
+      if (item.label) {
+        const lp = tr(0, -hh - 14);
+        parts.texts.push({
+          x: lp.x,
+          y: lp.y,
+          text: item.label,
+          size: 13,
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: false,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizeRay(raw) {
+      const ctx = "addRay";
+      let pts = [];
+      if (Array.isArray(raw.points) && raw.points.length >= 2) {
+        pts = raw.points.map((p, i) => {
+          if (Array.isArray(p) && p.length >= 2) {
+            return { x: reqNum(p[0], `points[${i}][0]`, ctx), y: reqNum(p[1], `points[${i}][1]`, ctx) };
+          }
+          if (p && typeof p === "object") {
+            return { x: reqNum(p.x, `points[${i}].x`, ctx), y: reqNum(p.y, `points[${i}].y`, ctx) };
+          }
+          throw new Error(`${ctx}: points[${i}] must be [x,y] or {x,y}`);
+        });
+      } else if (raw.x1 != null && raw.y1 != null && raw.x2 != null && raw.y2 != null) {
+        pts = [
+          { x: reqNum(raw.x1, "x1", ctx), y: reqNum(raw.y1, "y1", ctx) },
+          { x: reqNum(raw.x2, "x2", ctx), y: reqNum(raw.y2, "y2", ctx) },
+        ];
+      } else {
+        throw new Error(`${ctx}: provide points:[[x,y],...] (≥2) or (x1,y1,x2,y2)`);
+      }
+      const style = cleanStyle(raw.style, "solid");
+      const showArrow = raw.showArrow != null ? !!raw.showArrow : style === "solid";
+      const item = {
+        kind: "ray",
+        points: pts,
+        style,
+        showArrow,
+        arrowT: Math.min(0.92, Math.max(0.08, num(raw.arrowT, 0.5))),
+        arrowCount: raw.arrowCount === 2 ? 2 : 1,
+        arrowStyle: raw.arrowStyle === "filled" ? "filled" : "open",
+      };
+      copyPhysicsMeta(item, raw);
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.labelPos === "start" || raw.labelPos === "mid" || raw.labelPos === "end") {
+        item.labelPos = raw.labelPos;
+      }
+      if (raw.labelOx != null && Number.isFinite(Number(raw.labelOx))) item.labelOx = Number(raw.labelOx);
+      if (raw.labelOy != null && Number.isFinite(Number(raw.labelOy))) item.labelOy = Number(raw.labelOy);
+      if (raw.labelSize != null && Number.isFinite(Number(raw.labelSize))) item.labelSize = Number(raw.labelSize);
+      return item;
+    }
+    
+    function rayParts(item) {
+      const parts = emptyParts();
+      const pts = item.points || [];
+      if (pts.length < 2) return parts;
+      parts.polylines.push({
+        points: pts.map((p) => ({ x: p.x, y: p.y })),
+        closed: false,
+        style: item.style || "solid",
+      });
+    
+      if (item.showArrow) {
+        const t = num(item.arrowT, 0.5);
+        const count = item.arrowCount === 2 ? 2 : 1;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const len = Math.hypot(dx, dy);
+          if (len < 10) continue;
+          const ux = dx / len;
+          const uy = dy / len;
+          const offsets = count === 2 ? [-3.5, 3.5] : [0];
+          for (const off of offsets) {
+            const tx = a.x + dx * t + ux * off;
+            const ty = a.y + dy * t + uy * off;
+            if (item.arrowStyle === "filled") {
+              pushFilledArrowHead(parts, tx + ux * 3, ty + uy * 3, ux, uy, 8, 3.2);
+            } else {
+              pushOpenArrowHead(parts, tx + ux * 3, ty + uy * 3, ux, uy, 7.5, 3.6);
+            }
+          }
+        }
+      }
+    
+      if (item.label) {
+        const pos = item.labelPos || "end";
+        let lx;
+        let ly;
+        if (pos === "start") {
+          const a = pts[0], b = pts[1];
+          const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          lx = a.x - ((b.x - a.x) / len) * 14;
+          ly = a.y - ((b.y - a.y) / len) * 14;
+        } else if (pos === "mid") {
+          const m = Math.floor((pts.length - 1) / 2);
+          const a = pts[m], b = pts[m + 1];
+          const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          lx = (a.x + b.x) / 2 + (-(b.y - a.y) / len) * -14;
+          ly = (a.y + b.y) / 2 + ((b.x - a.x) / len) * -14;
+        } else {
+          const a = pts[pts.length - 2], b = pts[pts.length - 1];
+          const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          lx = b.x + ((b.x - a.x) / len) * 14;
+          ly = b.y + ((b.y - a.y) / len) * 14;
+        }
+        if (item.labelOx != null) lx += item.labelOx;
+        if (item.labelOy != null) ly += item.labelOy;
+        parts.texts.push({
+          x: lx,
+          y: ly,
+          text: item.label,
+          size: num(item.labelSize, 14),
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: true,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizeWave(raw) {
+      const ctx = "addWave";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const length = Math.max(16, num(raw.length, 180));
+      const amplitude = Math.max(2, num(raw.amplitude, 22));
+      const cycles = Math.max(0.25, num(raw.cycles, 1.5));
+      const item = {
+        kind: "wave",
+        x,
+        y,
+        length,
+        amplitude,
+        cycles,
+        phaseDeg: num(raw.phaseDeg, 0),
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+        mode: raw.mode === "standing" ? "standing" : "traveling",
+        showAxis: raw.showAxis !== false,
+        showEnvelope: raw.showEnvelope !== false,
+        style: cleanStyle(raw.style, "solid"),
+      };
+      copyPhysicsMeta(item, raw);
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.showDirection === true) item.showDirection = true;
+      return item;
+    }
+    
+    function waveParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 0) * DEG;
+      const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const { length, amplitude, cycles } = item;
+      const phase = num(item.phaseDeg, 0) * DEG;
+    
+      if (item.showAxis) {
+        const a = tr(0, 0);
+        const b = tr(length, 0);
+        parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "dashed", strokeMult: 0.78 });
+      }
+    
+      const samples = Math.max(48, Math.round(cycles * 40));
+      const pts1 = [];
+      const pts2 = [];
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        const u = t * length;
+        const ang = t * cycles * Math.PI * 2 + phase;
+        const v = -Math.sin(ang) * amplitude;
+        pts1.push(tr(u, v));
+        if (item.mode === "standing" && item.showEnvelope) {
+          pts2.push(tr(u, -v));
+        }
+      }
+      parts.polylines.push({ points: pts1, closed: false, style: item.style || "solid" });
+      if (pts2.length) {
+        parts.polylines.push({ points: pts2, closed: false, style: "dashed", strokeMult: 0.85 });
+      }
+    
+      if (item.showDirection) {
+        const d0 = tr(length * 0.35, -amplitude - 14);
+        const d1 = tr(length * 0.65, -amplitude - 14);
+        parts.lines.push({ x1: d0.x, y1: d0.y, x2: d1.x, y2: d1.y, style: "solid" });
+        pushFilledArrowHead(parts, d1.x, d1.y, d1.x - d0.x, d1.y - d0.y, 7.5, 3);
+      }
+    
+      if (item.label) {
+        const lp = tr(length / 2, -amplitude - (item.showDirection ? 26 : 14));
+        parts.texts.push({
+          x: lp.x,
+          y: lp.y,
+          text: item.label,
+          size: 13,
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: false,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizeSlits(raw) {
+      const ctx = "addSlits";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const slitType =
+        raw.slitType === "single" || raw.slitType === "grating" || raw.slitType === "double"
+          ? raw.slitType
+          : raw.type === "single" || raw.type === "grating" || raw.type === "double"
+            ? raw.type
+            : "double";
+      const item = {
+        kind: "slits",
+        slitType,
+        x,
+        y,
+        height: Math.max(24, num(raw.height != null ? raw.height : raw.h, 90)),
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+        slitWidth: Math.max(2, num(raw.slitWidth, slitType === "grating" ? 3 : 8)),
+        slitGap: Math.max(4, num(raw.slitGap, slitType === "grating" ? 6 : 22)),
+        slitCount: Math.max(3, Math.min(25, Math.round(num(raw.slitCount, 9)))),
+      };
+      copyPhysicsMeta(item, raw);
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (Array.isArray(raw.slitLabels)) item.slitLabels = raw.slitLabels.map((s) => String(s));
+      return item;
+    }
+    
+    function slitsParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 0) * DEG;
+      const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const hh = item.height / 2;
+      const sw = item.slitWidth;
+    
+      let openings = [];
+      if (item.slitType === "single") {
+        openings = [[-sw / 2, sw / 2]];
+      } else if (item.slitType === "double") {
+        const c = item.slitGap / 2;
+        openings = [
+          [-c - sw / 2, -c + sw / 2],
+          [c - sw / 2, c + sw / 2],
+        ];
+      } else {
+        // diffraction grating: dense vertical dashes along barrier
+        const n = item.slitCount || 9;
+        const pitch = item.height / (n + 1);
+        const halfOpen = Math.min(sw / 2, pitch * 0.35);
+        for (let i = 1; i <= n; i++) {
+          const center = -hh + i * pitch;
+          openings.push([center - halfOpen, center + halfOpen]);
+        }
+      }
+    
+      // Emit opaque barrier segments between [-hh, hh] excluding openings
+      let cur = -hh;
+      for (const [o0, o1] of openings) {
+        const a = Math.max(-hh, Math.min(hh, o0));
+        const b = Math.max(-hh, Math.min(hh, o1));
+        if (a - cur > 0.5) {
+          const p0 = tr(0, cur);
+          const p1 = tr(0, a);
+          parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 1.8, cap: "butt" });
+        }
+        cur = Math.max(cur, b);
+      }
+      if (hh - cur > 0.5) {
+        const p0 = tr(0, cur);
+        const p1 = tr(0, hh);
+        parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 1.8, cap: "butt" });
+      }
+    
+      if (Array.isArray(item.slitLabels)) {
+        for (let i = 0; i < Math.min(openings.length, item.slitLabels.length); i++) {
+          const mid = (openings[i][0] + openings[i][1]) / 2;
+          const lp = tr(-16, mid);
+          parts.texts.push({
+            x: lp.x,
+            y: lp.y,
+            text: item.slitLabels[i],
+            size: 13,
+            anchor: "middle",
+            baseline: "middle",
+            italicIfPlain: true,
+          });
+        }
+      }
+      if (item.label) {
+        const lp = tr(0, hh + 16);
+        parts.texts.push({
+          x: lp.x,
+          y: lp.y,
+          text: item.label,
+          size: 13,
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: false,
+        });
+      }
+      return parts;
+    }
+
+    // --- electromagnetism.mjs ---
+    /**
+     * HKDSE Physics Electromagnetism primitives:
+     * - fieldRegion: uniform magnetic field into page (× grid), out of page (• / ⊙ grid),
+     *                or uniform parallel field lines with mid-segment open arrowheads
+     * - parallelPlates: parallel metal plates with optional polarity, E-field lines, and leads
+     * - coil / solenoid: helical loops with optional iron core and current direction arrows
+     */
+    
+    
+    const FIELD_TYPES = new Set(["into", "out", "uniform"]);
+    
+    function normalizeFieldRegion(raw) {
+      const ctx = "addFieldRegion";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const w = Math.max(16, reqNum(raw.w != null ? raw.w : raw.width, "w", ctx));
+      const h = Math.max(16, reqNum(raw.h != null ? raw.h : raw.height, "h", ctx));
+      const rawType = String(raw.fieldType || raw.type || raw.direction || "into").trim().toLowerCase();
+      const fieldType =
+        rawType === "in" || rawType === "cross" || rawType === "x" || rawType === "into"
+          ? "into"
+          : rawType === "dot" || rawType === "out" || rawType === "outofpage"
+            ? "out"
+            : rawType === "uniform" || rawType === "lines" || rawType === "parallel"
+              ? "uniform"
+              : rawType;
+      if (!FIELD_TYPES.has(fieldType)) {
+        throw new Error(`${ctx}: unknown fieldType "${fieldType}". Allowed: into, out, uniform`);
+      }
+      const item = {
+        kind: "fieldRegion",
+        fieldType,
+        x,
+        y,
+        w,
+        h,
+        border: raw.border === "solid" || raw.border === "dashed" ? raw.border : "none",
+        symbolSize: Math.max(2, num(raw.symbolSize, 4.5)),
+        outStyle: raw.outStyle === "circled" ? "circled" : "dot",
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+      };
+      copyPhysicsMeta(item, raw);
+      if (raw.rows != null && Number.isFinite(Number(raw.rows))) {
+        item.rows = Math.max(1, Math.min(20, Math.round(Number(raw.rows))));
+      }
+      if (raw.cols != null && Number.isFinite(Number(raw.cols))) {
+        item.cols = Math.max(1, Math.min(20, Math.round(Number(raw.cols))));
+      }
+      if (raw.spacing != null && Number.isFinite(Number(raw.spacing)) && Number(raw.spacing) > 4) {
+        item.spacing = Number(raw.spacing);
+      }
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      return item;
+    }
+    
+    function fieldRegionParts(item) {
+      const parts = emptyParts();
+      const { x, y, w, h, fieldType } = item;
+    
+      if (item.border === "solid" || item.border === "dashed") {
+        parts.polygons.push({
+          points: [
+            { x, y },
+            { x: x + w, y },
+            { x: x + w, y: y + h },
+            { x, y: y + h },
+          ],
+          fill: "none",
+          stroke: "ink",
+          style: item.border,
+          strokeMult: 0.85,
+        });
+      }
+    
+      if (fieldType === "uniform") {
+        const rows = item.rows || Math.max(3, Math.round(h / num(item.spacing, 22)) + 1);
+        const rad = num(item.deg, 0) * DEG;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const tr = frameTransform(cx, cy, Math.cos(rad), Math.sin(rad));
+        for (let i = 0; i < rows; i++) {
+          const v = rows === 1 ? 0 : -h / 2 + (i / (rows - 1)) * h;
+          const p0 = tr(-w / 2, v);
+          const p1 = tr(w / 2, v);
+          parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 0.78 });
+          const mid = tr(w * 0.35, v);
+          pushOpenArrowHead(parts, mid.x, mid.y, p1.x - p0.x, p1.y - p0.y, 7.5, 3.6, 0.82);
+        }
+      } else {
+        const sp = num(item.spacing, 32);
+        const cols = item.cols || Math.max(2, Math.round(w / sp) + 1);
+        const rows = item.rows || Math.max(2, Math.round(h / sp) + 1);
+        const r = num(item.symbolSize, 4.5);
+        const padX = cols > 1 ? Math.min(12, w * 0.08) : w / 2;
+        const padY = rows > 1 ? Math.min(12, h * 0.08) : h / 2;
+        const dx = cols > 1 ? (w - 2 * padX) / (cols - 1) : 0;
+        const dy = rows > 1 ? (h - 2 * padY) / (rows - 1) : 0;
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            const px = x + padX + col * dx;
+            const py = y + padY + row * dy;
+            if (fieldType === "into") {
+              parts.lines.push({ x1: px - r, y1: py - r, x2: px + r, y2: py + r, style: "solid", strokeMult: 0.9 });
+              parts.lines.push({ x1: px + r, y1: py - r, x2: px - r, y2: py + r, style: "solid", strokeMult: 0.9 });
+            } else {
+              parts.circles.push({ cx: px, cy: py, r: Math.max(1.8, r * 0.42), fill: "ink", strokeMult: 0 });
+              if (item.outStyle === "circled") {
+                parts.circles.push({ cx: px, cy: py, r: r * 1.15, fill: "none", strokeMult: 0.8 });
+              }
+            }
+          }
+        }
+      }
+    
+      if (item.label) {
+        parts.texts.push({
+          x: x + w + 14,
+          y: y + 10,
+          text: item.label,
+          size: 14,
+          anchor: "start",
+          baseline: "middle",
+          italicIfPlain: true,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizeParallelPlates(raw) {
+      const ctx = "addParallelPlates";
+      const x = reqNum(raw.x, "x", ctx);
+      const y = reqNum(raw.y, "y", ctx);
+      const length = Math.max(24, num(raw.length, 120));
+      const gap = Math.max(16, num(raw.gap, 56));
+      const item = {
+        kind: "parallelPlates",
+        x,
+        y,
+        length,
+        gap,
+        deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
+        plateThickness: Math.max(1.5, num(raw.plateThickness, 4)),
+        polarity: raw.polarity === "+-" || raw.polarity === "-+" ? raw.polarity : "none",
+        showFieldLines: raw.showFieldLines === true,
+        fieldLines: Math.max(2, Math.min(12, Math.round(num(raw.fieldLines, 5)))),
+        leadLen: Math.max(0, num(raw.leadLen, 0)),
+      };
+      copyPhysicsMeta(item, raw);
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      return item;
+    }
+    
+    function parallelPlatesParts(item) {
+      const parts = emptyParts();
+      const rad = num(item.deg, 0) * DEG;
+      const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+      const hl = item.length / 2;
+      const hg = item.gap / 2;
+      const th = item.plateThickness;
+    
+      // Top plate (-hg - th .. -hg) and bottom plate (+hg .. +hg + th)
+      for (const [v0, v1] of [[-hg - th, -hg], [hg, hg + th]]) {
+        parts.polygons.push({
+          points: [tr(-hl, v0), tr(hl, v0), tr(hl, v1), tr(-hl, v1)],
+          fill: "paper",
+          stroke: "ink",
+          style: "solid",
+        });
+      }
+    
+      if (item.leadLen > 0) {
+        const t0 = tr(0, -hg - th), t1 = tr(0, -hg - th - item.leadLen);
+        const b0 = tr(0, hg + th), b1 = tr(0, hg + th + item.leadLen);
+        parts.lines.push({ x1: t0.x, y1: t0.y, x2: t1.x, y2: t1.y, style: "solid" });
+        parts.lines.push({ x1: b0.x, y1: b0.y, x2: b1.x, y2: b1.y, style: "solid" });
+      }
+    
+      if (item.polarity !== "none") {
+        const topSign = item.polarity === "+-" ? "+" : "−";
+        const botSign = item.polarity === "+-" ? "−" : "+";
+        for (const u of [-hl * 0.65, 0, hl * 0.65]) {
+          const tp = tr(u, -hg - th - 10);
+          const bp = tr(u, hg + th + 10);
+          parts.texts.push({ x: tp.x, y: tp.y, text: topSign, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: false });
+          parts.texts.push({ x: bp.x, y: bp.y, text: botSign, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: false });
+        }
+      }
+    
+      if (item.showFieldLines) {
+        const n = item.fieldLines || 5;
+        const downward = item.polarity !== "-+";
+        for (let i = 0; i < n; i++) {
+          const u = -hl * 0.78 + (n > 1 ? (i / (n - 1)) * (hl * 1.56) : hl * 0.78);
+          const a = tr(u, downward ? -hg + 2 : hg - 2);
+          const b = tr(u, downward ? hg - 2 : -hg + 2);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: "solid", strokeMult: 0.78 });
+          const mid = tr(u, 0);
+          pushOpenArrowHead(parts, mid.x, mid.y, b.x - a.x, b.y - a.y, 6.5, 3, 0.8);
+        }
+      }
+    
+      if (item.label) {
+        const lp = tr(hl + 14, 0);
+        parts.texts.push({
+          x: lp.x,
+          y: lp.y,
+          text: item.label,
+          size: 13,
+          anchor: "start",
+          baseline: "middle",
+          italicIfPlain: false,
+        });
+      }
+      return parts;
+    }
+    
+    function normalizeCoil(raw) {
+      const ctx = "addCoil";
+      const ep = normalizeEndpoints(raw, ctx, 120);
+      const item = {
+        kind: "coil",
+        x1: ep.x1,
+        y1: ep.y1,
+        x2: ep.x2,
+        y2: ep.y2,
+        turns: Math.max(2, Math.min(16, Math.round(num(raw.turns, 5)))),
+        radius: Math.max(6, num(raw.radius, 18)),
+        leadLen: Math.max(0, num(raw.leadLen, 16)),
+        core: raw.core === "iron" ? "iron" : "none",
+        currentArrow: raw.currentArrow === "up" || raw.currentArrow === "down" ? raw.currentArrow : "none",
+      };
+      copyPhysicsMeta(item, raw);
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      return item;
+    }
+    
+    function coilParts(item) {
+      const parts = emptyParts();
+      const dx = item.x2 - item.x1;
+      const dy = item.y2 - item.y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const tr = frameTransform(item.x1, item.y1, ux, uy);
+      const lead = Math.min(item.leadLen, len * 0.25);
+      const bodyLen = len - 2 * lead;
+      const turns = item.turns || 5;
+      const r = item.radius || 18;
+      const pitch = bodyLen / turns;
+    
+      if (item.core === "iron") {
+        const coreH = r * 0.68;
+        const ext = Math.min(12, lead * 0.7);
+        parts.polygons.push({
+          points: [
+            tr(lead - ext, -coreH),
+            tr(len - lead + ext, -coreH),
+            tr(len - lead + ext, coreH),
+            tr(lead - ext, coreH),
+          ],
+          fill: "paper",
+          stroke: "ink",
+          style: "solid",
+          strokeMult: 0.9,
+        });
+      }
+    
+      // Lead wires from terminals down to bottom of first & last loop
+      const l0a = tr(0, 0), l0b = tr(lead, 0), l0c = tr(lead, r);
+      parts.polylines.push({ points: [l0a, l0b, l0c], closed: false, style: "solid" });
+      const l1a = tr(len - lead, r), l1b = tr(len - lead, 0), l1c = tr(len, 0);
+      parts.polylines.push({ points: [l1a, l1b, l1c], closed: false, style: "solid" });
+    
+      // Helical windings: back half (dashed if core) + front slanted loop (solid)
+      const rx = pitch * 0.36;
+      for (let i = 0; i < turns; i++) {
+        const u0 = lead + i * pitch;
+        const uMid = u0 + pitch * 0.5;
+        const u1 = u0 + pitch;
+        // Back loop: from (u0, r) curving up behind to (uMid, -r)
+        const backPts = [];
+        for (let k = 0; k <= 12; k++) {
+          const t = k / 12;
+          const ang = Math.PI / 2 - t * Math.PI;
+          const u = u0 + t * (pitch * 0.45) - Math.cos(ang) * rx * 0.55;
+          const v = Math.sin(ang) * r;
+          backPts.push(tr(u, v));
+        }
+        parts.polylines.push({
+          points: backPts,
+          closed: false,
+          style: item.core === "iron" ? "dashed" : "solid",
+          strokeMult: 0.88,
+        });
+    
+        // Front loop: from (uMid, -r) curving down in front to (u1, r)
+        const frontPts = [];
+        for (let k = 0; k <= 12; k++) {
+          const t = k / 12;
+          const ang = -Math.PI / 2 + t * Math.PI;
+          const u = u0 + pitch * 0.45 + t * (pitch * 0.55) + Math.cos(ang) * rx * 0.55;
+          const v = Math.sin(ang) * r;
+          frontPts.push(tr(u, v));
+        }
+        parts.polylines.push({ points: frontPts, closed: false, style: "solid", strokeMult: 1.08 });
+    
+        if (item.currentArrow !== "none" && i === Math.floor(turns / 2)) {
+          const m = frontPts[6];
+          const prev = frontPts[5];
+          const next = frontPts[7];
+          const d = item.currentArrow === "up"
+            ? { x: prev.x - next.x, y: prev.y - next.y }
+            : { x: next.x - prev.x, y: next.y - prev.y };
+          pushFilledArrowHead(parts, m.x, m.y, d.x, d.y, 7.5, 3);
+        }
+      }
+    
+      if (item.label) {
+        const lp = tr(len / 2, -r - 14);
+        parts.texts.push({
+          x: lp.x,
+          y: lp.y,
+          text: item.label,
+          size: 13,
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: false,
+        });
+      }
+      return parts;
+    }
+
+    function physicsItemParts(item) {
+      if (!item || typeof item !== "object") return emptyParts();
+      switch (item.kind) {
+        case "circuitComponent": return circuitComponentParts(item);
+        case "wire": return wireParts(item);
+        case "vector": return vectorParts(item);
+        case "surface": return surfaceParts(item);
+        case "block": return blockParts(item);
+        case "pulley": return pulleyParts(item);
+        case "spring": return springParts(item);
+        case "lens": return lensParts(item);
+        case "ray": return rayParts(item);
+        case "wave": return waveParts(item);
+        case "slits": return slitsParts(item);
+        case "fieldRegion": return fieldRegionParts(item);
+        case "parallelPlates": return parallelPlatesParts(item);
+        case "coil": return coilParts(item);
+        default: return emptyParts();
+      }
+    }
+    function physicsItemBounds(item) {
+      const parts = physicsItemParts(item);
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      const add = (x, y) => {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      };
+      for (const l of parts.lines) { add(l.x1, l.y1); add(l.x2, l.y2); }
+      for (const pl of parts.polylines) { for (const p of pl.points || []) add(p.x, p.y); }
+      for (const pg of parts.polygons) { for (const p of pg.points || []) add(p.x, p.y); }
+      for (const c of parts.circles) { add(c.cx - c.r, c.cy - c.r); add(c.cx + c.r, c.cy + c.r); }
+      for (const a of parts.arcs) { add(a.cx - a.r, a.cy - a.r); add(a.cx + a.r, a.cy + a.r); }
+      for (const t of parts.texts) {
+        const fs = Number(t.size) > 0 ? Number(t.size) : 14;
+        const tw = Math.max(fs * 0.6, String(t.text || "").length * fs * 0.56);
+        const anchor = t.anchor || "middle";
+        if (anchor === "start") { add(t.x, t.y - fs * 0.65); add(t.x + tw, t.y + fs * 0.5); }
+        else if (anchor === "end") { add(t.x - tw, t.y - fs * 0.65); add(t.x, t.y + fs * 0.5); }
+        else { add(t.x - tw / 2, t.y - fs * 0.65); add(t.x + tw / 2, t.y + fs * 0.5); }
+      }
+      return Number.isFinite(minX) ? { minX, minY, maxX, maxY } : null;
+    }
+    function translatePhysicsItem(item, dx, dy) {
+      const out = structuredClone(item);
+      if (Number.isFinite(Number(out.x))) out.x = Number(out.x) + dx;
+      if (Number.isFinite(Number(out.y))) out.y = Number(out.y) + dy;
+      if (Number.isFinite(Number(out.x1))) out.x1 = Number(out.x1) + dx;
+      if (Number.isFinite(Number(out.y1))) out.y1 = Number(out.y1) + dy;
+      if (Number.isFinite(Number(out.x2))) out.x2 = Number(out.x2) + dx;
+      if (Number.isFinite(Number(out.y2))) out.y2 = Number(out.y2) + dy;
+      if (Array.isArray(out.points)) {
+        out.points = out.points.map((p) =>
+          Array.isArray(p)
+            ? [Number(p[0]) + dx, Number(p[1]) + dy]
+            : { ...p, x: Number(p.x) + dx, y: Number(p.y) + dy }
+        );
+      }
+      return out;
+    }
+    return { physicsItemParts, physicsItemBounds, translatePhysicsItem };
+  })();
+  /* @@PHYSICS_ENGINE_END@@ */
+
+  const PHYSICS_BG_KINDS = new Set(["fieldRegion", "surface", "parallelPlates"]);
+
+  function physicsPartsOf(item) {
+    if (diagramMod && typeof diagramMod.physicsItemParts === "function") {
+      return diagramMod.physicsItemParts(item);
+    }
+    return PHYSICS_ENGINE.physicsItemParts(item);
+  }
+
+  function physicsBoundsOf(item) {
+    if (diagramMod && typeof diagramMod.physicsItemBounds === "function") {
+      return diagramMod.physicsItemBounds(item);
+    }
+    return PHYSICS_ENGINE.physicsItemBounds(item);
+  }
+
+  function translatePhysicsRecord(item, dx, dy) {
+    if (diagramMod && typeof diagramMod.translatePhysicsItem === "function") {
+      return diagramMod.translatePhysicsItem(item, dx, dy);
+    }
+    return PHYSICS_ENGINE.translatePhysicsItem(item, dx, dy);
+  }
+
+  function nearestPhysicsHit(wx, wy) {
+    const pad = 6 / view.scale;
+    let best = null;
+    let bestArea = Infinity;
+    for (let i = physics.length - 1; i >= 0; i--) {
+      const item = physics[i];
+      if (!item || !solutionShown(item)) continue;
+      const bb = physicsBoundsOf(item);
+      if (!bb) continue;
+      if (wx >= bb.minX - pad && wx <= bb.maxX + pad && wy >= bb.minY - pad && wy <= bb.maxY + pad) {
+        const area = Math.max(1, (bb.maxX - bb.minX) * (bb.maxY - bb.minY));
+        // Prefer smaller foreground items over large background field regions
+        const score = PHYSICS_BG_KINDS.has(item.kind) ? area * 100 : area;
+        if (score < bestArea) {
+          bestArea = score;
+          best = item;
+        }
+      }
+    }
+    return best;
+  }
+
+  function paintPhysicsItem(c, item, toScreen, baseLw, worldScale, inkHex, paperHex, highlight) {
+    if (!item || !solutionShown(item)) return;
+    const parts = physicsPartsOf(item);
+    const fillOf = (fk) => {
+      if (fk === "ink") return inkHex;
+      if (fk === "paper") return paperHex;
+      if (fk === "gray") return darkCanvas && paperHex !== "#ffffff" ? "rgba(255,255,255,0.16)" : "rgba(102,102,102,0.2)";
+      return null;
+    };
+    const dashFor = (style) => {
+      const d = STYLE_DASH[style];
+      return d && d.length ? d.map((v) => v * (worldScale * 0.5)) : [];
+    };
+
+    c.save();
+    for (const pg of parts.polygons || []) {
+      const pts = pg.points || [];
+      if (pts.length < 3) continue;
+      c.beginPath();
+      const s0 = toScreen(pts[0].x, pts[0].y);
+      c.moveTo(s0.x, s0.y);
+      for (let i = 1; i < pts.length; i++) {
+        const si = toScreen(pts[i].x, pts[i].y);
+        c.lineTo(si.x, si.y);
+      }
+      c.closePath();
+      const fill = fillOf(pg.fill);
+      if (fill) {
+        c.fillStyle = fill;
+        c.fill();
+      }
+      if (pg.stroke !== "none") {
+        c.strokeStyle = inkHex;
+        c.lineWidth = baseLw * (pg.strokeMult != null ? pg.strokeMult : 1);
+        c.lineJoin = "round";
+        c.setLineDash(dashFor(pg.style));
+        c.stroke();
+      }
+    }
+    for (const l of parts.lines || []) {
+      const a = toScreen(l.x1, l.y1);
+      const b = toScreen(l.x2, l.y2);
+      c.beginPath();
+      c.moveTo(a.x, a.y);
+      c.lineTo(b.x, b.y);
+      c.strokeStyle = inkHex;
+      c.lineWidth = baseLw * (l.strokeMult != null ? l.strokeMult : 1);
+      c.lineCap = l.cap || (l.style && l.style !== "solid" ? "butt" : "round");
+      c.setLineDash(dashFor(l.style));
+      c.stroke();
+    }
+    for (const pl of parts.polylines || []) {
+      const pts = pl.points || [];
+      if (pts.length < 2) continue;
+      c.beginPath();
+      const s0 = toScreen(pts[0].x, pts[0].y);
+      c.moveTo(s0.x, s0.y);
+      for (let i = 1; i < pts.length; i++) {
+        const si = toScreen(pts[i].x, pts[i].y);
+        c.lineTo(si.x, si.y);
+      }
+      if (pl.closed) c.closePath();
+      const fill = fillOf(pl.fill);
+      if (fill) {
+        c.fillStyle = fill;
+        c.fill();
+      }
+      c.strokeStyle = inkHex;
+      c.lineWidth = baseLw * (pl.strokeMult != null ? pl.strokeMult : 1);
+      c.lineCap = pl.style && pl.style !== "solid" ? "butt" : "round";
+      c.lineJoin = "round";
+      c.setLineDash(dashFor(pl.style));
+      c.stroke();
+    }
+    for (const cir of parts.circles || []) {
+      const sc = toScreen(cir.cx, cir.cy);
+      const sr = cir.r * worldScale;
+      c.beginPath();
+      c.arc(sc.x, sc.y, sr, 0, Math.PI * 2);
+      const fill = fillOf(cir.fill);
+      if (fill) {
+        c.fillStyle = fill;
+        c.fill();
+      }
+      const sm = cir.strokeMult != null ? cir.strokeMult : 1;
+      if (sm > 0) {
+        c.strokeStyle = inkHex;
+        c.lineWidth = baseLw * sm;
+        c.setLineDash(dashFor(cir.style));
+        c.stroke();
+      }
+    }
+    for (const arc of parts.arcs || []) {
+      const sc = toScreen(arc.cx, arc.cy);
+      const sr = arc.r * worldScale;
+      c.beginPath();
+      c.arc(sc.x, sc.y, sr, arc.a0, arc.a1, !!arc.ccw);
+      c.strokeStyle = inkHex;
+      c.lineWidth = baseLw * (arc.strokeMult != null ? arc.strokeMult : 1);
+      c.lineCap = "round";
+      c.setLineDash(dashFor(arc.style));
+      c.stroke();
+    }
+    c.setLineDash([]);
+    for (const tx of parts.texts || []) {
+      const sp = toScreen(tx.x, tx.y);
+      const fs = (Number(tx.size) > 0 ? Number(tx.size) : 14) * (worldScale * 0.75);
+      const align = tx.anchor === "start" ? "left" : tx.anchor === "end" ? "right" : "center";
+      const deg = Number(tx.rotate);
+      if (Number.isFinite(deg) && deg !== 0) {
+        c.save();
+        c.translate(sp.x, sp.y);
+        c.rotate((deg * Math.PI) / 180);
+        paintMathOrPlain(c, tx.text || "", 0, 0, fs, inkHex, true, align, "middle", !!tx.bold, tx.italicIfPlain !== false);
+        c.restore();
+      } else {
+        paintMathOrPlain(c, tx.text || "", sp.x, sp.y, fs, inkHex, true, align, "middle", !!tx.bold, tx.italicIfPlain !== false);
+      }
+    }
+    if (highlight) {
+      const bb = physicsBoundsOf(item);
+      if (bb) {
+        const p0 = toScreen(bb.minX - 4, bb.minY - 4);
+        const p1 = toScreen(bb.maxX + 4, bb.maxY + 4);
+        c.strokeStyle = darkCanvas ? "#7ec8f0" : "#1a4a6e";
+        c.lineWidth = 1.2;
+        c.setLineDash([4, 3]);
+        c.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+      }
+    }
+    c.restore();
+  }
+
+  function drawPhysicsItem(item, highlight) {
+    paintPhysicsItem(
+      ctx,
+      item,
+      worldToScreen,
+      LINE_WIDTH,
+      view.scale,
+      inkFor(item, highlight),
+      edPaper(),
+      highlight
+    );
+  }
+
+  function svgPhysicsFallback(item, toS, scale) {
+    if (!item || !solutionShown(item)) return "";
+    const parts = physicsPartsOf(item);
+    const inkHex = paperInk(item);
+    const baseSw = LINE_WIDTH * scale * 0.75;
+    const fillOf = (fk) => (fk === "ink" ? inkHex : fk === "paper" ? "#ffffff" : fk === "gray" ? "rgba(102,102,102,0.2)" : "none");
+    const dashAttr = (style) => {
+      const d = STYLE_DASH[style];
+      return d && d.length ? ` stroke-dasharray="${d.map((x) => (x * scale * 0.75).toFixed(2)).join(" ")}"` : "";
+    };
+    let out = "";
+    for (const pg of parts.polygons || []) {
+      const pts = (pg.points || []).map((p) => { const s = toS(p.x, p.y); return `${s.x.toFixed(2)},${s.y.toFixed(2)}`; });
+      if (pts.length < 3) continue;
+      const stroke = pg.stroke === "none" ? "none" : inkHex;
+      const sw = (baseSw * (pg.strokeMult != null ? pg.strokeMult : 1)).toFixed(2);
+      out += `<polygon points="${pts.join(" ")}" fill="${fillOf(pg.fill)}" stroke="${stroke}"${stroke !== "none" ? ` stroke-width="${sw}" stroke-linejoin="round"` : ""}${dashAttr(pg.style)} />\n`;
+    }
+    for (const l of parts.lines || []) {
+      const a = toS(l.x1, l.y1), b = toS(l.x2, l.y2);
+      const sw = (baseSw * (l.strokeMult != null ? l.strokeMult : 1)).toFixed(2);
+      const cap = l.cap || (l.style && l.style !== "solid" ? "butt" : "round");
+      out += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${inkHex}" stroke-width="${sw}" stroke-linecap="${cap}"${dashAttr(l.style)} />\n`;
+    }
+    for (const pl of parts.polylines || []) {
+      const pts = (pl.points || []).map((p) => { const s = toS(p.x, p.y); return `${s.x.toFixed(2)},${s.y.toFixed(2)}`; });
+      if (pts.length < 2) continue;
+      const sw = (baseSw * (pl.strokeMult != null ? pl.strokeMult : 1)).toFixed(2);
+      const tag = pl.closed ? "polygon" : "polyline";
+      out += `<${tag} points="${pts.join(" ")}" fill="${fillOf(pl.fill)}" stroke="${inkHex}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${dashAttr(pl.style)} />\n`;
+    }
+    for (const cir of parts.circles || []) {
+      const sc = toS(cir.cx, cir.cy);
+      const sr = cir.r * scale;
+      const sm = cir.strokeMult != null ? cir.strokeMult : 1;
+      out += `<circle cx="${sc.x.toFixed(2)}" cy="${sc.y.toFixed(2)}" r="${sr.toFixed(2)}" fill="${fillOf(cir.fill)}" stroke="${sm > 0 ? inkHex : "none"}"${sm > 0 ? ` stroke-width="${(baseSw * sm).toFixed(2)}"` : ""}${dashAttr(cir.style)} />\n`;
+    }
+    for (const tx of parts.texts || []) {
+      const sp = toS(tx.x, tx.y);
+      const fs = (Number(tx.size) > 0 ? Number(tx.size) : 14) * scale * 0.75;
+      const halo = Math.max(3.5, fs * 0.28);
+      const deg = Number(tx.rotate);
+      const rot = Number.isFinite(deg) && deg !== 0 ? `transform="rotate(${formatRotateDeg(deg)}, ${sp.x.toFixed(2)}, ${sp.y.toFixed(2)})" ` : "";
+      const attrs = `${rot}fill="${inkHex}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"`;
+      out += svgMathTextTag(tx.text || "", sp.x, sp.y, fs.toFixed(1), attrs, tx.anchor || "middle", "middle", tx.italicIfPlain !== false);
+    }
+    return out;
+  }
+
   function draw() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -14230,7 +16496,7 @@ square:4</textarea>
 
     if (layers.gridShow) drawActiveGrid(w, h);
 
-    if (points.length === 0 && !draft) {
+    if (points.length === 0 && physics.length === 0 && !draft) {
       const o = worldToScreen(0, 0);
       ctx.strokeStyle = darkCanvas ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
       ctx.lineWidth = 1;
@@ -14255,7 +16521,13 @@ square:4</textarea>
     for (const sec of sectors) {
       drawSector(sec, isSelected("sector", sec.id));
     }
+    for (const ph of physics) {
+      if (ph && PHYSICS_BG_KINDS.has(ph.kind)) drawPhysicsItem(ph, isSelected("physics", ph.id));
+    }
     drawDedupedSegments();
+    for (const ph of physics) {
+      if (ph && !PHYSICS_BG_KINDS.has(ph.kind)) drawPhysicsItem(ph, isSelected("physics", ph.id));
+    }
     if (layers.helpersShow) {
       for (const mt of midTicks) drawMidTick(mt);
       for (const pm of parallelMarks) {
@@ -14606,6 +16878,24 @@ square:4</textarea>
             id: hit.id,
             moved: false,
           };
+        } else if (hit.type === "physics") {
+          const physSel = selection.filter((s) => s.type === "physics").map((s) => s.id);
+          const ids = physSel.length ? physSel : [hit.id];
+          const items = ids
+            .map((id) => {
+              const ph = physics.find((x) => x.id === id);
+              return ph ? { id, orig: structuredClone(ph) } : null;
+            })
+            .filter(Boolean);
+          drag = items.length
+            ? {
+                kind: "physics",
+                items,
+                startWx: world.x,
+                startWy: world.y,
+                moved: false,
+              }
+            : null;
         } else if (hit.type === "coordPlot") {
           const labHit =
             hit.label || hit.curveId
@@ -16002,6 +18292,23 @@ square:4</textarea>
       return;
     }
 
+    if (drag && drag.kind === "physics") {
+      if (!drag.moved) {
+        pushHistory();
+        drag.moved = true;
+      }
+      const dx = world.x - drag.startWx;
+      const dy = world.y - drag.startWy;
+      for (const entry of drag.items || []) {
+        const idx = physics.findIndex((x) => x.id === entry.id);
+        if (idx >= 0) {
+          physics[idx] = translatePhysicsRecord(entry.orig, dx, dy);
+        }
+      }
+      draw();
+      return;
+    }
+
     if (drag && drag.kind === "texts") {
       if (!drag.moved) {
         pushHistory();
@@ -16427,6 +18734,7 @@ square:4</textarea>
       !coordPlots.length &&
       !boxWhiskers.length &&
       !barCharts.length &&
+      !physics.length &&
       !texts.length;
     if (empty) return { minX: -100, minY: -100, maxX: 100, maxY: 100 };
     const b = {
@@ -16489,6 +18797,12 @@ square:4</textarea>
     }
     for (const bc of barCharts) {
       const bb = barChartBounds(bc);
+      if (!bb) continue;
+      expandBounds(b, bb.minX, bb.minY);
+      expandBounds(b, bb.maxX, bb.maxY);
+    }
+    for (const ph of physics) {
+      const bb = physicsBoundsOf(ph);
       if (!bb) continue;
       expandBounds(b, bb.minX, bb.minY);
       expandBounds(b, bb.maxX, bb.maxY);
@@ -16900,6 +19214,10 @@ square:4</textarea>
       const fontPx = clampLabelSize(labelFontSize) * scale * 0.75;
       paintBarChart(c, bc, toS, LINE_WIDTH * scale * 0.75, fontPx, "#111");
     }
+    for (const ph of physics) {
+      if (!ph || !solutionShown(ph)) continue;
+      paintPhysicsItem(c, ph, toS, LINE_WIDTH * scale * 0.75, scale, paperInk(ph), "#ffffff", false);
+    }
 
     for (const cir of circles) {
       const cen = pointById(cir.centerId);
@@ -17252,10 +19570,21 @@ square:4</textarea>
   async function exportSvg() {
     try {
       await loadDiagramModule();
-    } catch (err) {
-      console.error(err);
-      statusHint.textContent = "SVG 匯出失敗";
-      return;
+    } catch {
+      // Offline standalone (file://) falls back to inline SVG export below.
+    }
+    if (diagramMod && typeof diagramMod.documentToSvg === "function") {
+      try {
+        const svg = diagramMod.documentToSvg(buildDocSnapshotForOps(), {
+          scale: 2,
+          autoScaleText: autoScaleText === true,
+        });
+        const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+        await saveBlobAs(blob, "simple-diagram.svg", "image/svg+xml", [".svg"]);
+        return;
+      } catch (err) {
+        console.error(err);
+      }
     }
     const { w, h, toS, scale, pad } = exportLayout(1.5);
     void pad;
@@ -17479,8 +19808,12 @@ square:4</textarea>
     for (const bc of barCharts) {
       body += svgBarChart(bc, toS, scale);
     }
+    for (const ph of physics) {
+      body += svgPhysicsFallback(ph, toS, scale);
+    }
 
     for (const cir of circles) {
+      if (!solutionShown(cir)) continue;
       const cen = pointById(cir.centerId);
       const thr = pointById(cir.throughId);
       if (!cen || !thr) continue;
@@ -17494,10 +19827,11 @@ square:4</textarea>
           ? ` stroke-dasharray="${dash.map((d) => (d * scale * 0.75).toFixed(2)).join(" ")}"`
           : "";
       const cap = style === "solid" || !style ? "round" : "butt";
-      body += `<circle cx="${sc.x.toFixed(2)}" cy="${sc.y.toFixed(2)}" r="${r.toFixed(2)}" fill="none" stroke="#111" stroke-width="${(LINE_WIDTH * 0.95 * scale * 0.75).toFixed(2)}" stroke-linecap="${cap}"${dashAttr} />\n`;
+      body += `<circle cx="${sc.x.toFixed(2)}" cy="${sc.y.toFixed(2)}" r="${r.toFixed(2)}" fill="none" stroke="${paperInk(cir)}" stroke-width="${(LINE_WIDTH * 0.95 * scale * 0.75).toFixed(2)}" stroke-linecap="${cap}"${dashAttr} />\n`;
     }
 
     for (const el of ellipses) {
+      if (!solutionShown(el)) continue;
       const dims = ellipseDims(el);
       if (!dims) continue;
       const { c: cen, rx, ry } = dims;
@@ -17508,14 +19842,15 @@ square:4</textarea>
       const style = ellipseStyle(el);
       const lw = (LINE_WIDTH * 0.95 * scale * 0.75).toFixed(2);
       const dashedArr = STYLE_DASH.dashed.map((d) => (d * scale * 0.75).toFixed(2)).join(" ");
+      const elInk = paperInk(el);
       if (el.backDashed && (style === "solid" || !style)) {
         // Approximate halves with two elliptical arcs (front lower, back upper)
         const x0 = (sc.x + srx).toFixed(2),
           y0 = sc.y.toFixed(2);
         const x1 = (sc.x - srx).toFixed(2),
           y1 = sc.y.toFixed(2);
-        body += `<path d="M${x0},${y0} A${srx.toFixed(2)},${sry.toFixed(2)} 0 0 1 ${x1},${y1}" fill="none" stroke="#111" stroke-width="${lw}" stroke-linecap="round" />\n`;
-        body += `<path d="M${x1},${y1} A${srx.toFixed(2)},${sry.toFixed(2)} 0 0 1 ${x0},${y0}" fill="none" stroke="#111" stroke-width="${lw}" stroke-linecap="butt" stroke-dasharray="${dashedArr}" />\n`;
+        body += `<path d="M${x0},${y0} A${srx.toFixed(2)},${sry.toFixed(2)} 0 0 1 ${x1},${y1}" fill="none" stroke="${elInk}" stroke-width="${lw}" stroke-linecap="round" />\n`;
+        body += `<path d="M${x1},${y1} A${srx.toFixed(2)},${sry.toFixed(2)} 0 0 1 ${x0},${y0}" fill="none" stroke="${elInk}" stroke-width="${lw}" stroke-linecap="butt" stroke-dasharray="${dashedArr}" />\n`;
       } else {
         const dash = STYLE_DASH[style] || [];
         const dashAttr =
@@ -17523,11 +19858,12 @@ square:4</textarea>
             ? ` stroke-dasharray="${dash.map((d) => (d * scale * 0.75).toFixed(2)).join(" ")}"`
             : "";
         const cap = style === "solid" || !style ? "round" : "butt";
-        body += `<ellipse cx="${sc.x.toFixed(2)}" cy="${sc.y.toFixed(2)}" rx="${srx.toFixed(2)}" ry="${sry.toFixed(2)}" fill="none" stroke="#111" stroke-width="${lw}" stroke-linecap="${cap}"${dashAttr} />\n`;
+        body += `<ellipse cx="${sc.x.toFixed(2)}" cy="${sc.y.toFixed(2)}" rx="${srx.toFixed(2)}" ry="${sry.toFixed(2)}" fill="none" stroke="${elInk}" stroke-width="${lw}" stroke-linecap="${cap}"${dashAttr} />\n`;
       }
     }
 
     for (const sec of sectors) {
+      if (!solutionShown(sec)) continue;
       const g = sectorGeom(sec);
       if (!g) continue;
       const sc = toS(g.c.x, g.c.y);
@@ -17540,11 +19876,12 @@ square:4</textarea>
           ? ` stroke-dasharray="${dash.map((d) => (d * scale * 0.75).toFixed(2)).join(" ")}"`
           : "";
       const cap = style === "solid" || !style ? "round" : "butt";
+      const secInk = paperInk(sec);
       if (g.mode === "sector") {
         const s0 = toS(g.s.x, g.s.y);
         const s1 = toS(g.c.x + Math.cos(g.a1) * g.r, g.c.y + Math.sin(g.a1) * g.r);
-        body += `<line x1="${sc.x.toFixed(2)}" y1="${sc.y.toFixed(2)}" x2="${s0.x.toFixed(2)}" y2="${s0.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" stroke-linecap="${cap}"${dashAttr} />\n`;
-        body += `<line x1="${sc.x.toFixed(2)}" y1="${sc.y.toFixed(2)}" x2="${s1.x.toFixed(2)}" y2="${s1.y.toFixed(2)}" stroke="#111" stroke-width="${lw}" stroke-linecap="${cap}"${dashAttr} />\n`;
+        body += `<line x1="${sc.x.toFixed(2)}" y1="${sc.y.toFixed(2)}" x2="${s0.x.toFixed(2)}" y2="${s0.y.toFixed(2)}" stroke="${secInk}" stroke-width="${lw}" stroke-linecap="${cap}"${dashAttr} />\n`;
+        body += `<line x1="${sc.x.toFixed(2)}" y1="${sc.y.toFixed(2)}" x2="${s1.x.toFixed(2)}" y2="${s1.y.toFixed(2)}" stroke="${secInk}" stroke-width="${lw}" stroke-linecap="${cap}"${dashAttr} />\n`;
       }
       const x0 = sc.x + Math.cos(g.a0) * sr;
       const y0 = sc.y + Math.sin(g.a0) * sr;
@@ -17553,36 +19890,40 @@ square:4</textarea>
       const large = Math.abs(g.delta) > Math.PI ? 1 : 0;
       // SVG sweep-flag 1 = clockwise (matches canvas y-down + our atan2)
       const sweep = g.anticlockwise ? 0 : 1;
-      body += `<path d="M${x0.toFixed(2)},${y0.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${x1.toFixed(2)},${y1.toFixed(2)}" fill="none" stroke="#111" stroke-width="${lw}" stroke-linecap="${cap}"${dashAttr} />\n`;
+      body += `<path d="M${x0.toFixed(2)},${y0.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${x1.toFixed(2)},${y1.toFixed(2)}" fill="none" stroke="${secInk}" stroke-width="${lw}" stroke-linecap="${cap}"${dashAttr} />\n`;
     }
 
     if (layers.helpersShow) for (const ll of lengthLabels) {
+      if (!solutionShown(ll)) continue;
       body += svgLengthLabel(ll, toS, scale * 0.75);
     }
 
     for (const p of points) {
-      if (p.hidden === true || pointSkipsMarker(p)) continue;
+      if (p.hidden === true || !solutionShown(p) || pointSkipsMarker(p)) continue;
       const s = toS(p.x, p.y);
+      const pInk = paperInk(p);
       if (p.marker === "x" || p.marker === "foot") {
         const r = 5 * scale * 0.7;
-        body += `<path d="M${(s.x - r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x + r).toFixed(2)},${(s.y + r).toFixed(2)} M${(s.x + r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x - r).toFixed(2)},${(s.y + r).toFixed(2)}" stroke="#111" stroke-width="${(1.2 * scale * 0.7).toFixed(2)}" fill="none"/>\n`;
+        body += `<path d="M${(s.x - r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x + r).toFixed(2)},${(s.y + r).toFixed(2)} M${(s.x + r).toFixed(2)},${(s.y - r).toFixed(2)} L${(s.x - r).toFixed(2)},${(s.y + r).toFixed(2)}" stroke="${pInk}" stroke-width="${(1.2 * scale * 0.7).toFixed(2)}" fill="none"/>\n`;
       } else if (p.showDot === true || !hideExportPoints) {
-        body += `<circle cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r="${(POINT_R * scale * 0.7).toFixed(2)}" fill="#111" />\n`;
+        body += `<circle cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r="${(POINT_R * scale * 0.7).toFixed(2)}" fill="${pInk}" />\n`;
       }
     }
 
     if (layers.helpersShow) {
       for (const lab of labels) {
+        if (!solutionShown(lab)) continue;
         const p = pointById(lab.pointId);
         if (!p) continue;
         const s = toS(p.x + lab.ox, p.y + lab.oy);
         const fs = clampLabelSize(lab.size || DEFAULT_LABEL_SIZE) * scale * 0.75;
         const halo = Math.max(3.5, fs * 0.28);
-        const haloAttrsLab = `fill="#111" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"`;
+        const haloAttrsLab = `fill="${paperInk(lab)}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"`;
         const anchor = lab.anchor === "end" ? "end" : lab.anchor === "start" ? "start" : "middle";
         body += svgMathTextTag(lab.text, s.x, s.y, fs.toFixed(1), haloAttrsLab, anchor, "middle", true);
       }
       for (const tx of texts) {
+        if (!solutionShown(tx)) continue;
         const s = toS(tx.x, tx.y);
         const fs = clampLabelSize(tx.size || DEFAULT_LABEL_SIZE) * scale * 0.75;
         const halo = Math.max(3.5, fs * 0.28);
@@ -17595,7 +19936,7 @@ square:4</textarea>
           Number.isFinite(deg) && deg !== 0
             ? `transform="rotate(${formatRotateDeg(deg)}, ${s.x.toFixed(2)}, ${s.y.toFixed(2)})" `
             : "";
-        const haloAttrsTx = `${rot}fill="#111" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"${weight}`;
+        const haloAttrsTx = `${rot}fill="${paperInk(tx)}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"${weight}`;
         body += svgMathTextTag(tx.text || "", s.x, s.y, fs.toFixed(1), haloAttrsTx, anchor, "middle", false);
       }
     }
@@ -17614,10 +19955,10 @@ ${body}</svg>`;
   const FORMAT_VERSION = 1;
 
   function buildProjectData() {
-    // Stable 38-key top-level save shape (empty collections as []).
+    // Stable 39-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.5.86",
+      version: "13.6.0",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],
@@ -17636,6 +19977,7 @@ ${body}</svg>`;
       coordPlots: coordPlots || [],
       boxWhiskers: boxWhiskers || [],
       barCharts: barCharts || [],
+      physics: physics || [],
       exportCrop: exportCrop || null,
       sectorMode,
       fillMode,
@@ -17697,6 +20039,7 @@ ${body}</svg>`;
       "points",
       "segments",
       "labels",
+      "texts",
       "rightAngles",
       "angleArcs",
       "midTicks",
@@ -17710,6 +20053,7 @@ ${body}</svg>`;
       "coordPlots",
       "boxWhiskers",
       "barCharts",
+      "physics",
     ];
     for (const k of arrayKeys) {
       if (data[k] != null && !Array.isArray(data[k])) {
@@ -17812,6 +20156,7 @@ ${body}</svg>`;
       !coordPlots.length &&
       !boxWhiskers.length &&
       !barCharts.length &&
+      !physics.length &&
       !angleArcs.length
     );
   }
@@ -17888,6 +20233,7 @@ ${body}</svg>`;
     coordPlots = (data.coordPlots || []).map((p) => normalizeCoordPlot(p) || p);
     boxWhiskers = (data.boxWhiskers || []).map((b) => normalizeBoxWhiskerRecord(b)).filter(Boolean);
     barCharts = (data.barCharts || []).map((b) => normalizeBarChartRecord(b)).filter(Boolean);
+    physics = Array.isArray(data.physics) ? structuredClone(data.physics) : [];
     midTicks = data.midTicks || [];
     parallelMarks = (data.parallelMarks || []).map((m) => ({
       ...m,
@@ -18103,6 +20449,7 @@ ${body}</svg>`;
       coordPlots: structuredClone(coordPlots),
       boxWhiskers: structuredClone(boxWhiskers),
       barCharts: structuredClone(barCharts),
+      physics: structuredClone(physics),
       exportCrop: exportCrop ? { ...exportCrop } : null,
       sectorMode,
       fillMode,
@@ -21514,6 +23861,7 @@ ${body}</svg>`;
     const ellipseIds = new Set();
     const sectorIds = new Set();
     const fillIds = new Set();
+    const physicsIds = new Set();
     for (const s of selection) {
       if (s.type === "point") pointIds.add(s.id);
       else if (s.type === "segment") {
@@ -21549,9 +23897,11 @@ ${body}</svg>`;
       } else if (s.type === "label") {
         const lab = labels.find((l) => l.id === s.id);
         if (lab) pointIds.add(lab.pointId);
+      } else if (s.type === "physics") {
+        physicsIds.add(s.id);
       }
     }
-    if (!pointIds.size && !segIds.size && !circleIds.size && !ellipseIds.size && !sectorIds.size && !fillIds.size) {
+    if (!pointIds.size && !segIds.size && !circleIds.size && !ellipseIds.size && !sectorIds.size && !fillIds.size && !physicsIds.size) {
       statusHint.textContent = "目前選取無法複製（請選點／線／圓／橢圓／弧／填色）";
       return;
     }
@@ -21682,6 +24032,14 @@ ${body}</svg>`;
         addLabel(idMap[id], lab.text, lab.ox, lab.oy, lab.size, true);
       }
       if (idMap[id]) newSel.push({ type: "point", id: idMap[id] });
+    }
+    for (const id of physicsIds) {
+      const ph = physics.find((x) => x.id === id);
+      if (!ph) continue;
+      const cloned = translatePhysicsRecord(ph, offset, offset);
+      cloned.id = uid();
+      physics.push(cloned);
+      newSel.push({ type: "physics", id: cloned.id });
     }
     history[histIndex] = snapshot();
     suspendDrawRole = false;

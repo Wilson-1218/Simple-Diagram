@@ -13,7 +13,7 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION bumped for phase2 polish", () => {
-  assert.equal(APP_VERSION, "13.5.86");
+  assert.equal(APP_VERSION, "13.6.0");
 });
 
 test("addLabel SVG uses paint-order white halo", () => {

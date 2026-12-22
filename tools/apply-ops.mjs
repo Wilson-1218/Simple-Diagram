@@ -30,7 +30,8 @@ Options:
   --in PATH       Input diagram JSON (default: empty document)
   --ops PATH      Ops JSON array (or { "ops": [...] })
   --out PATH      Output diagram JSON
-  --validate      Run validateDiagram after apply (exit 1 on failure)
+  --validate         Run validateDiagram after apply (exit 1 on failure)
+  --strict-warnings  With --validate, also exit 1 if any layout/schema warnings exist
   --create        Write an empty diagram (ignores --ops)
   --pretty        Pretty-print output (default: true)
   --compact       Compact JSON
@@ -43,6 +44,7 @@ function parseArgs(argv) {
     ops: null,
     out: null,
     validate: false,
+    strictWarnings: false,
     create: false,
     pretty: true,
   };
@@ -52,6 +54,10 @@ function parseArgs(argv) {
     else if (a === "--ops") args.ops = argv[++i];
     else if (a === "--out") args.out = argv[++i];
     else if (a === "--validate") args.validate = true;
+    else if (a === "--strict-warnings") {
+      args.validate = true;
+      args.strictWarnings = true;
+    }
     else if (a === "--create") args.create = true;
     else if (a === "--pretty") args.pretty = true;
     else if (a === "--compact") args.pretty = false;
@@ -103,6 +109,10 @@ function main() {
     }
     if (!result.ok) {
       for (const e of result.errors) console.error("error:", e);
+      process.exit(1);
+    }
+    if (args.strictWarnings && result.warnings?.length) {
+      console.error(`FAIL (--strict-warnings): ${result.warnings.length} warning(s)`);
       process.exit(1);
     }
   }

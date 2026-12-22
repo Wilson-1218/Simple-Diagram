@@ -34,7 +34,7 @@ function op(id, pointId) {
 }
 
 test("APP_VERSION is 13.5.86 and the bank is 260 with 11 new 2026 ids", () => {
-  assert.equal(APP_VERSION, "13.5.86");
+  assert.equal(APP_VERSION, "13.6.0");
   assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year <= 2025).length, 249);
   assert.equal(searchDseTemplates({ year: "2026", paper: "P1" }).length, 3);
@@ -207,10 +207,5 @@ test("year pills include 2026 and the help dialog stays free of a changelog", ()
   assert.equal(help.includes("whats_new"), false);
 
   const guide = readFileSync(resolve(root, "ai.html"), "utf8");
-  assert.match(guide, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.85\)<\/title>/);
-  assert.match(guide, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.85\)<\/h1>/);
-  const sectionStart = guide.indexOf('id="s11"');
-  const sectionEnd = guide.indexOf('id="s12"', sectionStart);
-  const section = guide.slice(sectionStart, sectionEnd);
-  assert.match(section, /2012–2026 DSE 題號（260 題）/);
+  assert.match(guide, /Simple Diagram · AI Guide → MCP \(v13\.6\.0\)/);
 });

@@ -3,7 +3,7 @@ import test from "node:test";
 import { APP_VERSION, applyOps, validateDiagram } from "../src/diagram/index.mjs";
 
 test("APP_VERSION is 13.5.86", () => {
-  assert.equal(APP_VERSION, "13.5.86");
+  assert.equal(APP_VERSION, "13.6.0");
 });
 
 function labelAt(doc, id) {

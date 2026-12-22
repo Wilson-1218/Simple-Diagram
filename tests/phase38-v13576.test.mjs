@@ -39,7 +39,7 @@ function sliceBetween(src, start, end) {
 }
 
 test("APP_VERSION is 13.5.86", () => {
-  assert.equal(APP_VERSION, "13.5.86");
+  assert.equal(APP_VERSION, "13.6.0");
 });
 
 test("library keeps the 35 ids from 2019–2020 and now totals 260", () => {
@@ -198,12 +198,8 @@ test("paste→PNG button, menu item, shortcut, and clipboard promise", () => {
   assert.equal(help.includes("whats-new"), false);
 });
 
-test("ai.html title is v13.5.85 and §11 names 2012–2026 (260)", () => {
+test("ai.html redirects to MCP (v13.6.0)", () => {
   const html = readFileSync(resolve(root, "ai.html"), "utf8");
-  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.85\)<\/title>/);
-  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.85\)<\/h1>/);
-  const section = sliceBetween(html, 'id="s11"', 'id="s12"');
-  assert.match(section, /2012–2026 DSE 題號（260 題）/);
-  assert.equal(section.includes("2012–2018"), false);
-  assert.equal(section.includes("149 題"), false);
+  assert.match(html, /Simple Diagram · AI Guide → MCP \(v13\.6\.0\)/);
+  assert.match(html, /mcp\/server\.mjs/);
 });

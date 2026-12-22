@@ -32,7 +32,7 @@ function point(doc, id) {
 }
 
 test("APP_VERSION is 13.5.86", () => {
-  assert.equal(APP_VERSION, "13.5.86");
+  assert.equal(APP_VERSION, "13.6.0");
 });
 
 test("one insertTemplate with no clash keeps v13.5.76 ids and coordinates", () => {

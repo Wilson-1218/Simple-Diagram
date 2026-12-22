@@ -13,8 +13,18 @@ export function summarizeDiagram(doc) {
   const fillKinds = {};
   if (Array.isArray(doc.fills)) {
     for (const f of doc.fills) {
-      const k = f && (f.kind === "sector" || f.kind === "segment") ? f.kind : "polygon";
+      const k =
+        f && (f.kind === "sector" || f.kind === "segment" || f.kind === "polyArc" || f.kind === "pathFill")
+          ? f.kind
+          : "polygon";
       fillKinds[k] = (fillKinds[k] || 0) + 1;
+    }
+  }
+  const physicsKinds = {};
+  if (Array.isArray(doc.physics)) {
+    for (const item of doc.physics) {
+      const k = item && item.kind ? String(item.kind) : "unknown";
+      physicsKinds[k] = (physicsKinds[k] || 0) + 1;
     }
   }
   return {
@@ -36,6 +46,8 @@ export function summarizeDiagram(doc) {
       coordPlots: count(doc.coordPlots),
       boxWhiskers: count(doc.boxWhiskers),
       barCharts: count(doc.barCharts),
+      physics: count(doc.physics),
+      physicsKinds,
       lengthLabels: count(doc.lengthLabels),
       parallelMarks: count(doc.parallelMarks),
       equalMarks: count(doc.equalMarks),
@@ -43,6 +55,7 @@ export function summarizeDiagram(doc) {
     pointIds: ids(doc.points),
     segmentIds: ids(doc.segments),
     circleIds: ids(doc.circles),
+    physicsIds: ids(doc.physics),
     layers: doc.layers || null,
     view: doc.view || null,
     gridSnap: doc.gridSnap,
@@ -72,23 +85,29 @@ export const OP_CATALOG = {
   },
   addAngleArc: {
     args: "vertex, arm1, arm2, group?, text?, reflex?",
-    note: "text with $...$, _, ^, √, or \\ uses the same math renderer as addText. A plain string stays one italic label.",
+    note: "text with $...$, _, ^, √, or \\ uses the same math renderer as addText. A plain string stays one italic label. Alias addArc",
   },
+  addArc: { args: "same as addAngleArc", note: "Alias of addAngleArc" },
   addReflex: { args: "same as addAngleArc", note: "Forces reflex:true" },
-  addParallelMark: { args: "segmentId, group?, side?" },
-  addEqualMark: { args: "segmentId, group?, side?" },
+  addParallelMark: { args: "segmentId, group?, side?", note: "Alias addParallel" },
+  addParallel: { args: "same as addParallelMark", note: "Alias of addParallelMark" },
+  addEqualMark: { args: "segmentId, group?, side?", note: "Alias addEqual" },
+  addEqual: { args: "same as addEqualMark", note: "Alias of addEqualMark" },
   addBoxWhisker: {
     args: "y|x, min, q1, median, q3, max, outliers?, ticks?, boxHeight?, cap?, capHeight?, showCaps?, axisArrows?, guideStyle?, orientation?, showAxis?, axisLabel?|xLabel?|yLabel?",
     note: "Dedicated boxplot. cap is half-length; capHeight is full length (0 draws no caps, does not fall back to 0.55×boxHeight). showCaps:false wins. axisArrows both|right|none. guideStyle dashed|dotted|solid|none, downward only. tickGridStyle none|dotted|dashed|solid (none default, no extra lines). tickGridTop or tickGridExtend; default from y-boxHeight*0.95 down to axisY, behind the box. A tick label whose only dollars wrap a plain letter or number is drawn italic without the dollars. Labels with _, ^, √, or \\sqrt keep the math renderer and their (x,y) plus font size. alias addBoxPlot",
   },
+  addBoxPlot: { args: "same as addBoxWhisker", note: "Alias of addBoxWhisker" },
   addBarChart: {
     args: "x, y, categories, values|heights, plotW?, plotH?, yMin?, yMax?, yTicks?, yStep?, xLabel?, yLabel?, yLabelMode?, barPattern?, showGrid?, title?, boxed?",
     note: "Dedicated bar chart; yLabel along axis (rotate|stack); barPattern hatch|solid. yTicks: an array is kept as given, including [] (no ticks, no numbers). Only null/undefined builds ticks from yMin/yMax/yStep. title omitted or blank draws nothing; otherwise centered at (x+plotW/2, y-plotH-26). boxed false (default) keeps the L axes; true adds the top and right sides. alias addBar. Stored on doc.barCharts",
   },
+  addBar: { args: "same as addBarChart", note: "Alias of addBarChart" },
   addCumulativeFrequency: {
     args: "x, y, boundaries, values, plotW?, plotH?, yMax?, yStep?, xLabel?, yLabel?, smooth?, showGrid?, projections?",
     note: "Ogive. (x,y) lower-left like addBarChart. boundaries and values same length (first value usually 0). smooth false = polyline, true = monotone cubic. projections[{y,xLabel?,yLabel?,role?}]. Alias addOgive. Stored as barCharts kind ogive",
   },
+  addOgive: { args: "same as addCumulativeFrequency", note: "Alias of addCumulativeFrequency" },
   addHistogram: {
     args: "x, y, boundaries|centers, values|heights, plotW?, plotH?, yMax?, yStep?, xLabel?, yLabel?, showGrid?, showFrequencyPolygon?, barPattern?",
     note: "Touching bars (zero gap). boundaries length is values+1, or centers when length matches values. Stored as barCharts kind histogram",
@@ -111,7 +130,9 @@ export const OP_CATALOG = {
   },
   addLengthLabel: {
     args: "segmentId, text?, side?, style?(text|dim|arcs), orient?(tilt|horizontal), size?",
+    note: "Alias addLength",
   },
+  addLength: { args: "same as addLengthLabel", note: "Alias of addLengthLabel" },
   addMidTick: { args: "segmentId, pointId?" },
   addFoot: {
     args: "pointId, segmentId | a+b, footId?, drawSegment?, style?, label?, labelText?, labelOx?, labelOy?, ox?, oy?, marker?",
@@ -179,13 +200,20 @@ export const OP_CATALOG = {
   addDiameter: { args: "circleId, throughId|angle|deg, style?" },
   addChord: { args: "circleId, startId+endId | deg0+deg1 | angle0+angle1, style?" },
   addCoordPlot: {
-    args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, window?, curves?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?",
-    note: "xTicks/yTicks replace that axis; xStep/yStep stride; xUnitPx/yUnitPx unequal scale; curve domain+style; feasibleRegion clips linear inequalities. Optional ox (alias dx) and oy (alias dy) shift only the tick text in pixels; the mark stays on the math position. Y tick text (default integers, explicit yTicks, and addPlotPoint yTickLabel) is right-aligned at x=ox-8 with a white halo. axisLabelY longer than one character (√y, log_9 y) is right-aligned at the y-arrow tip x−9; a one-character title stays at tip+(4,-2). axisLabelX/Y: only undefined/null default to x/y; \"\", whitespace, or false hides. axisLabelXPos below (default) or right (xmax tip + 18, on the axis)",
+    args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, xmin?, xmax?, ymin?, ymax?, curves?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?",
+    note: "curves[] MUST use {type, params} (NEVER expr/equation/fn and NEVER put m/c/a/b outside params). Valid curve types & params: line{m,c}, vline{x}, quad{a,b,c}, log{a,base}, ln{a}, exp{a,b}, circle{circleForm:general|standard|center, h,k,r,r2,D,E,F}, sin/cos/tan{A,B,C,D}. Optional curve domain:[uMin,uMax], style:solid|dashed|dotted, color, label:{show,kind,text}. xTicks/yTicks replace that axis (optional ox/dx, oy/dy pixel nudge). axisLabelX/Y: undefined/null default to x/y; \"\" or false hides. axisLabelXPos below|right.",
   },
-  addCurve: { args: "plotId, type, params?, label?, domain?, style?", note: "type includes vline (params.x) for a vertical boundary" },
+  addCurve: {
+    args: "plotId, type, params?, label?, domain?, style?, color?",
+    note: "type REQUIRED (line|vline|quad|log|ln|exp|circle|sin|cos|tan). Put parameters inside params:{...} (never expr/equation and never top-level m/c/a/b). Params: line{m,c}, vline{x}, quad{a,b,c}, log{a,base}, ln{a}, exp{a,b}, circle{circleForm,h,k,r,D,E,F}, sin/cos/tan{A,B,C,D}.",
+  },
   addCurveIntersection: {
     args: "curve1|of1, curve2|of2, plotId?, id?, id2?, ids?, pick?, nearU?, domain?, label?, role?, color?",
     note: "roots become addPlotPoint in u order (v breaks a 1e-4 u tie). line/vline/quad algebraic; sin/cos/tan/exp/log/ln sampled. missing plot or no roots warns and skips. alias addPlotIntersection",
+  },
+  addPlotIntersection: {
+    args: "same as addCurveIntersection",
+    note: "Alias of addCurveIntersection",
   },
   addAreaBetweenCurves: {
     args: "curve1|of1, curve2|of2?, plotId?, domain?, pattern?, hatchSpacing?, label?, role?, color?",
@@ -215,4 +243,191 @@ export const OP_CATALOG = {
     args: "id, dx?, dy?, scale?, idPrefix?",
     note: "Alias of insertTemplate",
   },
+  addCircuitComponent: {
+    args: "component, (x1,y1,x2,y2 | from,to | x,y,length?,deg?), label?, labelSide?, labelOffset?, cells?, polarity?, reverse?, bulbStyle?, acStyle?, closed?, zigzag?, style?, scale?",
+    note: "HKDSE IEC circuit component. component: cell|battery|ac|resistor|varResistor(rheostat)|bulb(lamp)|switch|ammeter|voltmeter|galvanometer|capacitor|diode|fuse|ground(earth)|terminal|junction|box. Resistor is IEC rectangle (not zigzag unless zigzag:true); bulb defaults to filament loop (bulbStyle:cross for ×); acStyle circle|terminals. Single-point kinds (ground, terminal, junction) take x,y (or at). Two-terminal kinds auto-draw connecting leads. Alias addComponent",
+  },
+  addComponent: {
+    args: "same as addCircuitComponent",
+    note: "Alias of addCircuitComponent",
+  },
+  addWire: {
+    args: "points:[[x,y]|pointId,...] | (x1,y1,x2,y2 | from,to, route?:direct|hv|vh), startDot?, endDot?, dots?, currentArrow?, label?, labelSide?, style?",
+    note: "Orthogonal/polyline circuit wire. route:hv (horizontal then vertical) or vh (vertical then horizontal). currentArrow: forward|reverse|{segment?,t?,dir?,label?,labelSide?}",
+  },
+  addVector: {
+    args: "(x1,y1,x2,y2 | from,to | x,y,length,deg | x,y,dx,dy), headStyle?:filled|open|double, style?, label?, labelPos?:tip|mid|side|start, labelSide?, labelOx?, labelOy?, rotateLabel?, headSize?",
+    note: "Force/velocity/acceleration arrow. deg: 0 east, -90 up, 90 down, 180 west. Alias addForce",
+  },
+  addForce: {
+    args: "same as addVector",
+    note: "Alias of addVector",
+  },
+  addSurface: {
+    args: "(x1,y1,x2,y2 | from,to | x,y,length?,deg?), hatchSide?:below|above|left|right|1|-1, hatchSpacing?, hatchLen?, label?, labelSide?",
+    note: "Ground, wall, ceiling, or inclined surface with 45° diagonal hatch ticks. Alias addGround",
+  },
+  addGround: {
+    args: "same as addSurface",
+    note: "Alias of addSurface",
+  },
+  addBlock: {
+    args: "x, y, w?, h?, deg?, anchor?:center|bottom, fill?:paper|gray|none, label?, rotateLabel?, wheels?, style?",
+    note: "Horizontal or tilted block on an incline (anchor:'bottom' rests bottom-center at (x,y); deg:-30 tilts up-right along a 30° incline). wheels:true adds cart wheels",
+  },
+  addPulley: {
+    args: "x, y, r?, mountDeg?, mountLen?, label?",
+    note: "Pulley wheel with axle dot and optional mount bracket at mountDeg",
+  },
+  addSpring: {
+    args: "(x1,y1,x2,y2 | from,to | x,y,length?,deg?), coils?, amplitude?, lead?, label?, labelSide?",
+    note: "Spring with straight lead stubs and zigzag coils",
+  },
+  addLens: {
+    args: "x, y, lensType?:convex|concave|planeMirror|convexMirror|concaveMirror, height?, deg?, showAxis?, axisLen?, focalLength?, focalLabels?, showFocalLabels?, axisLabel?, mirrorSide?, label?",
+    note: "HKDSE thin lens/mirror symbol (convex: outward arrows; concave: inward V-notches). Optional principal axis + symmetric F/F' ticks. Alias addMirror",
+  },
+  addMirror: {
+    args: "same as addLens",
+    note: "Alias of addLens",
+  },
+  addRay: {
+    args: "points:[[x,y]|pointId,...] | (x1,y1,x2,y2 | from,to), style?:solid|dashed, showArrow?, arrowT?, arrowCount?:1|2, arrowStyle?:open|filled, label?, labelPos?:end|start|mid, labelOx?, labelOy?",
+    note: "Optical ray with mid-segment arrowheads (arrowT defaults 0.5). Solid rays show arrows by default; dashed virtual extensions default showArrow:false unless explicitly set true",
+  },
+  addWave: {
+    args: "x, y, length?, amplitude?, cycles?, phaseDeg?, deg?, mode?:traveling|standing, showAxis?, showEnvelope?, showDirection?, style?, label?",
+    note: "Sinusoidal traveling wave or standing wave (solid curve + dashed opposite-phase envelope + dashed equilibrium axis)",
+  },
+  addSlits: {
+    args: "x, y, slitType?:single|double|grating, height?, deg?, slitWidth?, slitGap?, slitCount?, slitLabels?, label?",
+    note: "Single slit, double slit, or diffraction grating barrier. Alias addGrating",
+  },
+  addGrating: {
+    args: "same as addSlits",
+    note: "Alias of addSlits",
+  },
+  addFieldRegion: {
+    args: "x, y, w, h, fieldType?:into|out|uniform, rows?, cols?, spacing?, symbolSize?, outStyle?:dot|circled, deg?, border?:none|dashed|solid, label?",
+    note: "Uniform magnetic/electric field region: into (× grid), out (• or ⊙ grid), or uniform (parallel lines with mid-arrowheads at deg). Alias addMagneticField",
+  },
+  addMagneticField: {
+    args: "same as addFieldRegion",
+    note: "Alias of addFieldRegion",
+  },
+  addParallelPlates: {
+    args: "x, y, length?, gap?, deg?, plateThickness?, polarity?:none|+-|-+, showFieldLines?, fieldLines?, leadLen?, label?",
+    note: "Parallel metal plates with optional +/- polarity, internal E-field lines, and center leads",
+  },
+  addCoil: {
+    args: "(x1,y1,x2,y2 | from,to | x,y,length?,deg?), turns?, radius?, leadLen?, core?:none|iron, currentArrow?:none|up|down, label?",
+    note: "Solenoid/coil windings with optional iron core and current direction arrow. Alias addSolenoid",
+  },
+  addSolenoid: {
+    args: "same as addCoil",
+    note: "Alias of addCoil",
+  },
+};
+
+/** Category grouping for MCP list_ops / agent discovery. */
+export const OP_CATEGORIES = {
+  geometry: [
+    "addPoint",
+    "addSegment",
+    "addCircle",
+    "addEllipse",
+    "addSector",
+    "addFill",
+    "addShape",
+    "add3DPolyhedron",
+    "movePoint",
+    "remove",
+  ],
+  constructions: [
+    "addMidpoint",
+    "addRatioPoint",
+    "addIntersection",
+    "addFoot",
+    "addTangent",
+    "addRadius",
+    "addDiameter",
+    "addChord",
+    "addTriangleCenter",
+    "addIncircle",
+    "addCircumcircle",
+    "addBearing",
+    "addCompass",
+  ],
+  marks: [
+    "addLabel",
+    "addText",
+    "addCaption",
+    "addRightAngle",
+    "addAngleArc",
+    "addArc",
+    "addReflex",
+    "addParallelMark",
+    "addParallel",
+    "addEqualMark",
+    "addEqual",
+    "addLengthLabel",
+    "addLength",
+    "addMidTick",
+  ],
+  coord: [
+    "addCoordPlot",
+    "addCurve",
+    "addPlotPoint",
+    "addCurveIntersection",
+    "addPlotIntersection",
+    "addAreaBetweenCurves",
+    "addFeasibleRegion",
+  ],
+  charts: [
+    "addPieChart",
+    "addPie",
+    "addBoxWhisker",
+    "addBoxPlot",
+    "addBarChart",
+    "addBar",
+    "addCumulativeFrequency",
+    "addOgive",
+    "addHistogram",
+    "addDotPattern",
+    "addStemLeaf",
+    "addStemAndLeaf",
+  ],
+  physics: [
+    "addCircuitComponent",
+    "addComponent",
+    "addWire",
+    "addVector",
+    "addForce",
+    "addSurface",
+    "addGround",
+    "addBlock",
+    "addPulley",
+    "addSpring",
+    "addLens",
+    "addMirror",
+    "addRay",
+    "addWave",
+    "addSlits",
+    "addGrating",
+    "addFieldRegion",
+    "addMagneticField",
+    "addParallelPlates",
+    "addCoil",
+    "addSolenoid",
+  ],
+  meta: [
+    "alignPoints",
+    "distributePoints",
+    "equalizeSegments",
+    "insertTemplate",
+    "addTemplate",
+    "setView",
+    "setMeta",
+    "setLayers",
+  ],
 };

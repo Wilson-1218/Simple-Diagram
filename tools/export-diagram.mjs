@@ -40,7 +40,8 @@ Options:
   --frame-mm WxH  Target embed frame in mm for ink (default 54x40)
   --stroke-mm N   Min stroke mm when fitted to frame (default 0.4)
   --label-pt N    Baseline letter size in pt (default 8)
-  --validate      Exit 1 if validateDiagram fails
+  --validate         Exit 1 if validateDiagram fails
+  --strict-warnings  With --validate, also exit 1 on layout/schema warnings
   --summary       Print summarizeDiagram JSON to stderr
 `);
 }
@@ -59,6 +60,7 @@ function parseArgs(argv) {
     minStrokeMm: 0.4,
     labelPt: 8,
     validate: false,
+    strictWarnings: false,
     summary: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -82,6 +84,10 @@ function parseArgs(argv) {
     } else if (a === "--stroke-mm") args.minStrokeMm = Number(argv[++i]);
     else if (a === "--label-pt") args.labelPt = Number(argv[++i]);
     else if (a === "--validate") args.validate = true;
+    else if (a === "--strict-warnings") {
+      args.validate = true;
+      args.strictWarnings = true;
+    }
     else if (a === "--summary") args.summary = true;
     else if (a === "-h" || a === "--help") {
       usage();
@@ -145,6 +151,10 @@ async function main() {
     if (v.warnings?.length) for (const w of v.warnings) console.warn("warn:", w);
     if (!v.ok) {
       for (const e of v.errors) console.error("error:", e);
+      process.exit(1);
+    }
+    if (args.strictWarnings && v.warnings?.length) {
+      console.error(`FAIL (--strict-warnings): ${v.warnings.length} warning(s)`);
       process.exit(1);
     }
   }

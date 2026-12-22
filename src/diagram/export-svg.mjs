@@ -42,7 +42,10 @@ import { parseMathRuns, svgPaintedText } from "./math-text.mjs";
 import { arcDraw } from "./angle-arc.mjs";
 import { elementShown, elementStroke, resolveFillPaint } from "./appearance.mjs";
 import { addStatChartBounds, svgStatChart, svgDataAttrs } from "./stat-charts.mjs";
+import { addPhysicsBounds, svgPhysicsItem } from "./physics/index.mjs";
 import { approxTextWidth } from "./length-mark.mjs";
+
+const PHYSICS_BG_KINDS = new Set(["fieldRegion", "surface", "parallelPlates"]);
 
 /** Exam-figure default embed frame (Paper). */
 export const DEFAULT_FRAME_WIDTH_MM = 54;
@@ -186,6 +189,14 @@ function boundsOf(doc, pad = 24) {
     if (!cp || typeof cp !== "object") continue;
     try {
       addCoordPlotBounds(cp, add);
+    } catch {
+      /* skip corrupt */
+    }
+  }
+  for (const ph of doc.physics || []) {
+    if (!ph || typeof ph !== "object") continue;
+    try {
+      addPhysicsBounds(ph, add);
     } catch {
       /* skip corrupt */
     }
@@ -1208,6 +1219,16 @@ export function documentToSvg(doc, opts = {}) {
     }
   }
 
+  // Background physics elements (field regions, hatched surfaces, parallel plates) paint behind geometry
+  for (const ph of doc.physics || []) {
+    if (!ph || !shown(ph) || !PHYSICS_BG_KINDS.has(ph.kind)) continue;
+    try {
+      body += svgPhysicsItem(ph, toS, ink, scale);
+    } catch {
+      /* skip corrupt */
+    }
+  }
+
   const drawableSegs = [];
   for (const seg of doc.segments || []) {
     if (!shown(seg)) continue;
@@ -1424,6 +1445,16 @@ export function documentToSvg(doc, opts = {}) {
     });
   }
 
+  // Foreground physics elements (circuit components, wires, blocks, pulleys, springs, lenses, rays, waves, slits, vectors, coils)
+  for (const ph of doc.physics || []) {
+    if (!ph || !shown(ph) || PHYSICS_BG_KINDS.has(ph.kind)) continue;
+    try {
+      body += svgPhysicsItem(ph, toS, ink, scale);
+    } catch {
+      /* skip corrupt */
+    }
+  }
+
   if (helpersShow) {
     for (const ra of doc.rightAngles || []) {
       if (!shown(ra)) continue;
@@ -1614,6 +1645,16 @@ export function documentToSvg(doc, opts = {}) {
     } else {
       const pr = (ink.oneToOne ? ink.pointRadius : ink.mm(0.55)).toFixed(2);
       body += `<circle cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r="${pr}" fill="${strokeOf(p)}"${svgDataAttrs(p)} />\n`;
+    }
+  }
+
+  // Foreground physics elements (circuit components, wires, blocks, pulleys, springs, lenses, rays, waves, slits, vectors, coils)
+  for (const ph of doc.physics || []) {
+    if (!ph || !shown(ph) || PHYSICS_BG_KINDS.has(ph.kind)) continue;
+    try {
+      body += svgPhysicsItem(ph, toS, ink, scale);
+    } catch {
+      /* skip corrupt */
     }
   }
 

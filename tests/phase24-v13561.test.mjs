@@ -7,15 +7,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { dirname, extname, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_VERSION, applyOps, documentToSvg, readableInkScale } from "../src/diagram/index.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("APP_VERSION is 13.5.86", () => {
-  assert.equal(APP_VERSION, "13.5.86");
+  assert.equal(APP_VERSION, "13.6.0");
 });
 
 function figure() {
@@ -158,7 +159,29 @@ function startServer() {
   });
 }
 
-test("headless Chrome PNG text stays near the SVG font size", { timeout: 90000 }, async () => {
+function findChromeBin() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ].filter(Boolean);
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  return process.platform === "win32" ? null : "google-chrome";
+}
+
+test("headless Chrome PNG text stays near the SVG font size", { timeout: 90000 }, async (t) => {
+  const chromeBin = findChromeBin();
+  if (!chromeBin) {
+    t.skip("Chrome/Edge binary not found");
+    return;
+  }
   const doc = figure();
   const svg = documentToSvg(doc, { scale: 2, autoScaleText: false });
   assert.match(svg, /<polygon /);
@@ -186,13 +209,13 @@ test("headless Chrome PNG text stays near the SVG font size", { timeout: 90000 }
   const server = await startServer();
   const port = server.address().port;
   const chrome = spawn(
-    "google-chrome",
+    chromeBin,
     [
       "--headless=new",
       "--disable-gpu",
       "--no-sandbox",
       "--disable-dev-shm-usage",
-      `--user-data-dir=/tmp/chrome-sd-v13561-${process.pid}`,
+      `--user-data-dir=${join(tmpdir(), `chrome-sd-v13561-${process.pid}`)}`,
       "--remote-debugging-port=0",
       "about:blank",
     ],

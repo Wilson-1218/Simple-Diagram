@@ -1,4 +1,12 @@
-import { emptyDiagram, cloneDoc } from "./empty-doc.mjs";
+import {
+  emptyDiagram,
+  cloneDoc,
+  LINE_STYLES,
+  CURVE_TYPES,
+  CURVE_PARAM_SPECS,
+  DOC_ARRAY_KEYS,
+  DEFAULT_LAYERS,
+} from "./empty-doc.mjs";
 import { collectIds, createIdFactory } from "./ids.mjs";
 import { remapTemplateOpsIds } from "./template-scope.mjs";
 import {
@@ -33,32 +41,12 @@ import { applyBearing, applyPieChart, applyTriangleCenter } from "./exam-ops.mjs
 import { appearanceFields, elementRole, stampAppearance } from "./appearance.mjs";
 import { DEFAULT_ARC_SIZE } from "./angle-arc.mjs";
 import { normalizeStatChart } from "./stat-charts.mjs";
+import { normalizePhysicsItem } from "./physics/index.mjs";
 import { perpendicularFoot, tangentEndpoints } from "./constructions.mjs";
 import { findDseTemplate } from "./dse-templates.mjs";
 
-const LINE_STYLES = new Set(["solid", "dashed", "dotted", "dashdot"]);
-
 function ensureArrays(doc) {
-  const keys = [
-    "points",
-    "segments",
-    "labels",
-    "texts",
-    "rightAngles",
-    "angleArcs",
-    "midTicks",
-    "parallelMarks",
-    "equalMarks",
-    "lengthLabels",
-    "circles",
-    "ellipses",
-    "sectors",
-    "fills",
-    "coordPlots",
-    "boxWhiskers",
-    "barCharts",
-  ];
-  for (const k of keys) {
+  for (const k of DOC_ARRAY_KEYS) {
     if (!Array.isArray(doc[k])) doc[k] = [];
   }
   return doc;
@@ -592,16 +580,6 @@ function resolveCircleAngle(doc, geom, op, ctx) {
   return 0;
 }
 
-const DEFAULT_LAYERS = {
-  gridShow: true,
-  gridLock: false,
-  coordsShow: true,
-  coordsLock: false,
-  helpersShow: true,
-  helpersLock: false,
-  solutionShow: true,
-};
-
 function normalizeLayers(raw) {
   const base = { ...DEFAULT_LAYERS };
   if (!raw || typeof raw !== "object") return base;
@@ -741,6 +719,103 @@ function addAxisProjection(doc, nextId, plot, point, axis, math, style, tickLabe
   if (axis === "y") lab.anchor = "end";
   if (appearance) stampAppearance(lab, appearance);
   doc.labels.push(lab);
+}
+
+const CURVE_EXPR_MISTAKE_KEYS = ["expr", "expression", "equation", "formula", "fn", "func"];
+const CURVE_TOPLEVEL_PARAM_KEYS = new Set([
+  "m",
+  "c",
+  "a",
+  "b",
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "h",
+  "k",
+  "r",
+  "r2",
+  "base",
+  "circleForm",
+  "x",
+]);
+
+/**
+ * Validate and normalize a curve object for addCoordPlot.curves / addCurve.
+ * Rejects silent fallbacks (missing type, expr/equation/fn, top-level params, unknown params).
+ */
+function normalizeAndValidateCurve(raw, ctx, nextId) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error(`${ctx}: curve must be an object with "type" and "params"`);
+  }
+  for (const bad of CURVE_EXPR_MISTAKE_KEYS) {
+    if (raw[bad] !== undefined) {
+      throw new Error(
+        `${ctx}: unsupported field "${bad}" — curves do not parse expressions; use "type" + "params" (e.g. {"type":"line","params":{"m":2,"c":1}} or {"type":"quad","params":{"a":1,"b":0,"c":0}})`
+      );
+    }
+  }
+  if (raw.type == null || String(raw.type).trim() === "") {
+    throw new Error(
+      `${ctx}: curve "type" is required (one of: line, vline, quad, log, ln, exp, circle, sin, cos, tan)`
+    );
+  }
+  const rawType = String(raw.type).trim();
+  if (!CURVE_TYPES.has(rawType)) {
+    throw new Error(
+      `${ctx}: unknown curve type "${rawType}". Allowed: line, vline, quad, log, ln, exp, circle, sin, cos, tan`
+    );
+  }
+  const ctype = rawType === "log10" ? "log" : rawType;
+  const spec = CURVE_PARAM_SPECS[ctype] || { keys: [], example: '{"type":"line","params":{"m":1,"c":0}}' };
+
+  // Catch params accidentally placed at top level instead of inside params:{...}
+  const stray = [];
+  for (const key of Object.keys(raw)) {
+    if (CURVE_TOPLEVEL_PARAM_KEYS.has(key) && spec.keys.includes(key)) {
+      stray.push(key);
+    }
+  }
+  if (stray.length) {
+    throw new Error(
+      `${ctx}: put curve parameter(s) [${stray.join(", ")}] inside "params", e.g. ${spec.example}`
+    );
+  }
+
+  if (raw.params != null) {
+    if (typeof raw.params !== "object" || Array.isArray(raw.params)) {
+      throw new Error(`${ctx}: params must be a plain object, e.g. ${spec.example}`);
+    }
+    const allowed = new Set(spec.keys);
+    for (const [pk, pv] of Object.entries(raw.params)) {
+      if (!allowed.has(pk)) {
+        throw new Error(
+          `${ctx}: unknown param "${pk}" for curve type "${ctype}". Allowed params: [${spec.keys.join(", ")}], e.g. ${spec.example}`
+        );
+      }
+      if (pk === "circleForm") {
+        if (pv != null && pv !== "general" && pv !== "standard" && pv !== "center") {
+          throw new Error(`${ctx}: params.circleForm must be "general" | "standard" | "center"`);
+        }
+      } else if (pk === "base" && (pv === "e" || pv === "E")) {
+        // valid natural base string
+      } else if (pv != null && !Number.isFinite(Number(pv))) {
+        throw new Error(`${ctx}: params.${pk} must be a finite number`);
+      }
+    }
+  }
+
+  const curve = {
+    id: raw.id || nextId("curve"),
+    type: ctype,
+    params: { ...defaultCurveParams(ctype), ...(raw.params || {}) },
+    label: defaultCurveLabel(raw.label),
+    ...curveExtras(raw),
+  };
+  stampAppearance(curve, raw);
+  return curve;
 }
 
 function defaultCurveParams(type) {
@@ -1662,6 +1737,27 @@ const DSE_WORLD_XY_OPS = new Set([
   "addCumulativeFrequency",
   "addHistogram",
   "addOgive",
+  "addCircuitComponent",
+  "addComponent",
+  "addWire",
+  "addVector",
+  "addForce",
+  "addSurface",
+  "addGround",
+  "addBlock",
+  "addPulley",
+  "addSpring",
+  "addLens",
+  "addMirror",
+  "addRay",
+  "addWave",
+  "addSlits",
+  "addGrating",
+  "addFieldRegion",
+  "addMagneticField",
+  "addParallelPlates",
+  "addCoil",
+  "addSolenoid",
 ]);
 
 /** Shift world coordinates of one DSE template op. Label offsets stay put. */
@@ -1671,6 +1767,21 @@ export function translateDseOp(op, dx, dy) {
   if (DSE_WORLD_XY_OPS.has(name)) {
     if (Number.isFinite(Number(o.x))) o.x = Number(o.x) + dx;
     if (Number.isFinite(Number(o.y))) o.y = Number(o.y) + dy;
+    if (Number.isFinite(Number(o.x1))) o.x1 = Number(o.x1) + dx;
+    if (Number.isFinite(Number(o.y1))) o.y1 = Number(o.y1) + dy;
+    if (Number.isFinite(Number(o.x2))) o.x2 = Number(o.x2) + dx;
+    if (Number.isFinite(Number(o.y2))) o.y2 = Number(o.y2) + dy;
+    if (Array.isArray(o.points)) {
+      o.points = o.points.map((p) => {
+        if (Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1]))) {
+          return [Number(p[0]) + dx, Number(p[1]) + dy];
+        }
+        if (p && typeof p === "object" && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y))) {
+          return { ...p, x: Number(p.x) + dx, y: Number(p.y) + dy };
+        }
+        return p;
+      });
+    }
   }
   if (name === "addCoordPlot") {
     if (Number.isFinite(Number(o.ox))) o.ox = Number(o.ox) + dx;
@@ -2954,15 +3065,10 @@ const HANDLERS = {
       plot.axisLabelXPos = "right";
     }
     if (Array.isArray(op.curves)) {
-      for (const c of op.curves) {
-        const ctype = c.type === "log10" ? "log" : c.type || "line";
-        plot.curves.push({
-          id: c.id || nextId("curve"),
-          type: ctype,
-          params: { ...defaultCurveParams(ctype), ...(c.params || {}) },
-          label: defaultCurveLabel(c.label),
-          ...curveExtras(c),
-        });
+      for (let i = 0; i < op.curves.length; i++) {
+        plot.curves.push(
+          normalizeAndValidateCurve(op.curves[i], `addCoordPlot.curves[${i}]`, nextId)
+        );
       }
     }
     doc.coordPlots.push(plot);
@@ -3041,16 +3147,8 @@ const HANDLERS = {
     const plot = doc.coordPlots.find((p) => p.id === op.plotId);
     if (!plot) throw new Error(`addCurve: plot not found: ${op.plotId}`);
     if (!Array.isArray(plot.curves)) plot.curves = [];
-    const type = op.type === "log10" ? "log" : op.type || "line";
     const id = resolveId(op, nextId, "curve");
-    const curve = {
-      id,
-      type,
-      params: { ...defaultCurveParams(type), ...(op.params || {}) },
-      label: defaultCurveLabel(op.label),
-      ...curveExtras(op),
-    };
-    stampAppearance(curve, op);
+    const curve = normalizeAndValidateCurve({ ...op, id }, "addCurve", nextId);
     plot.curves.push(curve);
     return doc;
   },
@@ -3158,6 +3256,7 @@ const HANDLERS = {
       coordPlot: "coordPlots",
       boxWhisker: "boxWhiskers",
       barChart: "barCharts",
+      physics: "physics",
     };
     const key = map[type];
     if (!key) throw new Error(`remove: unknown type ${type}`);
@@ -3230,6 +3329,76 @@ const HANDLERS = {
   addPieChart(doc, op, nextId) {
     return applyPieChart(doc, op, nextId, examApi());
   },
+
+  /** HKDSE Physics: IEC circuit component (cell, battery, ac, resistor, varResistor, bulb, switch, ammeter, voltmeter, ground, ...). */
+  addCircuitComponent(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "circuitComponent", "phys");
+  },
+
+  /** HKDSE Physics: orthogonal or polyline circuit wire with optional junction dots & current arrow. */
+  addWire(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "wire", "wire");
+  },
+
+  /** HKDSE Physics: force / velocity / acceleration vector arrow with math label. */
+  addVector(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "vector", "vec");
+  },
+
+  /** HKDSE Physics: ground / wall / ceiling / incline surface with 45° diagonal hatch ticks. */
+  addSurface(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "surface", "surf");
+  },
+
+  /** HKDSE Physics: horizontal or inclined block (optional mass label, wheels). */
+  addBlock(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "block", "blk");
+  },
+
+  /** HKDSE Physics: circular pulley with axle and optional mount bracket. */
+  addPulley(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "pulley", "pul");
+  },
+
+  /** HKDSE Physics: helical/zigzag spring with straight leads. */
+  addSpring(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "spring", "spr");
+  },
+
+  /** HKDSE Physics: thin convex/concave lens or mirror with optional principal axis and F/F' ticks. */
+  addLens(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "lens", "lens");
+  },
+
+  /** HKDSE Physics: optical ray polyline with mid-segment arrowheads (solid real or dashed virtual). */
+  addRay(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "ray", "ray");
+  },
+
+  /** HKDSE Physics: sinusoidal traveling or standing wave with equilibrium axis. */
+  addWave(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "wave", "wave");
+  },
+
+  /** HKDSE Physics: single slit, double slit, or diffraction grating barrier. */
+  addSlits(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "slits", "slit");
+  },
+
+  /** HKDSE Physics: uniform magnetic/electric field region (into × grid, out • grid, or uniform lines). */
+  addFieldRegion(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "fieldRegion", "fld");
+  },
+
+  /** HKDSE Physics: parallel metal plates with optional polarity, E-field lines, and leads. */
+  addParallelPlates(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "parallelPlates", "plt");
+  },
+
+  /** HKDSE Physics: solenoid / coil windings with optional iron core and current arrow. */
+  addCoil(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "coil", "coil");
+  },
 };
 
 /** Aliases for AI-friendly names */
@@ -3259,6 +3428,83 @@ HANDLERS.addPlotIntersection = (doc, op, nextId) =>
   applyCurveIntersection(doc, op, nextId, "addPlotIntersection");
 HANDLERS.addOgive = HANDLERS.addCumulativeFrequency;
 HANDLERS.addStemAndLeaf = HANDLERS.addStemLeaf;
+HANDLERS.addComponent = HANDLERS.addCircuitComponent;
+HANDLERS.addForce = HANDLERS.addVector;
+HANDLERS.addGround = HANDLERS.addSurface;
+HANDLERS.addMirror = HANDLERS.addLens;
+HANDLERS.addGrating = HANDLERS.addSlits;
+HANDLERS.addMagneticField = HANDLERS.addFieldRegion;
+HANDLERS.addSolenoid = HANDLERS.addCoil;
+
+function resolvePhysicsCoord(doc, ref, ctx) {
+  if (typeof ref === "string" && ref.trim() !== "") {
+    const p = findPoint(doc, ref.trim());
+    if (!p) throw new Error(`${ctx}: point not found: ${ref}`);
+    return { x: p.x, y: p.y };
+  }
+  if (Array.isArray(ref) && ref.length >= 2) {
+    return { x: Number(ref[0]), y: Number(ref[1]) };
+  }
+  if (ref && typeof ref === "object" && ref.x != null && ref.y != null) {
+    return { x: Number(ref.x), y: Number(ref.y) };
+  }
+  return null;
+}
+
+function resolvePhysicsOpPoints(doc, op, kind) {
+  const ctx = `add_${kind}`;
+  const raw = { ...op };
+  if (raw.at != null && raw.x == null && raw.y == null) {
+    const p = resolvePhysicsCoord(doc, raw.at, ctx);
+    if (p) {
+      raw.x = p.x;
+      raw.y = p.y;
+    }
+  }
+  if ((raw.from != null || raw.fromPointId != null) && raw.x1 == null) {
+    const p = resolvePhysicsCoord(doc, raw.from != null ? raw.from : raw.fromPointId, ctx);
+    if (p) {
+      raw.x1 = p.x;
+      raw.y1 = p.y;
+      if (kind === "vector" && raw.to == null && raw.toPointId == null && raw.x2 == null) {
+        raw.x = p.x;
+        raw.y = p.y;
+        delete raw.x1;
+        delete raw.y1;
+      }
+    }
+  }
+  if ((raw.to != null || raw.toPointId != null) && raw.x2 == null) {
+    const p = resolvePhysicsCoord(doc, raw.to != null ? raw.to : raw.toPointId, ctx);
+    if (p) {
+      raw.x2 = p.x;
+      raw.y2 = p.y;
+    }
+  }
+  if (Array.isArray(raw.points)) {
+    raw.points = raw.points.map((entry) => {
+      if (typeof entry === "string") {
+        const p = resolvePhysicsCoord(doc, entry, ctx);
+        return p ? [p.x, p.y] : entry;
+      }
+      return entry;
+    });
+  }
+  return raw;
+}
+
+function pushPhysicsItem(doc, op, nextId, kind, prefix) {
+  if (!Array.isArray(doc.physics)) doc.physics = [];
+  const id = resolveId(op, nextId, prefix);
+  if (doc.physics.some((x) => x.id === id)) {
+    throw new Error(`${kind}: duplicate id ${id}`);
+  }
+  const resolved = resolvePhysicsOpPoints(doc, op, kind);
+  const item = normalizePhysicsItem({ ...resolved, id, kind });
+  stampAppearance(item, op);
+  doc.physics.push(item);
+  return doc;
+}
 
 function pushStatChart(doc, op, nextId, kind) {
   const id = resolveId(op, nextId, "bc");

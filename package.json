@@ -1,6 +1,6 @@
 {
   "name": "simple-diagram",
-  "version": "13.5.86",
+  "version": "13.6.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -14,6 +14,7 @@
     "validate": "node tools/validate-diagram.mjs",
     "mcp": "node mcp/server.mjs",
     "embed-templates": "node tools/embed-templates.mjs",
+    "embed-physics": "node tools/embed-physics.mjs",
     "build-standalone": "node tools/build-standalone.mjs"
   }
 }

@@ -1,0 +1,120 @@
+#!/usr/bin/env node
+/**
+ * Embed pure physics geometry engine (physicsItemParts, physicsItemBounds, translatePhysicsItem)
+ * from src/diagram/physics/*.mjs into app.js so standalone HTML works identically offline (file://).
+ *
+ * Usage: node tools/embed-physics.mjs
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(__dirname, "..");
+const physDir = path.join(root, "src", "diagram", "physics");
+const appPath = path.join(root, "app.js");
+
+const BEGIN = "/* @@PHYSICS_ENGINE_BEGIN@@ */";
+const END = "/* @@PHYSICS_ENGINE_END@@ */";
+
+const FILES = ["core.mjs", "circuits.mjs", "mechanics.mjs", "optics-waves.mjs", "electromagnetism.mjs"];
+
+function stripModuleSyntax(src) {
+  return src
+    .replace(/^import\s+[\s\S]*?from\s+["'][^"']+["'];?\s*$/gm, "")
+    .replace(/^export\s+(?=(?:const|let|var|function)\b)/gm, "")
+    .replace(/^export\s*\{[\s\S]*?\};?\s*$/gm, "")
+    .trim();
+}
+
+export function buildPhysicsEmbedBody() {
+  const chunks = FILES.map((file) => {
+    const raw = fs.readFileSync(path.join(physDir, file), "utf8");
+    return `    // --- ${file} ---\n` + stripModuleSyntax(raw).replace(/^/gm, "    ");
+  });
+
+  const dispatcher = `
+    function physicsItemParts(item) {
+      if (!item || typeof item !== "object") return emptyParts();
+      switch (item.kind) {
+        case "circuitComponent": return circuitComponentParts(item);
+        case "wire": return wireParts(item);
+        case "vector": return vectorParts(item);
+        case "surface": return surfaceParts(item);
+        case "block": return blockParts(item);
+        case "pulley": return pulleyParts(item);
+        case "spring": return springParts(item);
+        case "lens": return lensParts(item);
+        case "ray": return rayParts(item);
+        case "wave": return waveParts(item);
+        case "slits": return slitsParts(item);
+        case "fieldRegion": return fieldRegionParts(item);
+        case "parallelPlates": return parallelPlatesParts(item);
+        case "coil": return coilParts(item);
+        default: return emptyParts();
+      }
+    }
+    function physicsItemBounds(item) {
+      const parts = physicsItemParts(item);
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      const add = (x, y) => {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      };
+      for (const l of parts.lines) { add(l.x1, l.y1); add(l.x2, l.y2); }
+      for (const pl of parts.polylines) { for (const p of pl.points || []) add(p.x, p.y); }
+      for (const pg of parts.polygons) { for (const p of pg.points || []) add(p.x, p.y); }
+      for (const c of parts.circles) { add(c.cx - c.r, c.cy - c.r); add(c.cx + c.r, c.cy + c.r); }
+      for (const a of parts.arcs) { add(a.cx - a.r, a.cy - a.r); add(a.cx + a.r, a.cy + a.r); }
+      for (const t of parts.texts) {
+        const fs = Number(t.size) > 0 ? Number(t.size) : 14;
+        const tw = Math.max(fs * 0.6, String(t.text || "").length * fs * 0.56);
+        const anchor = t.anchor || "middle";
+        if (anchor === "start") { add(t.x, t.y - fs * 0.65); add(t.x + tw, t.y + fs * 0.5); }
+        else if (anchor === "end") { add(t.x - tw, t.y - fs * 0.65); add(t.x, t.y + fs * 0.5); }
+        else { add(t.x - tw / 2, t.y - fs * 0.65); add(t.x + tw / 2, t.y + fs * 0.5); }
+      }
+      return Number.isFinite(minX) ? { minX, minY, maxX, maxY } : null;
+    }
+    function translatePhysicsItem(item, dx, dy) {
+      const out = structuredClone(item);
+      if (Number.isFinite(Number(out.x))) out.x = Number(out.x) + dx;
+      if (Number.isFinite(Number(out.y))) out.y = Number(out.y) + dy;
+      if (Number.isFinite(Number(out.x1))) out.x1 = Number(out.x1) + dx;
+      if (Number.isFinite(Number(out.y1))) out.y1 = Number(out.y1) + dy;
+      if (Number.isFinite(Number(out.x2))) out.x2 = Number(out.x2) + dx;
+      if (Number.isFinite(Number(out.y2))) out.y2 = Number(out.y2) + dy;
+      if (Array.isArray(out.points)) {
+        out.points = out.points.map((p) =>
+          Array.isArray(p)
+            ? [Number(p[0]) + dx, Number(p[1]) + dy]
+            : { ...p, x: Number(p.x) + dx, y: Number(p.y) + dy }
+        );
+      }
+      return out;
+    }
+    return { physicsItemParts, physicsItemBounds, translatePhysicsItem };`;
+
+  return `  const PHYSICS_ENGINE = (() => {\n${chunks.join("\n\n")}\n${dispatcher}\n  })();`;
+}
+
+export function embedPhysicsIntoApp() {
+  let app = fs.readFileSync(appPath, "utf8");
+  const i0 = app.indexOf(BEGIN);
+  const i1 = app.indexOf(END);
+  if (i0 < 0 || i1 < 0 || i1 < i0) {
+    throw new Error(`Missing markers ${BEGIN} … ${END} in app.js`);
+  }
+  const eol = app.includes("\r\n") ? "\r\n" : "\n";
+  const body = buildPhysicsEmbedBody().replace(/\r?\n/g, eol);
+  app = app.slice(0, i0) + BEGIN + eol + body + eol + "  " + END + app.slice(i1 + END.length);
+  fs.writeFileSync(appPath, app);
+  console.log(`embed-physics: embedded ${FILES.length} physics modules → app.js`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  embedPhysicsIntoApp();
+}

@@ -13,8 +13,8 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION is 13.5.78 and stem-leaf ops are registered", () => {
-  assert.equal(APP_VERSION, "13.5.86");
-  assert.equal(OP_NAMES.length, 64);
+  assert.equal(APP_VERSION, "13.6.0");
+  assert.equal(OP_NAMES.length, 85);
   assert.ok(OP_NAMES.includes("addStemLeaf"));
   assert.ok(OP_NAMES.includes("addStemAndLeaf"));
 });

@@ -1,7 +1,64 @@
 /** Empty Simple Diagram document (formatVersion 1). */
 
 export const CURRENT_FORMAT_VERSION = 1;
-export const APP_VERSION = "13.5.86";
+export const APP_VERSION = "13.6.0";
+
+export const LINE_STYLES = new Set(["solid", "dashed", "dotted", "dashdot"]);
+
+export const CURVE_TYPES = new Set([
+  "line",
+  "vline",
+  "quad",
+  "log",
+  "log10",
+  "ln",
+  "exp",
+  "circle",
+  "sin",
+  "cos",
+  "tan",
+  "none",
+]);
+
+/** Allowed params and usage hints per coord-plot curve type. */
+export const CURVE_PARAM_SPECS = {
+  line: { keys: ["m", "c"], example: '{"type":"line","params":{"m":2,"c":1}}' },
+  vline: { keys: ["x"], example: '{"type":"vline","params":{"x":3}}' },
+  quad: { keys: ["a", "b", "c"], example: '{"type":"quad","params":{"a":1,"b":-2,"c":0}}' },
+  log: { keys: ["a", "base"], example: '{"type":"log","params":{"a":1,"base":10}}' },
+  log10: { keys: ["a", "base"], example: '{"type":"log","params":{"a":1,"base":10}}' },
+  ln: { keys: ["a"], example: '{"type":"ln","params":{"a":1}}' },
+  exp: { keys: ["a", "b"], example: '{"type":"exp","params":{"a":1,"b":2}}' },
+  circle: {
+    keys: ["h", "k", "r", "r2", "D", "E", "F", "circleForm"],
+    example: '{"type":"circle","params":{"circleForm":"standard","h":1,"k":2,"r":3}}',
+  },
+  sin: { keys: ["A", "B", "C", "D"], example: '{"type":"sin","params":{"A":2,"B":1,"C":0,"D":0}}' },
+  cos: { keys: ["A", "B", "C", "D"], example: '{"type":"cos","params":{"A":1,"B":1,"C":0,"D":0}}' },
+  tan: { keys: ["A", "B", "C", "D"], example: '{"type":"tan","params":{"A":1,"B":1,"C":0,"D":0}}' },
+  none: { keys: [], example: '{"type":"none"}' },
+};
+
+export const DOC_ARRAY_KEYS = [
+  "points",
+  "segments",
+  "labels",
+  "texts",
+  "rightAngles",
+  "angleArcs",
+  "midTicks",
+  "parallelMarks",
+  "equalMarks",
+  "lengthLabels",
+  "circles",
+  "ellipses",
+  "sectors",
+  "fills",
+  "coordPlots",
+  "boxWhiskers",
+  "barCharts",
+  "physics",
+];
 
 export const DEFAULT_LAYERS = {
   gridShow: true,
@@ -15,7 +72,7 @@ export const DEFAULT_LAYERS = {
   solutionShow: true,
 };
 
-/** Stable top-level save key order (38 keys). Empty collections → []. */
+/** Stable top-level save key order (39 keys). Empty collections → []. */
 export const STABLE_TOP_LEVEL_KEYS = [
   "formatVersion",
   "version",
@@ -37,6 +94,7 @@ export const STABLE_TOP_LEVEL_KEYS = [
   "coordPlots",
   "boxWhiskers",
   "barCharts",
+  "physics",
   "exportCrop",
   "sectorMode",
   "fillMode",
@@ -82,6 +140,7 @@ export function emptyDiagram(overrides = {}) {
     coordPlots: [],
     boxWhiskers: [],
     barCharts: [],
+    physics: [],
     exportCrop: null,
     sectorMode: "arc",
     fillMode: "polygon",

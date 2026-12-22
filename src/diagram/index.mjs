@@ -5,6 +5,10 @@ export {
   APP_VERSION,
   DEFAULT_LAYERS,
   STABLE_TOP_LEVEL_KEYS,
+  LINE_STYLES,
+  CURVE_TYPES,
+  CURVE_PARAM_SPECS,
+  DOC_ARRAY_KEYS,
 } from "./empty-doc.mjs";
 export { collectIds, createIdFactory } from "./ids.mjs";
 export { remapTemplateOpsIds, isDirectDiagramPaste } from "./template-scope.mjs";
@@ -26,7 +30,7 @@ export {
   resolveFillPaint,
   readSolutionStep,
 } from "./appearance.mjs";
-export { summarizeDiagram, OP_CATALOG } from "./summarize.mjs";
+export { summarizeDiagram, OP_CATALOG, OP_CATEGORIES } from "./summarize.mjs";
 export {
   BUILTIN_TEMPLATES,
   BUILTIN_TEMPLATE_IDS,
@@ -203,3 +207,14 @@ export {
   measureRunWidth,
   expandLatexMath,
 } from "./math-text.mjs";
+export {
+  PHYSICS_KINDS,
+  CIRCUIT_COMPONENTS,
+  canonicalComponentType,
+  normalizePhysicsItem,
+  physicsItemParts,
+  physicsItemBounds,
+  addPhysicsBounds,
+  translatePhysicsItem,
+  svgPhysicsItem,
+} from "./physics/index.mjs";

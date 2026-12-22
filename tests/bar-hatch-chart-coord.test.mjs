@@ -15,11 +15,11 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION bumped for bar/hatch/coord-export", () => {
-  assert.equal(APP_VERSION, "13.5.86");
+  assert.equal(APP_VERSION, "13.6.0");
 });
 
 test("stable top-level keys include barCharts (37)", () => {
-  assert.equal(STABLE_TOP_LEVEL_KEYS.length, 38);
+  assert.equal(STABLE_TOP_LEVEL_KEYS.length, 39);
   assert.ok(STABLE_TOP_LEVEL_KEYS.includes("barCharts"));
   const doc = emptyDiagram();
   assert.ok(Array.isArray(doc.barCharts));

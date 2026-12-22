@@ -38,6 +38,7 @@ AI 路徑只透過 **JSON document + ops**，不模擬 DOM／點擊。
 | `coordPlots` | array | 簡易座標圖 |
 | `boxWhiskers` | array | 箱形圖（盒鬚圖）專用物件 |
 | `barCharts` | array | 棒形／柱狀統計圖專用物件 |
+| `physics` | array | HKDSE 物理專用物件（電路、力學、光學／波動、電磁學；舊 Math 檔缺省視為 `[]`） |
 | `exportCrop` | object\|null | 匯出裁切 `{minX,minY,maxX,maxY}`；重存時保留既有值，除非用家清除 |
 | `sectorMode` | `"arc"`\|`"sector"` | UI 扇弧模式；缺省 `"arc"` |
 | `fillMode` | `"polygon"`\|`"sector"`\|`"segment"` | UI 填色模式；缺省 `"polygon"` |
@@ -57,7 +58,7 @@ AI 路徑只透過 **JSON document + ops**，不模擬 DOM／點擊。
 | `savedAt` | number | 儲存時間戳（毫秒） |
 | `name` | string | 檔名提示 |
 
-儲存時固定輸出上述 **38** 個頂層鍵（空集合寫 `[]`）；`formatVersion: 1`、`app: "simple-diagram"`、`version` 為應用字串（如 `"13.5.69"`）。
+儲存時固定輸出上述 **39** 個頂層鍵（空集合寫 `[]`）；`formatVersion: 1`、`app: "simple-diagram"`、`version` 為應用字串（如 `"13.6.0"`）。舊版 38 鍵 Math 圖檔（缺 `physics`）載入與驗證皆完全向下相容。
 
 ---
 
@@ -259,16 +260,40 @@ AI 路徑只透過 **JSON document + ops**，不模擬 DOM／點擊。
 - `showTickLabels: false`：繪製／匯出隱藏軸上數字**與**刻度線；軸線、箭頭與原點 `O` 仍可顯示（`showOrigin`）
 - `showTicks`：可單獨關閉刻度線；UI「顯示軸上刻度與數值」會同步兩者
 
-**曲線 `type`：** `line`｜`quad`｜`log`｜`ln`｜`exp`｜`circle`｜`sin`｜`cos`｜`tan`
+**曲線 `type`（必填，嚴格驗證）：** `line`｜`vline`｜`quad`｜`log`｜`ln`｜`exp`｜`circle`｜`sin`｜`cos`｜`tan`。不可傳入 `expr`/`equation`/`fn`，亦不可把參數寫在 `params` 之外（`applyOps` 與 `validateDiagram` 均會直接報錯並提示正確格式）。
 
 | type | 主要 params |
 |---|---|
 | line | `m`, `c` |
+| vline | `x` |
 | quad | `a`, `b`, `c` |
 | log | `a`, `base` |
 | ln / exp | `a`；（exp 另有 `b`） |
 | circle | `circleForm`: `general`\|`standard`\|`center`；`D,E,F` 或 `h,k,r` |
 | sin/cos/tan | `A`, `B`, `C`, `D`；三角參數單位見 plot 的 `xAngleUnit` |
+
+---
+
+### physics（v13.6.0+ HKDSE Physics 試題圖）
+
+風格與數學題一致（白底黑線、細線、STIX 數學斜體），支援 `role:"solution"`、`color`、`solutionStep` 與 `remove(type:"physics")`；所有 op 均可與數學幾何點位（`from`/`to`/`at`/`points` 點 ID）混用。
+
+| `kind` | 對應 Op（別名） | 說明 |
+|---|---|---|
+| `circuitComponent` | `addCircuitComponent` (`addComponent`) | IEC 電路元件：`cell`、`battery`、`ac`、`resistor`（矩形）、`varResistor`（斜箭）、`bulb`（燈絲弧／`cross`）、`switch`、`ammeter`、`voltmeter`、`galvanometer`、`capacitor`、`diode`、`fuse`、`ground`、`terminal`、`junction`、`box`；自動補兩端引線 |
+| `wire` | `addWire` | 正交／折線接線（`points` 或 `x1,y1,x2,y2`＋`route:"hv"\|"vh"\|"direct"`），可選接點圓點與 `currentArrow` |
+| `vector` | `addVector` (`addForce`) | 受力／速度／加速度箭頭（`headStyle: filled\|open\|double`、`labelPos: tip\|mid\|side\|start`） |
+| `surface` | `addSurface` (`addGround`) | 地面／牆面／天花板／斜面線＋45° 斜線 hatch |
+| `block` | `addBlock` | 水平或斜面方塊（`anchor:"bottom"\|"center"`、`deg` 傾角、`label`、`wheels`） |
+| `pulley` | `addPulley` | 滑輪（圓輪＋軸心＋可選支架角度 `mountDeg`） |
+| `spring` | `addSpring` | 彈簧（兩端引線＋可調 `coils` 與 `amplitude`） |
+| `lens` | `addLens` (`addMirror`) | `convex`（外箭）／`concave`（內缺口）／`planeMirror`／`convexMirror`／`concaveMirror`，可選 `showAxis` 與對稱焦點 `focalLength`（`F`、`F'`） |
+| `ray` | `addRay` | 中段帶箭頭的光線（實線預設顯示箭頭、虛線延長線預設隱藏） |
+| `wave` | `addWave` | 正弦行波（`traveling`）或駐波（`standing`，含虛線反相包絡與平衡軸） |
+| `slits` | `addSlits` (`addGrating`) | 單縫、雙縫、衍射光柵 |
+| `fieldRegion` | `addFieldRegion` (`addMagneticField`) | 入紙 `×` 陣列（`into`）、出紙 `•`/`⊙` 陣列（`out`）、平行磁場線（`uniform`） |
+| `parallelPlates` | `addParallelPlates` | 平行金屬板（可選 `+-`/`-+` 極性、電場線與引線） |
+| `coil` | `addCoil` (`addSolenoid`) | 螺線管／線圈（可選鐵芯 `core:"iron"` 與電流方向箭頭） |
 
 ---
 

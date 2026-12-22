@@ -19,7 +19,7 @@ import {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("APP_VERSION is 13.5.86", () => {
-  assert.equal(APP_VERSION, "13.5.86");
+  assert.equal(APP_VERSION, "13.6.0");
   assert.equal(DSE_TEMPLATES.length, 260);
 });
 
@@ -261,13 +261,8 @@ test("omitted ox/oy leave tick text on the mark, and aliases are kept", () => {
   assert.ok(Math.abs(b1.y - b0.y - -6) < 0.02, b1.y - b0.y);
 });
 
-test("ai.html is v13.5.85 and §10 names ox and oy", () => {
+test("ai.html redirects to MCP (v13.6.0)", () => {
   const html = readFileSync(resolve(root, "ai.html"), "utf8");
-  assert.match(html, /<title>Simple Diagram · AI JSON Guide \(v13\.5\.85\)<\/title>/);
-  assert.match(html, /<h1>Simple Diagram · AI JSON Guide \(v13\.5\.85\)<\/h1>/);
-  const section = html.slice(html.indexOf('id="s10"'), html.indexOf('id="s11"'));
-  assert.match(section, /ox（別名 dx）/);
-  assert.match(section, /oy（別名 dy）/);
-  const bank = html.slice(html.indexOf('id="s11"'), html.indexOf('id="s12"'));
-  assert.match(bank, /2012–2026 DSE 題號（260 題）/);
+  assert.match(html, /Simple Diagram · AI Guide → MCP \(v13\.6\.0\)/);
+  assert.match(html, /mcp\/server\.mjs/);
 });
