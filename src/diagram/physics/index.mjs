@@ -35,10 +35,12 @@ import {
 import {
   acousticParts,
   eyeParts,
+  lens3DParts,
   lensParts,
   normalizeAcoustic,
   normalizeEye,
   normalizeLens,
+  normalizeLens3D,
   normalizeParticleWave,
   normalizeRay,
   normalizeSlits,
@@ -54,33 +56,49 @@ import {
 } from "./optics-waves.mjs";
 import {
   coilParts,
+  commutator3DParts,
   fieldRegionParts,
+  knifeSwitchParts,
   magnetParts,
   normalizeCoil,
+  normalizeCommutator3D,
   normalizeFieldRegion,
+  normalizeKnifeSwitch,
   normalizeMagnet,
   normalizeParallelPlates,
+  normalizeSolenoid3D,
   parallelPlatesParts,
+  solenoid3DParts,
 } from "./electromagnetism.mjs";
 import {
+  analogClockParts,
   croParts,
   energyLevelsParts,
+  meter3DParts,
+  normalizeAnalogClock,
   normalizeCRO,
   normalizeEnergyLevels,
+  normalizeMeter3D,
   normalizeParticle,
   normalizeRotationArrow,
   particleParts,
   rotationArrowParts,
 } from "./atomic-lab.mjs";
 import {
+  aScanPlotParts,
   beakerParts,
   celestialParts,
   eyeCrossSectionParts,
   hollowArrowParts,
+  humanSilhouetteParts,
+  labStand3DParts,
+  normalizeAScanPlot,
   normalizeBeaker,
   normalizeCelestial,
   normalizeEyeCrossSection,
   normalizeHollowArrow,
+  normalizeHumanSilhouette,
+  normalizeLabStand3D,
   normalizePistonCylinder,
   normalizePivot,
   normalizeRetortStand,
@@ -89,6 +107,7 @@ import {
   normalizeSpringBalance,
   normalizeThermometer,
   normalizeUltrasoundProbe,
+  normalizeUltrasoundSetup,
   pistonCylinderParts,
   pivotParts,
   retortStandParts,
@@ -97,6 +116,7 @@ import {
   springBalanceParts,
   thermometerParts,
   ultrasoundProbeParts,
+  ultrasoundSetupParts,
 } from "./lab-medical.mjs";
 
 export { CIRCUIT_COMPONENTS, canonicalComponentType };
@@ -138,6 +158,16 @@ export const PHYSICS_KINDS = new Set([
   "eyeCrossSection",
   "ultrasoundProbe",
   "celestial",
+  "solenoid3D",
+  "commutator3D",
+  "lens3D",
+  "ultrasoundSetup",
+  "aScanPlot",
+  "labStand3D",
+  "meter3D",
+  "knifeSwitch",
+  "humanSilhouette",
+  "analogClock",
 ]);
 
 export function normalizePhysicsItem(raw) {
@@ -218,6 +248,26 @@ export function normalizePhysicsItem(raw) {
       return normalizeUltrasoundProbe(raw);
     case "celestial":
       return normalizeCelestial(raw);
+    case "solenoid3D":
+      return normalizeSolenoid3D(raw);
+    case "commutator3D":
+      return normalizeCommutator3D(raw);
+    case "lens3D":
+      return normalizeLens3D(raw);
+    case "ultrasoundSetup":
+      return normalizeUltrasoundSetup(raw);
+    case "aScanPlot":
+      return normalizeAScanPlot(raw);
+    case "labStand3D":
+      return normalizeLabStand3D(raw);
+    case "meter3D":
+      return normalizeMeter3D(raw);
+    case "knifeSwitch":
+      return normalizeKnifeSwitch(raw);
+    case "humanSilhouette":
+      return normalizeHumanSilhouette(raw);
+    case "analogClock":
+      return normalizeAnalogClock(raw);
     default:
       throw new Error(`physics: unknown kind "${kind}"`);
   }
@@ -300,6 +350,26 @@ export function physicsItemParts(item) {
       return ultrasoundProbeParts(item);
     case "celestial":
       return celestialParts(item);
+    case "solenoid3D":
+      return solenoid3DParts(item);
+    case "commutator3D":
+      return commutator3DParts(item);
+    case "lens3D":
+      return lens3DParts(item);
+    case "ultrasoundSetup":
+      return ultrasoundSetupParts(item);
+    case "aScanPlot":
+      return aScanPlotParts(item);
+    case "labStand3D":
+      return labStand3DParts(item);
+    case "meter3D":
+      return meter3DParts(item);
+    case "knifeSwitch":
+      return knifeSwitchParts(item);
+    case "humanSilhouette":
+      return humanSilhouetteParts(item);
+    case "analogClock":
+      return analogClockParts(item);
     default:
       return { lines: [], polylines: [], circles: [], arcs: [], polygons: [], texts: [] };
   }
@@ -392,6 +462,16 @@ export function translatePhysicsItem(item, dx, dy) {
       s && typeof s === "object" ? { ...s, x: Number(s.x) + dx, y: Number(s.y) + dy } : s
     );
   }
+  if (Array.isArray(out.terminals)) {
+    out.terminals = out.terminals.map((t) =>
+      t && typeof t === "object" && Number.isFinite(Number(t.x)) && Number.isFinite(Number(t.y))
+        ? { ...t, x: Number(t.x) + dx, y: Number(t.y) + dy }
+        : t
+    );
+  }
+  if (Array.isArray(out.occludeY) && out.occludeY.length >= 2) {
+    out.occludeY = [Number(out.occludeY[0]) + dy, Number(out.occludeY[1]) + dy];
+  }
   return out;
 }
 
@@ -399,7 +479,18 @@ function resolveFill(fillKind, inkHex) {
   if (fillKind === "ink") return inkHex;
   if (fillKind === "paper") return "#ffffff";
   if (fillKind === "gray") return "rgba(102,102,102,0.2)";
+  if (typeof fillKind === "string" && /^(?:#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/.test(fillKind)) {
+    return fillKind;
+  }
   return "none";
+}
+
+function resolveStroke(strokeKind, inkHex) {
+  if (strokeKind === "none") return "none";
+  if (typeof strokeKind === "string" && /^(?:#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/.test(strokeKind)) {
+    return strokeKind;
+  }
+  return inkHex;
 }
 
 function dashAttrFor(style, ink) {
@@ -409,6 +500,15 @@ function dashAttrFor(style, ink) {
   return ` stroke-dasharray="${arr.map((d) => d.toFixed(2)).join(" ")}"`;
 }
 
+function hasExplicitZ(parts) {
+  for (const k of ["polygons", "circles", "lines", "polylines", "arcs", "texts"]) {
+    for (const el of parts[k] || []) {
+      if (el && el.z != null) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Render one normalized physics item to SVG markup.
  */
@@ -416,60 +516,60 @@ export function svgPhysicsItem(item, toS, ink, scale = 2) {
   const parts = physicsItemParts(item);
   const inkHex = elementStroke(item, { fallback: "#111" });
   const baseSw = Number(ink.stroke) || 1.5;
-  let inner = "";
 
-  for (const pg of parts.polygons) {
+  const renderPolygon = (pg) => {
     const pts = (pg.points || []).map((p) => {
       const s = toS(p.x, p.y);
       return `${s.x.toFixed(2)},${s.y.toFixed(2)}`;
     });
-    if (pts.length < 3) continue;
+    if (pts.length < 3) return "";
     const fill = resolveFill(pg.fill, inkHex);
-    const stroke = pg.stroke === "none" ? "none" : inkHex;
+    const stroke = resolveStroke(pg.stroke, inkHex);
     const sw = (baseSw * (pg.strokeMult != null ? pg.strokeMult : 1)).toFixed(3);
-    const da = pg.stroke === "none" ? "" : dashAttrFor(pg.style, ink);
-    inner += `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}"${stroke !== "none" ? ` stroke-width="${sw}" stroke-linejoin="round"` : ""}${da} />\n`;
-  }
+    const da = stroke === "none" ? "" : dashAttrFor(pg.style, ink);
+    return `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}"${stroke !== "none" ? ` stroke-width="${sw}" stroke-linejoin="round"` : ""}${da} />\n`;
+  };
 
-  for (const l of parts.lines) {
+  const renderCircle = (c) => {
+    const sc = toS(c.cx, c.cy);
+    const sr = c.r * scale;
+    const fill = resolveFill(c.fill, inkHex);
+    const strokeMult = c.strokeMult != null ? c.strokeMult : 1;
+    const stroke = strokeMult > 0 ? resolveStroke(c.stroke, inkHex) : "none";
+    const sw = (baseSw * strokeMult).toFixed(3);
+    const da = stroke !== "none" ? dashAttrFor(c.style, ink) : "";
+    return `<circle cx="${sc.x.toFixed(2)}" cy="${sc.y.toFixed(2)}" r="${sr.toFixed(2)}" fill="${fill}" stroke="${stroke}"${stroke !== "none" ? ` stroke-width="${sw}"` : ""}${da} />\n`;
+  };
+
+  const renderLine = (l) => {
     const a = toS(l.x1, l.y1);
     const b = toS(l.x2, l.y2);
     const sw = (baseSw * (l.strokeMult != null ? l.strokeMult : 1)).toFixed(3);
     const cap = l.cap || (l.style && l.style !== "solid" ? "butt" : "round");
     const da = dashAttrFor(l.style, ink);
-    inner += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${inkHex}" stroke-width="${sw}" stroke-linecap="${cap}"${da} />\n`;
-  }
+    const stroke = resolveStroke(l.stroke, inkHex);
+    return `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="${cap}"${da} />\n`;
+  };
 
-  for (const pl of parts.polylines) {
+  const renderPolyline = (pl) => {
     const pts = (pl.points || []).map((p) => {
       const s = toS(p.x, p.y);
       return `${s.x.toFixed(2)},${s.y.toFixed(2)}`;
     });
-    if (pts.length < 2) continue;
+    if (pts.length < 2) return "";
     const sw = (baseSw * (pl.strokeMult != null ? pl.strokeMult : 1)).toFixed(3);
     const cap = pl.style && pl.style !== "solid" ? "butt" : "round";
     const da = dashAttrFor(pl.style, ink);
     const tag = pl.closed ? "polygon" : "polyline";
     const fill = pl.fill ? resolveFill(pl.fill, inkHex) : "none";
-    inner += `<${tag} points="${pts.join(" ")}" fill="${fill}" stroke="${inkHex}" stroke-width="${sw}" stroke-linecap="${cap}" stroke-linejoin="round"${da} />\n`;
-  }
+    const stroke = resolveStroke(pl.stroke, inkHex);
+    return `<${tag} points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="${cap}" stroke-linejoin="round"${da} />\n`;
+  };
 
-  for (const c of parts.circles) {
-    const sc = toS(c.cx, c.cy);
-    const sr = c.r * scale;
-    const fill = resolveFill(c.fill, inkHex);
-    const strokeMult = c.strokeMult != null ? c.strokeMult : 1;
-    const stroke = strokeMult > 0 ? inkHex : "none";
-    const sw = (baseSw * strokeMult).toFixed(3);
-    const da = strokeMult > 0 ? dashAttrFor(c.style, ink) : "";
-    inner += `<circle cx="${sc.x.toFixed(2)}" cy="${sc.y.toFixed(2)}" r="${sr.toFixed(2)}" fill="${fill}" stroke="${stroke}"${strokeMult > 0 ? ` stroke-width="${sw}"` : ""}${da} />\n`;
-  }
-
-  for (const a of parts.arcs) {
+  const renderArc = (a) => {
     const sr = a.r * scale;
     const p0 = toS(a.cx + Math.cos(a.a0) * a.r, a.cy + Math.sin(a.a0) * a.r);
     const p1 = toS(a.cx + Math.cos(a.a1) * a.r, a.cy + Math.sin(a.a1) * a.r);
-    // Preserve true sweep > PI (do not clamp to (-PI, PI]!)
     let sweepMag = a.ccw ? a.a0 - a.a1 : a.a1 - a.a0;
     while (sweepMag < 0) sweepMag += Math.PI * 2;
     while (sweepMag > Math.PI * 2 + 1e-9) sweepMag -= Math.PI * 2;
@@ -477,10 +577,11 @@ export function svgPhysicsItem(item, toS, ink, scale = 2) {
     const sweep = a.ccw ? 0 : 1;
     const sw = (baseSw * (a.strokeMult != null ? a.strokeMult : 1)).toFixed(3);
     const da = dashAttrFor(a.style, ink);
-    inner += `<path d="M${p0.x.toFixed(2)},${p0.y.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${p1.x.toFixed(2)},${p1.y.toFixed(2)}" fill="none" stroke="${inkHex}" stroke-width="${sw}" stroke-linecap="round"${da} />\n`;
-  }
+    const stroke = resolveStroke(a.stroke, inkHex);
+    return `<path d="M${p0.x.toFixed(2)},${p0.y.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${p1.x.toFixed(2)},${p1.y.toFixed(2)}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"${da} />\n`;
+  };
 
-  for (const t of parts.texts) {
+  const renderText = (t) => {
     const sp = toS(t.x, t.y);
     const fs = ink.fontForSize(t.size || 14);
     const halo = ink.oneToOne
@@ -491,12 +592,12 @@ export function svgPhysicsItem(item, toS, ink, scale = 2) {
       Number.isFinite(deg) && deg !== 0
         ? `transform="rotate(${Math.round(deg * 1000) / 1000}, ${sp.x.toFixed(2)}, ${sp.y.toFixed(2)})"`
         : "";
-    inner += svgPaintedText({
+    return svgPaintedText({
       text: t.text || "",
       x: sp.x,
       y: sp.y,
       fontPx: fs,
-      italicIfPlain: t.italicIfPlain !== false,
+      italicIfPlain: t.italic === false ? false : t.italicIfPlain !== false,
       bold: !!t.bold,
       anchor: t.anchor || "middle",
       baseline: t.baseline || "middle",
@@ -504,6 +605,42 @@ export function svgPhysicsItem(item, toS, ink, scale = 2) {
       halo,
       extra: rotAttr,
     });
+  };
+
+  let inner = "";
+  if (hasExplicitZ(parts)) {
+    const queue = [];
+    let seq = 0;
+    for (const pg of parts.polygons) queue.push({ k: "pg", el: pg, z: pg.z != null ? pg.z : 0, seq: seq++ });
+    for (const c of parts.circles) {
+      const defZ = c.fill === "paper" || c.fill === "gray" ? 1 : 4;
+      queue.push({ k: "c", el: c, z: c.z != null ? c.z : defZ, seq: seq++ });
+    }
+    for (const l of parts.lines) queue.push({ k: "l", el: l, z: l.z != null ? l.z : 2, seq: seq++ });
+    for (const pl of parts.polylines) queue.push({ k: "pl", el: pl, z: pl.z != null ? pl.z : 3, seq: seq++ });
+    for (const a of parts.arcs) queue.push({ k: "a", el: a, z: a.z != null ? a.z : 5, seq: seq++ });
+    for (const t of parts.texts) queue.push({ k: "t", el: t, z: t.z != null ? t.z : 100, seq: seq++ });
+    queue.sort((a, b) => a.z - b.z || a.seq - b.seq);
+    for (const q of queue) {
+      if (q.k === "pg") inner += renderPolygon(q.el);
+      else if (q.k === "c") inner += renderCircle(q.el);
+      else if (q.k === "l") inner += renderLine(q.el);
+      else if (q.k === "pl") inner += renderPolyline(q.el);
+      else if (q.k === "a") inner += renderArc(q.el);
+      else inner += renderText(q.el);
+    }
+  } else {
+    for (const pg of parts.polygons) inner += renderPolygon(pg);
+    for (const c of parts.circles) {
+      if (c.fill === "paper" || c.fill === "gray") inner += renderCircle(c);
+    }
+    for (const l of parts.lines) inner += renderLine(l);
+    for (const pl of parts.polylines) inner += renderPolyline(pl);
+    for (const c of parts.circles) {
+      if (c.fill !== "paper" && c.fill !== "gray") inner += renderCircle(c);
+    }
+    for (const a of parts.arcs) inner += renderArc(a);
+    for (const t of parts.texts) inner += renderText(t);
   }
 
   const attrs = svgDataAttrs(item);

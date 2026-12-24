@@ -17,7 +17,7 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION is 13.5.86 and the bank is still 260", () => {
-  assert.equal(APP_VERSION, "13.6.0");
+  assert.equal(APP_VERSION, "13.8.0");
   assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(COORD_CURVE_BOUND_CLIP, 8);
   assert.equal(COORD_PLOT_VIEW_PAD, 16);

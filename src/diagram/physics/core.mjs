@@ -28,6 +28,44 @@ export function cleanStr(v) {
   return v != null && String(v).trim() !== "" ? String(v).trim() : "";
 }
 
+/** Validate an optional CSS hex/rgb color string; returns fallback if empty or invalid. */
+export function cleanColor(v, fallback = "") {
+  if (v == null || String(v).trim() === "") return fallback;
+  const s = String(v).trim();
+  if (/^(?:#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)|hsla?\([^)]+\)|paper|ink|gray|none)$/.test(s)) {
+    return s;
+  }
+  return fallback;
+}
+
+/** Sample points along an axis-aligned ellipse arc (cx, cy, rx, ry) from a0 to a1. */
+export function sampleEllipseArc(cx, cy, rx, ry, a0, a1, steps = 16) {
+  const n = Math.max(2, Math.round(steps));
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    pts.push({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
+  }
+  return pts;
+}
+
+/** Sample points along a cubic Bézier curve P0..P3. */
+export function sampleCubicBezier(p0, p1, p2, p3, steps = 20) {
+  const n = Math.max(4, Math.round(steps));
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const mt = 1 - t;
+    const mt2 = mt * mt;
+    const t2 = t * t;
+    pts.push({
+      x: mt2 * mt * p0.x + 3 * mt2 * t * p1.x + 3 * mt * t2 * p2.x + t2 * t * p3.x,
+      y: mt2 * mt * p0.y + 3 * mt2 * t * p1.y + 3 * mt * t2 * p2.y + t2 * t * p3.y,
+    });
+  }
+  return pts;
+}
+
 /** Local (u along axis, v perpendicular right-hand in y-down) -> world {x, y}. */
 export function frameTransform(ox, oy, cos, sin) {
   return (u, v) => ({

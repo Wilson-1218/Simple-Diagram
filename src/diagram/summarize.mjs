@@ -200,8 +200,12 @@ export const OP_CATALOG = {
   addDiameter: { args: "circleId, throughId|angle|deg, style?" },
   addChord: { args: "circleId, startId+endId | deg0+deg1 | angle0+angle1, style?" },
   addCoordPlot: {
-    args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, xmin?, xmax?, ymin?, ymax?, curves?, showGrid?, minorGrid?, showAxes?, showArrows?, showFrame?, angleAxisOn?, xAngleUnit?:rad|deg, xScale?:linear|log, yScale?:linear|log, xReverse?, yReverse?, plotW?, plotH?, axisBreak?:{x?,y?}, markers?, vBands?, scaleBar?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?:below|right|bottom, axisLabelYPos?:auto|top|side",
-    note: "curves[] MUST use {type, params} (NEVER expr/equation/fn and NEVER put params outside params). Valid curve types: line{m,c}, vline{x}, quad{a,b,c}, cubic{a,b,c,d}, poly{coeffs:[c0,c1,...]}, reciprocal{a,h,k,p}, normal{mu,sigma,A?}, power{a,p,h,k}, sqrt{a,b,h,k}, abs{a,h,k}, log{a,base,c?,h?,k?}, ln{a,c?,h?,k?}, exp{a,b,k?,h?,d?}, circle{circleForm,h,k,r,r2,D,E,F}, sin/cos/tan{A,B,C,D}, polyline{points:[[x,y]|null,...]}, spline{points:[[x,y]|null,...],tension?}. style: solid|dashed|dotted|dashdot; endpoints?:['open'|'closed'|'none','open'|'closed'|'none']. Physics & M1/M2 features: minorGrid:5, showAxes:false, showArrows:false, showFrame:true, xScale/yScale:'log', xReverse/yReverse:true, axisLabelYPos:'side'|'top', angleAxisOn:true, markers, vBands, scaleBar.",
+    args: "ox, oy, unitPx?, xUnitPx?, yUnitPx?, xStep?, yStep?, xTicks?, yTicks?, xmin?, xmax?, ymin?, ymax?, curves?, showGrid?, minorGrid?, gridContrast?:default|exam, showAxes?, showArrows?, showFrame?, angleAxisOn?, xAngleUnit?:rad|deg, xScale?:linear|log, yScale?:linear|log, xReverse?, yReverse?, plotW?, plotH?, axisBreak?:{x?,y?}, markers?, vBands?, scaleBar?, feasibleRegion? | feasibleRegions?, axisLabelX?, axisLabelY?, axisLabelXPos?:below|right|bottom, axisLabelYPos?:auto|top|side",
+    note: "curves[] MUST use {type, params} (NEVER expr/equation/fn and NEVER put params outside params). Valid curve types: line{m,c}, vline{x}, quad{a,b,c}, cubic{a,b,c,d}, poly{coeffs:[c0,c1,...]}, reciprocal{a,h,k,p}, normal{mu,sigma,A?}, power{a,p,h,k}, sqrt{a,b,h,k}, abs{a,h,k}, log{a,base,c?,h?,k?}, ln{a,c?,h?,k?}, exp{a,b,k?,h?,d?}, circle{circleForm,h,k,r,r2,D,E,F}, sin/cos/tan{A,B,C,D}, polyline{points:[[x,y]|null,...]}, spline{points:[[x,y]|null,...],tension?}. style: solid|dashed|dotted|dashdot; endpoints?:['open'|'closed'|'none','open'|'closed'|'none']. Physics & M1/M2 features: minorGrid:5, gridContrast:'exam' (HKDSE exam graph-paper contrast: major #707070 0.9px, minor #BDBDBD 0.55px), showAxes:false, showArrows:false, showFrame:true, xScale/yScale:'log', xReverse/yReverse:true, axisLabelYPos:'side'|'top', angleAxisOn:true, markers, vBands, scaleBar. Alias addCoordPlane.",
+  },
+  addCoordPlane: {
+    args: "same as addCoordPlot",
+    note: "Alias of addCoordPlot",
   },
   addCurve: {
     args: "plotId, type, params?, label?, domain?, endpoints?, style?, color?",
@@ -465,6 +469,46 @@ export const OP_CATALOG = {
   },
   addSun: { args: "same as addCelestial", note: "Alias of addCelestial(body:'sun')" },
   addStar: { args: "same as addCelestial", note: "Alias of addCelestial(body:'star')" },
+  addSolenoid3D: {
+    args: "x, y, length?, coreRadius?, coreExtend?, coreFill?, orientation?:horizontal|vertical, style?:default|bobbin, turns?, wireStyle?:solid|thick|dashed, flanges?, flangeRadius?, flangeThickness?, plugTerminals?, metalRing?, ringFill?, ringHeight?, ringRadius?, terminals?:[{x,y}|'top-right'|'bottom'|...], currentArrow?, label?",
+    note: "3D cylindrical soft-iron solenoid with occluded front/back helical windings, optional bobbin flanges, densely wound 'bobbin' spool style with banana-plug terminals & concentric 3D metal ring",
+  },
+  addCommutator3D: {
+    args: "x, y, mode?:split|slip, radius?, depth?, angle?, showAxis?, showBrushes?, brushLabels?:[left,right], showLeads?, label?",
+    note: "3D isometric motor/generator shaft assembly: double-walled split-ring commutator (~35° split gaps) or axially separated twin slip rings with shaded carbon brushes",
+  },
+  addLens3D: {
+    args: "x, y, shape?:biconvex|biconcave|cylindrical-concave|cylindrical-convex, width?, height?, thickness?, tiltDeg?, glassFill?, rimFill?, holder?, label?",
+    note: "3D isometric glass lens with curved glass rim thickness walls, opaque white glassFill (blocks background bleed-through) & optional wooden slotted holder with clamping jaws",
+  },
+  addUltrasoundSetup: {
+    args: "x, y, deg?, scale?, showGel?, showCable?, layerWidth?, layers?:[{label?,thickness,texture?:skin|fat|muscle|liver|bone|soft,fill?}], interfaceIndex?, interfaceLabel?, label?",
+    note: "Clinical 3D cylindrical ultrasound transducer with Bézier curved cable, coupling gel meniscus, anatomically textured tissue stack & crisp highlighted interface boundary",
+  },
+  addAScanPlot: {
+    args: "x, y, width?, height?, xMax?, xStep?, xTicks?, xLabel?, yLabel?, bipolar?, showGrid?, showBox?, pulses:[{t,amp,label?,rings?,width?}], label?",
+    note: "Clinical ultrasound A-scan waveform plotter with clean time/distance axis, baseline & realistic sharp needle-like ringing echo pulses",
+  },
+  addLabStand3D: {
+    args: "x, y, height?, baseWidth?, baseDepth?, baseThickness?, rodRadius?, clampSide?:right|left, showClamp?, clampType?:clamp|ring, clampY?, clampLen?, ringRadius?, part?:full|back|front, occludeY?:[y1,y2], label?",
+    note: "3D isometric retort stand with shaded base, cylindrical rod, bosshead/clamp/ring & front/back or occludeY rod occlusion for realistic Z-order around coils/rings/funnels",
+  },
+  addMeter3D: {
+    args: "x, y, width?, height?, depth?, style?:meter|psu, showKnob?, terminalSide?:bottom|left, title?, dialLabel?, needleDeg?, showScale?, scaleLabels?, terminals?:['+','−'], label?",
+    note: "3D benchtop analog meter / d.c. power supply housing with scale arc, ticks, needle, optional rotary control knob (showKnob) & bottom or left-stacked binding posts (style:'psu' presets PSU layout)",
+  },
+  addKnifeSwitch: {
+    args: "x, y, width?, baseHeight?, closed?, openDeg?, flipX?, label?, labelSide?:top|bottom, scale?",
+    note: "3D benchtop laboratory knife switch with shaded insulating base, hinge & contact jaw posts, pivoting conductive blade with insulated handle tip & optional label",
+  },
+  addHumanSilhouette: {
+    args: "x, y, height?, pose?:front|side, facing?:right|left, fill?, scale?, label?",
+    note: "Standing human silhouette anchored bottom-center at feet (x, y); front-view or side-profile (facing right/left) for elevator, mirror, optics & acoustics figures",
+  },
+  addAnalogClock: {
+    args: "x, y, radius?, hour?, minute?, second?, showSecondHand?, showNumerals?, showMinuteDots?, bezelWidth?, bezelFill?, mode?:clock|stopwatch, marker?:{hand?,t?,size?,fill?,label?}, scale?, label?",
+    note: "Publication-grade analog wall clock or stopwatch (top crown + 0–60 dial) with shaded bezel, 60 minute dots/ticks, numerals, distinct hands & optional hand-attached marker (e.g. plasticine lump)",
+  },
 };
 
 /** Category grouping for MCP list_ops / agent discovery. */
@@ -514,6 +558,7 @@ export const OP_CATEGORIES = {
   ],
   coord: [
     "addCoordPlot",
+    "addCoordPlane",
     "addCurve",
     "addCurveTangent",
     "addPlotPoint",
@@ -596,6 +641,16 @@ export const OP_CATEGORIES = {
     "addCelestial",
     "addSun",
     "addStar",
+    "addSolenoid3D",
+    "addCommutator3D",
+    "addLens3D",
+    "addUltrasoundSetup",
+    "addAScanPlot",
+    "addLabStand3D",
+    "addMeter3D",
+    "addKnifeSwitch",
+    "addHumanSilhouette",
+    "addAnalogClock",
   ],
   meta: [
     "alignPoints",

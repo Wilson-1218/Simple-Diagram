@@ -8,6 +8,7 @@
 
 import {
   DEG,
+  cleanColor,
   cleanStr,
   cleanStyle,
   copyPhysicsMeta,
@@ -406,6 +407,763 @@ export function croParts(item) {
   }
   if (item.yLabel) {
     parts.texts.push({ x: x - 12, y: y + height / 2, text: item.yLabel, size: 12, anchor: "end", baseline: "middle", italicIfPlain: false });
+  }
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
+// 3D Benchtop Analog Meter / d.c. Power Supply Housing (meter3D)
+// ---------------------------------------------------------------------------
+
+export function normalizeMeter3D(raw) {
+  const ctx = "addMeter3D";
+  const x = reqNum(raw.x, "x", ctx);
+  const y = reqNum(raw.y, "y", ctx);
+  const width = Math.max(64, num(raw.width != null ? raw.width : raw.w, 120));
+  const height = Math.max(54, num(raw.height != null ? raw.height : raw.h, 94));
+  const depth = Math.max(8, num(raw.depth, 26));
+  const needleDeg = Math.max(-60, Math.min(60, num(raw.needleDeg, 0)));
+  const styleRaw = String(raw.style || "meter").trim().toLowerCase();
+  if (styleRaw !== "meter" && styleRaw !== "psu") {
+    throw new Error(`${ctx}: unknown style "${raw.style}". Allowed: meter, psu`);
+  }
+  const isPsu = styleRaw === "psu";
+  const defaultTermSide = isPsu ? "left" : "bottom";
+  const termSideRaw = String(raw.terminalSide || defaultTermSide).trim().toLowerCase();
+  if (termSideRaw !== "bottom" && termSideRaw !== "left") {
+    throw new Error(`${ctx}: unknown terminalSide "${raw.terminalSide}". Allowed: bottom, left`);
+  }
+  const showKnob = isPsu ? raw.showKnob !== false : raw.showKnob === true;
+  let terminals = isPsu ? ["", ""] : ["+", "−"];
+  if (raw.terminals === false || (Array.isArray(raw.terminals) && raw.terminals.length === 0)) {
+    terminals = [];
+  } else if (Array.isArray(raw.terminals)) {
+    terminals = raw.terminals.map((t) => {
+      const s = String(t).trim();
+      return s === "-" ? "−" : s;
+    });
+  }
+  const item = {
+    kind: "meter3D",
+    x,
+    y,
+    width,
+    height,
+    depth,
+    needleDeg,
+    showScale: raw.showScale !== false,
+    terminals,
+  };
+  if (isPsu) item.style = "psu";
+  if (showKnob) item.showKnob = true;
+  else if (isPsu && raw.showKnob === false) item.showKnob = false;
+  if (termSideRaw === "left") item.terminalSide = "left";
+  else if (isPsu && raw.terminalSide === "bottom") item.terminalSide = "bottom";
+  const title = cleanStr(raw.title);
+  if (title) item.title = title;
+  const dialLabel = cleanStr(raw.dialLabel);
+  if (dialLabel) item.dialLabel = dialLabel;
+  if (Array.isArray(raw.scaleLabels) && raw.scaleLabels.length >= 2) {
+    item.scaleLabels = raw.scaleLabels.map((s) => String(s).replace(/^-$/, "−"));
+  }
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  return copyPhysicsMeta(item, raw);
+}
+
+export function meter3DParts(item) {
+  const parts = emptyParts();
+  const { x, y, width, height, depth } = item;
+  const ex = depth * 0.78;
+  const ey = -depth * 0.45;
+  const isPsu = item.style === "psu";
+  const showKnob = isPsu ? item.showKnob !== false : item.showKnob === true;
+  const terminalSide = item.terminalSide === "left" || (isPsu && item.terminalSide !== "bottom") ? "left" : "bottom";
+
+  // 1. 3D isometric housing faces (top shaded, right side shaded, front light bezel)
+  parts.polygons.push({
+    points: [
+      { x, y },
+      { x: x + width, y },
+      { x: x + width + ex, y: y + ey },
+      { x: x + ex, y: y + ey },
+    ],
+    fill: "#E2E2E2",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 1.0,
+    z: 10,
+  });
+  parts.polygons.push({
+    points: [
+      { x: x + width, y },
+      { x: x + width + ex, y: y + ey },
+      { x: x + width + ex, y: y + height + ey },
+      { x: x + width, y: y + height },
+    ],
+    fill: "#C4C4C4",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 1.0,
+    z: 10,
+  });
+  parts.polygons.push({
+    points: [
+      { x, y },
+      { x: x + width, y },
+      { x: x + width, y: y + height },
+      { x, y: y + height },
+    ],
+    fill: "#F4F4F4",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 1.15,
+    z: 12,
+  });
+
+  // 2. Recessed white analog meter dial window (upper portion of front panel)
+  const hasTerms = Array.isArray(item.terminals) && item.terminals.length > 0;
+  const padX = Math.max(8, width * 0.085);
+  const padTop = Math.max(7, height * 0.09);
+  const compactUpperRight = isPsu || terminalSide === "left";
+  const dx0 = compactUpperRight ? x + width * 0.34 : x + padX;
+  const dialW = compactUpperRight ? width - (dx0 - x) - padX : width - 2 * padX;
+  const dy0 = y + padTop;
+  const dialH = compactUpperRight
+    ? height * (showKnob ? 0.38 : 0.48)
+    : showKnob
+      ? height * (hasTerms ? 0.40 : 0.46)
+      : height * (item.showScale ? (hasTerms ? 0.54 : 0.68) : 0.36);
+
+  if (item.showScale) {
+    parts.polygons.push({
+      points: [
+        { x: dx0, y: dy0 },
+        { x: dx0 + dialW, y: dy0 },
+        { x: dx0 + dialW, y: dy0 + dialH },
+        { x: dx0, y: dy0 + dialH },
+      ],
+      fill: "#FFFFFF",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.95,
+      z: 15,
+    });
+
+    // Curved scale arc & radial major/minor ticks
+    const cx = dx0 + dialW / 2;
+    const pivotY = dy0 + dialH - 3;
+    const hasScaleLabels = Array.isArray(item.scaleLabels) && item.scaleLabels.length >= 2;
+    const arcR = Math.min(dialW * 0.39, dialH * (hasScaleLabels ? 0.59 : 0.72));
+    const spanDeg = 50;
+    const aStart = (-90 - spanDeg) * DEG;
+    const aEnd = (-90 + spanDeg) * DEG;
+
+    parts.arcs.push({
+      cx,
+      cy: pivotY,
+      r: arcR,
+      a0: aStart,
+      a1: aEnd,
+      ccw: false,
+      strokeMult: 0.85,
+      z: 18,
+    });
+
+    const nTicks = compactUpperRight ? 8 : 10;
+    for (let i = 0; i <= nTicks; i++) {
+      const ang = aStart + ((aEnd - aStart) * i) / nTicks;
+      const isMajor = i % 2 === 0;
+      const rIn = arcR - (isMajor ? (compactUpperRight ? 3.8 : 5.0) : (compactUpperRight ? 2.2 : 2.8));
+      const rOut = arcR + (isMajor ? 1.2 : 0.4);
+      parts.lines.push({
+        x1: cx + Math.cos(ang) * rIn,
+        y1: pivotY + Math.sin(ang) * rIn,
+        x2: cx + Math.cos(ang) * rOut,
+        y2: pivotY + Math.sin(ang) * rOut,
+        style: "solid",
+        strokeMult: isMajor ? 0.85 : 0.6,
+        z: 18,
+      });
+    }
+
+    // Optional scale end/mid labels (kept cleanly inside white dial bezel)
+    if (hasScaleLabels) {
+      const nLab = item.scaleLabels.length;
+      const rLab = arcR + 7.5;
+      for (let i = 0; i < nLab; i++) {
+        const ang = aStart + ((aEnd - aStart) * i) / (nLab - 1);
+        parts.texts.push({
+          x: cx + Math.cos(ang) * rLab,
+          y: Math.max(dy0 + 7.5, pivotY + Math.sin(ang) * rLab),
+          text: item.scaleLabels[i],
+          size: 9.0,
+          anchor: "middle",
+          baseline: "middle",
+          italicIfPlain: false,
+          z: 19,
+        });
+      }
+    }
+
+    // Dial label centered between pivot and arc (behind needle so needle sweeps naturally over dial face)
+    if (item.dialLabel) {
+      parts.texts.push({
+        x: cx,
+        y: pivotY - arcR * 0.44,
+        text: item.dialLabel,
+        size: compactUpperRight ? 10.5 : 12.5,
+        bold: true,
+        anchor: "middle",
+        baseline: "middle",
+        italicIfPlain: false,
+        z: 19,
+      });
+    }
+
+    // Crisp pointer needle rotated to needleDeg (0 = straight up)
+    const nAng = (-90 + num(item.needleDeg, 0)) * DEG;
+    const tipR = arcR - 1.5;
+    parts.lines.push({
+      x1: cx,
+      y1: pivotY,
+      x2: cx + Math.cos(nAng) * tipR,
+      y2: pivotY + Math.sin(nAng) * tipR,
+      style: "solid",
+      strokeMult: 1.2,
+      z: 22,
+    });
+    // Pivot boss circle
+    parts.circles.push({
+      cx,
+      cy: pivotY,
+      r: compactUpperRight ? 2.4 : 3.0,
+      fill: "ink",
+      strokeMult: 0,
+      z: 24,
+    });
+  } else if (item.dialLabel) {
+    // Power supply / digital readout faceplate without analog scale arc
+    parts.polygons.push({
+      points: [
+        { x: dx0, y: dy0 },
+        { x: dx0 + dialW, y: dy0 },
+        { x: dx0 + dialW, y: dy0 + dialH },
+        { x: dx0, y: dy0 + dialH },
+      ],
+      fill: "#FFFFFF",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.9,
+      z: 15,
+    });
+    parts.texts.push({
+      x: dx0 + dialW / 2,
+      y: dy0 + dialH / 2,
+      text: item.dialLabel,
+      size: 13,
+      bold: true,
+      anchor: "middle",
+      baseline: "middle",
+      italicIfPlain: false,
+      z: 100,
+    });
+  }
+
+  // 3. Optional 3D circular rotary control knob centered below dial window
+  const termBottomY = y + height - Math.max(12, height * 0.14);
+  if (showKnob) {
+    const kx = compactUpperRight ? dx0 + dialW / 2 : x + width / 2;
+    const lowerTop = dy0 + dialH;
+    const lowerBot = terminalSide === "bottom" && hasTerms ? termBottomY - 8 : y + height - 4;
+    const ky = lowerTop + (lowerBot - lowerTop) * 0.52;
+    const kr = Math.min(12.5, Math.max(6.5, (lowerBot - lowerTop) * 0.34, Math.min(width, height) * 0.125));
+    // Subtle 3D drop shadow / recessed skirt
+    parts.circles.push({ cx: kx + 1.2, cy: ky + 1.4, r: kr, fill: "#B8B8B8", strokeMult: 0, z: 19 });
+    // Outer shaded circular dial
+    parts.circles.push({ cx: kx, cy: ky, r: kr, fill: "#D8D8D8", strokeMult: 1.0, z: 20 });
+    // Inner beveled cap rim
+    parts.circles.push({ cx: kx, cy: ky, r: kr * 0.72, fill: "#F0F0F0", strokeMult: 0.75, z: 21 });
+    // Pointer tick notch (pointing upper-left ~10:30 o'clock like textbook PSU knob)
+    const notchAng = -135 * DEG;
+    parts.lines.push({
+      x1: kx + Math.cos(notchAng) * (kr * 0.22),
+      y1: ky + Math.sin(notchAng) * (kr * 0.22),
+      x2: kx + Math.cos(notchAng) * (kr * 0.72),
+      y2: ky + Math.sin(notchAng) * (kr * 0.72),
+      style: "solid",
+      strokeMult: 1.15,
+      z: 22,
+    });
+  }
+
+  // 4. Optional front-panel title (or above top face when PSU / knob+left-terminals fills front panel)
+  if (item.title) {
+    if (showKnob && compactUpperRight) {
+      parts.texts.push({
+        x: x + width / 2 + ex * 0.35,
+        y: y + ey - 11,
+        text: item.title,
+        size: 12.5,
+        anchor: "middle",
+        baseline: "middle",
+        italicIfPlain: false,
+        z: 100,
+      });
+    } else if (showKnob) {
+      parts.texts.push({
+        x: x + width / 2 + ex * 0.35,
+        y: y + ey - 11,
+        text: item.title,
+        size: 12,
+        anchor: "middle",
+        baseline: "middle",
+        italicIfPlain: false,
+        z: 100,
+      });
+    } else {
+      const titleY = hasTerms ? dy0 + dialH + (height - (dy0 - y) - dialH) * 0.30 : dy0 + dialH + (height - (dy0 - y) - dialH) * 0.52;
+      parts.texts.push({
+        x: x + width / 2,
+        y: titleY,
+        text: item.title,
+        size: 11.5,
+        anchor: "middle",
+        baseline: "middle",
+        italicIfPlain: false,
+        z: 100,
+      });
+    }
+  }
+
+  // 5. Circular 3D binding post terminals ('bottom' horizontal or 'left' vertically stacked)
+  if (hasTerms) {
+    const nT = item.terminals.length;
+    if (terminalSide === "left") {
+      const tx = x + Math.max(13, width * 0.13);
+      const yTopT = y + height * 0.56;
+      const yBotT = y + height * 0.80;
+      const vSpan = Math.max(0, yBotT - yTopT);
+      for (let i = 0; i < nT; i++) {
+        const ty = nT === 1 ? (yTopT + yBotT) / 2 : yTopT + (vSpan * i) / (nT - 1);
+        parts.circles.push({ cx: tx, cy: ty, r: 5.0, fill: "#D4D4D4", strokeMult: 1.0, z: 20 });
+        parts.circles.push({ cx: tx, cy: ty, r: 2.2, fill: "paper", strokeMult: 0.9, z: 21 });
+        parts.circles.push({ cx: tx, cy: ty, r: 1.0, fill: "ink", strokeMult: 0, z: 22 });
+        const tStr = item.terminals[i];
+        if (tStr) {
+          parts.texts.push({
+            x: tx + 10,
+            y: ty,
+            text: tStr,
+            size: 11.5,
+            bold: true,
+            anchor: "start",
+            baseline: "middle",
+            italicIfPlain: false,
+            z: 100,
+          });
+        }
+      }
+    } else {
+      const termY = termBottomY;
+      const margin = Math.max(20, width * 0.24);
+      const span = Math.max(0, width - 2 * margin);
+      for (let i = 0; i < nT; i++) {
+        const tx = nT === 1 ? x + width / 2 : x + margin + (span * i) / (nT - 1);
+        // Outer binding post collar
+        parts.circles.push({ cx: tx, cy: termY, r: 5.2, fill: "#D4D4D4", strokeMult: 1.0, z: 20 });
+        // Inner socket hole
+        parts.circles.push({ cx: tx, cy: termY, r: 2.3, fill: "paper", strokeMult: 0.9, z: 21 });
+        const tStr = item.terminals[i];
+        if (tStr) {
+          // Place '+' / '−' cleanly beside binding post (left for first, right for last, or above if >2)
+          const lx = nT === 2 ? (i === 0 ? tx - 11 : tx + 11) : tx;
+          const ly = nT === 2 ? termY : termY - 11;
+          parts.texts.push({
+            x: lx,
+            y: ly,
+            text: tStr,
+            size: 12.5,
+            bold: true,
+            anchor: "middle",
+            baseline: "middle",
+            italicIfPlain: false,
+            z: 100,
+          });
+        }
+      }
+    }
+  }
+
+  if (item.label) {
+    parts.texts.push({
+      x: x + width / 2,
+      y: y + height + 15,
+      text: item.label,
+      size: 13,
+      anchor: "middle",
+      baseline: "middle",
+      italicIfPlain: false,
+      z: 100,
+    });
+  }
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
+// Publication-Grade Analog Wall Clock / Stopwatch (analogClock)
+// ---------------------------------------------------------------------------
+
+const CLOCK_MARKER_HANDS = new Set(["hour", "minute", "second"]);
+
+export function normalizeAnalogClock(raw) {
+  const ctx = "addAnalogClock";
+  const x = reqNum(raw.x, "x", ctx);
+  const y = reqNum(raw.y, "y", ctx);
+  const radius = Math.max(16, num(raw.radius != null ? raw.radius : raw.r, 48));
+  const hour = num(raw.hour, 10);
+  const minute = num(raw.minute, 10);
+  const second = num(raw.second, 30);
+  const showSecondHand = raw.showSecondHand !== false;
+  const showNumerals = raw.showNumerals !== false;
+  const showMinuteDots = raw.showMinuteDots !== false;
+  const bezelWidth = Math.max(1, num(raw.bezelWidth, 5));
+  const bezelFill = cleanColor(raw.bezelFill, "#666666");
+  const modeRaw = String(raw.mode || "clock").trim().toLowerCase();
+  if (modeRaw !== "clock" && modeRaw !== "stopwatch") {
+    throw new Error(`${ctx}: unknown mode "${raw.mode}". Allowed: clock, stopwatch`);
+  }
+  const scale = Math.max(0.3, Math.min(4, num(raw.scale, 1)));
+
+  let marker = null;
+  if (raw.marker != null) {
+    if (typeof raw.marker !== "object" || Array.isArray(raw.marker)) {
+      throw new Error(`${ctx}: marker must be an object or null`);
+    }
+    const handRaw = String(raw.marker.hand || "second").trim().toLowerCase();
+    if (!CLOCK_MARKER_HANDS.has(handRaw)) {
+      throw new Error(`${ctx}: unknown marker.hand "${raw.marker.hand}". Allowed: hour, minute, second`);
+    }
+    marker = {
+      hand: handRaw,
+      t: Math.min(1.0, Math.max(0.1, num(raw.marker.t, 0.72))),
+      size: Math.max(1.5, num(raw.marker.size, 4)),
+      fill: cleanColor(raw.marker.fill, "#333333"),
+    };
+    const mLab = cleanStr(raw.marker.label);
+    if (mLab) marker.label = mLab;
+  }
+
+  const item = {
+    kind: "analogClock",
+    x,
+    y,
+    radius,
+    hour,
+    minute,
+    second,
+    showSecondHand,
+    showNumerals,
+    showMinuteDots,
+    bezelWidth,
+    bezelFill,
+    mode: modeRaw,
+    marker,
+    scale,
+  };
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  return copyPhysicsMeta(item, raw);
+}
+
+export function analogClockParts(item) {
+  const parts = emptyParts();
+  const s = Math.max(0.3, num(item.scale, 1));
+  const cx = item.x;
+  const cy = item.y;
+  const R = num(item.radius, 48) * s;
+  const bw = Math.min(R * 0.25, num(item.bezelWidth, 5) * s);
+  const rIn = Math.max(8, R - bw);
+  const isStop = item.mode === "stopwatch";
+
+  // 1. Optional stopwatch top crown button & side reset plunger (behind bezel)
+  if (isStop) {
+    const stemW = Math.max(5, R * 0.16);
+    const stemH = Math.max(4, R * 0.13);
+    const capW = stemW * 1.65;
+    const capH = Math.max(4, R * 0.11);
+    const topY = cy - R;
+    // Neck stem
+    parts.polygons.push({
+      points: [
+        { x: cx - stemW / 2, y: topY - stemH },
+        { x: cx + stemW / 2, y: topY - stemH },
+        { x: cx + stemW / 2, y: topY + 2 * s },
+        { x: cx - stemW / 2, y: topY + 2 * s },
+      ],
+      fill: "#C8C8C8",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.95,
+      z: 6,
+    });
+    // Top crown push-button cap
+    parts.polygons.push({
+      points: [
+        { x: cx - capW / 2, y: topY - stemH - capH },
+        { x: cx + capW / 2, y: topY - stemH - capH },
+        { x: cx + capW / 2, y: topY - stemH },
+        { x: cx - capW / 2, y: topY - stemH },
+      ],
+      fill: "#E2E2E2",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.0,
+      z: 7,
+    });
+    // Small angled side reset button at -55 deg (upper right)
+    const sideAng = -55 * DEG;
+    const sux = Math.cos(sideAng);
+    const suy = Math.sin(sideAng);
+    const snx = -suy;
+    const sny = sux;
+    const b0 = R - 1 * s;
+    const b1 = R + stemH * 0.95;
+    const sw = stemW * 0.36;
+    parts.polygons.push({
+      points: [
+        { x: cx + sux * b0 + snx * sw, y: cy + suy * b0 + sny * sw },
+        { x: cx + sux * b1 + snx * sw, y: cy + suy * b1 + sny * sw },
+        { x: cx + sux * b1 - snx * sw, y: cy + suy * b1 - sny * sw },
+        { x: cx + sux * b0 - snx * sw, y: cy + suy * b0 - sny * sw },
+      ],
+      fill: "#D4D4D4",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.9,
+      z: 6,
+    });
+  }
+
+  // 2. Thick shaded circular bezel + crisp white dial face
+  parts.circles.push({
+    cx,
+    cy,
+    r: R,
+    fill: item.bezelFill || "#666666",
+    strokeMult: 1.25,
+    z: 10,
+  });
+  parts.circles.push({
+    cx,
+    cy,
+    r: rIn,
+    fill: "#FFFFFF",
+    strokeMult: 1.1,
+    z: 12,
+  });
+
+  // 3. 60 minute dots (bold at 5-min positions) or crisp radial ticks in stopwatch mode
+  if (item.showMinuteDots !== false) {
+    const rDot = rIn * 0.90;
+    for (let i = 0; i < 60; i++) {
+      const ang = (-90 + i * 6) * DEG;
+      const isFive = i % 5 === 0;
+      if (isStop) {
+        const r0 = isFive ? rIn * 0.84 : rIn * 0.89;
+        const r1 = rIn * 0.95;
+        parts.lines.push({
+          x1: cx + Math.cos(ang) * r0,
+          y1: cy + Math.sin(ang) * r0,
+          x2: cx + Math.cos(ang) * r1,
+          y2: cy + Math.sin(ang) * r1,
+          style: "solid",
+          strokeMult: isFive ? 1.15 : 0.6,
+          z: 15,
+        });
+      } else {
+        const dotR = isFive ? Math.max(1.2, rIn * 0.036) : Math.max(0.65, rIn * 0.020);
+        parts.circles.push({
+          cx: cx + Math.cos(ang) * rDot,
+          cy: cy + Math.sin(ang) * rDot,
+          r: dotR,
+          fill: "ink",
+          strokeMult: 0,
+          z: 15,
+        });
+      }
+    }
+  }
+
+  // 4. Clean centered upright numerals (1..12 for clock, 60/5/10..55 for stopwatch)
+  if (item.showNumerals !== false) {
+    const rNum = rIn * (isStop ? 0.69 : 0.74);
+    const numSize = Math.max(7.5, rIn * (isStop ? 0.21 : 0.255));
+    for (let k = 1; k <= 12; k++) {
+      const ang = (-90 + k * 30) * DEG;
+      const txt = isStop ? String(k === 12 ? 60 : k * 5) : String(k);
+      parts.texts.push({
+        x: cx + Math.cos(ang) * rNum,
+        y: cy + Math.sin(ang) * rNum,
+        text: txt,
+        size: numSize,
+        anchor: "middle",
+        baseline: "middle",
+        italic: false,
+        italicIfPlain: false,
+        z: 18,
+      });
+    }
+  }
+
+  // 5. Clock hands with distinct stroke widths + counterweight tail on second hand
+  const sec = ((num(item.second, 30) % 60) + 60) % 60;
+  const min = ((num(item.minute, 10) % 60) + 60) % 60;
+  const hr = ((num(item.hour, 10) % 12) + 12) % 12;
+
+  const sAng = (-90 + sec * 6) * DEG;
+  const mAng = (-90 + (min + sec / 60) * 6) * DEG;
+  const hAng = (-90 + (hr + min / 60 + sec / 3600) * 30) * DEG;
+
+  const hLen = rIn * 0.46;
+  const hTail = rIn * 0.14;
+  const mLen = rIn * (isStop ? 0.52 : 0.63);
+  const mTail = rIn * 0.15;
+  const sLen = rIn * 0.74;
+  const sTail = rIn * 0.23;
+
+  // Hour hand (clock mode only)
+  if (!isStop) {
+    parts.lines.push({
+      x1: cx - Math.cos(hAng) * hTail,
+      y1: cy - Math.sin(hAng) * hTail,
+      x2: cx + Math.cos(hAng) * hLen,
+      y2: cy + Math.sin(hAng) * hLen,
+      style: "solid",
+      cap: "butt",
+      strokeMult: 2.55,
+      z: 22,
+    });
+  }
+
+  // Minute hand
+  parts.lines.push({
+    x1: cx - Math.cos(mAng) * mTail,
+    y1: cy - Math.sin(mAng) * mTail,
+    x2: cx + Math.cos(mAng) * mLen,
+    y2: cy + Math.sin(mAng) * mLen,
+    style: "solid",
+    cap: "butt",
+    strokeMult: isStop ? 1.85 : 1.9,
+    z: 24,
+  });
+
+  // Second hand (thin shaft + counterweight bar tail)
+  if (item.showSecondHand !== false) {
+    parts.lines.push({
+      x1: cx - Math.cos(sAng) * sTail,
+      y1: cy - Math.sin(sAng) * sTail,
+      x2: cx + Math.cos(sAng) * sLen,
+      y2: cy + Math.sin(sAng) * sLen,
+      style: "solid",
+      cap: "butt",
+      strokeMult: 0.95,
+      z: 26,
+    });
+    // Counterweight thicker bar on outer portion of tail
+    parts.lines.push({
+      x1: cx - Math.cos(sAng) * (sTail * 0.35),
+      y1: cy - Math.sin(sAng) * (sTail * 0.35),
+      x2: cx - Math.cos(sAng) * sTail,
+      y2: cy - Math.sin(sAng) * sTail,
+      style: "solid",
+      cap: "butt",
+      strokeMult: 2.0,
+      z: 27,
+    });
+  }
+
+  // 6. Optional marker attached to a hand (e.g., plasticine lump on second hand)
+  if (item.marker && typeof item.marker === "object") {
+    const mHand = item.marker.hand || "second";
+    const mAngSel = mHand === "hour" ? hAng : mHand === "minute" ? mAng : sAng;
+    const mLenSel = mHand === "hour" ? hLen : mHand === "minute" ? mLen : sLen;
+    const mt = Math.min(1.0, Math.max(0.1, num(item.marker.t, 0.72)));
+    const mSize = Math.max(1.5, num(item.marker.size, 4)) * s;
+    const mx = cx + Math.cos(mAngSel) * (mLenSel * mt);
+    const my = cy + Math.sin(mAngSel) * (mLenSel * mt);
+    const ux = Math.cos(mAngSel);
+    const uy = Math.sin(mAngSel);
+    const nx = -uy;
+    const ny = ux;
+    // Rounded capsule polygon aligned along the hand (resembles plasticine lump)
+    const halfL = mSize * 1.05;
+    const halfW = mSize * 0.68;
+    const capPts = [];
+    const capSegs = 12;
+    for (let i = 0; i < capSegs; i++) {
+      const a = (i / capSegs) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      // Superellipse (squircle) for crisp rounded rectangular lump
+      const uLoc = Math.sign(ca) * Math.pow(Math.abs(ca), 0.65) * halfL;
+      const vLoc = Math.sign(sa) * Math.pow(Math.abs(sa), 0.65) * halfW;
+      capPts.push({
+        x: mx + ux * uLoc + nx * vLoc,
+        y: my + uy * uLoc + ny * vLoc,
+      });
+    }
+    parts.polygons.push({
+      points: capPts,
+      fill: item.marker.fill || "#333333",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.85,
+      z: 28,
+    });
+    if (item.marker.label) {
+      parts.texts.push({
+        x: mx + nx * (halfW + 10 * s),
+        y: my + ny * (halfW + 10 * s),
+        text: item.marker.label,
+        size: 12 * Math.min(1.25, Math.max(0.85, s)),
+        anchor: "middle",
+        baseline: "middle",
+        italicIfPlain: true,
+        z: 100,
+      });
+    }
+  }
+
+  // 7. Center pin boss
+  parts.circles.push({
+    cx,
+    cy,
+    r: Math.max(2.6, rIn * 0.075),
+    fill: "ink",
+    strokeMult: 0,
+    z: 30,
+  });
+  parts.circles.push({
+    cx,
+    cy,
+    r: Math.max(1.1, rIn * 0.032),
+    fill: "#777777",
+    strokeMult: 0,
+    z: 31,
+  });
+
+  if (item.label) {
+    parts.texts.push({
+      x: cx,
+      y: cy + R + 15 * s,
+      text: item.label,
+      size: 13 * Math.min(1.25, Math.max(0.85, s)),
+      anchor: "middle",
+      baseline: "middle",
+      italicIfPlain: false,
+      z: 100,
+    });
   }
   return parts;
 }

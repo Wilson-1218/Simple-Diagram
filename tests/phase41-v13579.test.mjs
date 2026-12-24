@@ -43,7 +43,7 @@ function viewBox(svg) {
 }
 
 test("APP_VERSION is 13.5.86 and the bank is 260 with 14 new 2021 ids", () => {
-  assert.equal(APP_VERSION, "13.6.0");
+  assert.equal(APP_VERSION, "13.8.0");
   assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year === 2021).length, 14);
   assert.equal(searchDseTemplates({ year: "2021", paper: "P1" }).length, 3);

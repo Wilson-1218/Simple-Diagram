@@ -1,7 +1,7 @@
 /** Empty Simple Diagram document (formatVersion 1). */
 
 export const CURRENT_FORMAT_VERSION = 1;
-export const APP_VERSION = "13.6.0";
+export const APP_VERSION = "13.8.0";
 
 export const LINE_STYLES = new Set(["solid", "dashed", "dotted", "dashdot"]);
 

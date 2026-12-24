@@ -236,13 +236,9 @@ function boundsOf(doc, pad = 24) {
 function addTextInkBounds(tx, x, y, add) {
   const fs = Number(tx.size) > 0 ? Number(tx.size) : 16;
   const tw = approxTextWidth(tx.text || "", fs);
-  const deg = Number(tx.rotate);
-  if (!(Number.isFinite(deg) && deg !== 0)) {
-    add(x - tw / 2, y - fs * 0.7);
-    add(x + tw / 2, y + fs * 0.45);
-    return;
-  }
   let align = String(tx.align || "center").toLowerCase();
+  if (align === "start") align = "left";
+  else if (align === "end") align = "right";
   if (align !== "left" && align !== "right") align = "center";
   let x0;
   let x1;
@@ -258,6 +254,14 @@ function addTextInkBounds(tx, x, y, add) {
   }
   const y0 = -fs * 0.7;
   const y1 = fs * 0.45;
+  const deg = Number(tx.rotate);
+  if (!(Number.isFinite(deg) && deg !== 0)) {
+    const lx0 = align === "right" ? -tw : -tw / 2;
+    const lx1 = align === "left" ? tw : tw / 2;
+    add(x + lx0, y + y0);
+    add(x + lx1, y + y1);
+    return;
+  }
   const rad = (deg * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);

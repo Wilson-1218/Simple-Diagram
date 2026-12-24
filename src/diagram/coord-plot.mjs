@@ -56,11 +56,14 @@ export function coordPlotFrame(plot) {
       ? xLeft + (1 - (0 - xmin) / Math.max(1e-9, xmax - xmin)) * (xRight - xLeft)
       : ox
     : xLeft;
-  const axisY = yZeroIn
-    ? yRev
-      ? yBottom - (1 - (0 - ymin) / Math.max(1e-9, ymax - ymin)) * (yBottom - yTop)
-      : oy
-    : yBottom;
+  const axisY =
+    plot && plot.xAxisAtBottom === true
+      ? yBottom
+      : yZeroIn
+        ? yRev
+          ? yBottom - (1 - (0 - ymin) / Math.max(1e-9, ymax - ymin)) * (yBottom - yTop)
+          : oy
+        : yBottom;
   return {
     ox,
     oy,
@@ -1535,19 +1538,22 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
   const minorSub = Number.isInteger(Number(plot.minorGrid)) && Number(plot.minorGrid) >= 2 ? Number(plot.minorGrid) : 0;
   const wantGrid = plot.showGrid === true || minorSub >= 2 || !showAxes;
   if (wantGrid) {
-    const majorLw = Math.max(0.45, lwNum * 0.55).toFixed(2);
-    const minorLw = Math.max(0.28, lwNum * 0.32).toFixed(2);
+    const isExamGrid = plot.gridContrast === "exam";
+    const majorStroke = isExamGrid ? "#707070" : "#a8a8a8";
+    const minorStroke = isExamGrid ? "#BDBDBD" : "#d0d0d0";
+    const majorLw = isExamGrid ? "0.90" : Math.max(0.55, lwNum * 0.6).toFixed(2);
+    const minorLw = isExamGrid ? "0.55" : Math.max(0.45, lwNum * 0.38).toFixed(2);
     const drawVGrid = (u, isMajor) => {
       const wx = coordWorldX(plot, u);
       if (!Number.isFinite(wx)) return;
       const sx = toS(wx, yTop).x;
-      body += `<line x1="${sx.toFixed(2)}" y1="${sTL.y.toFixed(2)}" x2="${sx.toFixed(2)}" y2="${sBR.y.toFixed(2)}" stroke="${isMajor ? "#b8b8b8" : "#e2e2e2"}" stroke-width="${isMajor ? majorLw : minorLw}" />\n`;
+      body += `<line x1="${sx.toFixed(2)}" y1="${sTL.y.toFixed(2)}" x2="${sx.toFixed(2)}" y2="${sBR.y.toFixed(2)}" stroke="${isMajor ? majorStroke : minorStroke}" stroke-width="${isMajor ? majorLw : minorLw}" />\n`;
     };
     const drawHGrid = (v, isMajor) => {
       const wy = coordWorldY(plot, v);
       if (!Number.isFinite(wy)) return;
       const sy = toS(xLeft, wy).y;
-      body += `<line x1="${sTL.x.toFixed(2)}" y1="${sy.toFixed(2)}" x2="${sBR.x.toFixed(2)}" y2="${sy.toFixed(2)}" stroke="${isMajor ? "#b8b8b8" : "#e2e2e2"}" stroke-width="${isMajor ? majorLw : minorLw}" />\n`;
+      body += `<line x1="${sTL.x.toFixed(2)}" y1="${sy.toFixed(2)}" x2="${sBR.x.toFixed(2)}" y2="${sy.toFixed(2)}" stroke="${isMajor ? majorStroke : minorStroke}" stroke-width="${isMajor ? majorLw : minorLw}" />\n`;
     };
     if (f.xLog) {
       const lg = logGridValues(xmin, xmax, plot.minorGrid !== false);
@@ -1636,7 +1642,7 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
             x: p.x + shift.x,
             y: p.y + tickLen + 1 + shift.y,
             fontPx,
-            italicIfPlain: true,
+            italicIfPlain: !/^[+-]?\d+(?:\.\d+)?$/.test(label.trim()),
             anchor: "middle",
             baseline: "hanging",
             halo,
@@ -1705,7 +1711,7 @@ export function svgCoordPlot(plot, toS, inkish = {}) {
             x: labelX + shift.x,
             y: p.y + shift.y,
             fontPx,
-            italicIfPlain: true,
+            italicIfPlain: !/^[+-]?\d+(?:\.\d+)?$/.test(label.trim()),
             anchor: "end",
             baseline: "middle",
             halo,

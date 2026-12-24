@@ -8,6 +8,7 @@
 
 import {
   DEG,
+  cleanColor,
   cleanStr,
   cleanStyle,
   copyPhysicsMeta,
@@ -18,6 +19,7 @@ import {
   pushOpenArrowHead,
   reqNum,
   resolveSideSign,
+  sampleEllipseArc,
 } from "./core.mjs";
 
 const LENS_TYPES = new Set([
@@ -1056,6 +1058,347 @@ export function acousticParts(item) {
   if (item.label) {
     const lp = tr(0, 22 * sc);
     parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", baseline: "middle", italicIfPlain: false });
+  }
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
+// 3D Isometric Glass Lens & Optional Slotted Holder (lens3D)
+// ---------------------------------------------------------------------------
+
+const LENS3D_SHAPES = new Set([
+  "biconvex",
+  "biconcave",
+  "cylindrical-concave",
+  "cylindrical-convex",
+]);
+
+export function normalizeLens3D(raw) {
+  const ctx = "addLens3D";
+  const x = reqNum(raw.x, "x", ctx);
+  const y = reqNum(raw.y, "y", ctx);
+  const sRaw = String(raw.shape || raw.lensShape || "biconvex").trim().toLowerCase();
+  const shape = LENS3D_SHAPES.has(sRaw) ? sRaw : null;
+  if (!shape) {
+    throw new Error(`${ctx}: unknown shape "${sRaw}". Allowed: ${[...LENS3D_SHAPES].join(", ")}`);
+  }
+  const width = Math.max(16, num(raw.width != null ? raw.width : raw.w, 46));
+  const height = Math.max(28, num(raw.height != null ? raw.height : raw.h, 96));
+  const thickness = Math.max(4, num(raw.thickness, 14));
+  const tiltDeg = Math.max(-60, Math.min(60, num(raw.tiltDeg != null ? raw.tiltDeg : raw.deg, 20)));
+  const glassFill = cleanColor(raw.glassFill, "#FFFFFF");
+  const rimFill = cleanColor(raw.rimFill, "#E2E2E2");
+  const item = {
+    kind: "lens3D",
+    shape,
+    x,
+    y,
+    width,
+    height,
+    thickness,
+    tiltDeg,
+    glassFill,
+    rimFill,
+    holder: raw.holder === true,
+  };
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  return copyPhysicsMeta(item, raw);
+}
+
+function lens3dDrawHolder(parts, x, yBot, w, ex, ey) {
+  // 3D wooden slotted base + back clamping jaw (z=10) + front clamping jaw (z=40)
+  const baseW = Math.max(w * 1.45, 56);
+  const baseH = 11;
+  const jawH = 15;
+  const jawTopW = Math.max(w * 0.56, 22);
+  const jawBotW = Math.max(w * 0.78, 32);
+  const bex = ex * 1.35 + 10;
+  const bey = ey * 1.35 - 6;
+
+  // Back clamping jaw (BEHIND glass lens — occluded by opaque white lens face!)
+  parts.polygons.push({
+    points: [
+      { x: x - jawBotW / 2 + ex, y: yBot + ey },
+      { x: x - jawTopW / 2 + ex, y: yBot - jawH + ey },
+      { x: x + jawTopW / 2 + ex, y: yBot - jawH + ey },
+      { x: x + jawBotW / 2 + ex, y: yBot + ey },
+    ],
+    fill: "#C6C6C6",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 0.9,
+    z: 10,
+  });
+
+  // Wooden slotted base slab
+  const bx0 = x - baseW / 2 - 4;
+  const bx1 = x + baseW / 2 - 4;
+  const by0 = yBot;
+  const by1 = yBot + baseH;
+  // Top face of wooden base
+  parts.polygons.push({
+    points: [
+      { x: bx0, y: by0 },
+      { x: bx1, y: by0 },
+      { x: bx1 + bex, y: by0 + bey },
+      { x: bx0 + bex, y: by0 + bey },
+    ],
+    fill: "#E8E8E8",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 0.95,
+    z: 12,
+  });
+  // Right depth face of wooden base
+  parts.polygons.push({
+    points: [
+      { x: bx1, y: by0 },
+      { x: bx1 + bex, y: by0 + bey },
+      { x: bx1 + bex, y: by1 + bey },
+      { x: bx1, y: by1 },
+    ],
+    fill: "#B6B6B6",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 0.95,
+    z: 12,
+  });
+  // Front face of wooden base
+  parts.polygons.push({
+    points: [
+      { x: bx0, y: by0 },
+      { x: bx1, y: by0 },
+      { x: bx1, y: by1 },
+      { x: bx0, y: by1 },
+    ],
+    fill: "#D2D2D2",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 1.0,
+    z: 13,
+  });
+
+  // Front trapezoidal clamping jaw (IN FRONT OF bottom of glass lens!)
+  const fOffX = -3;
+  const fOffY = 2;
+  parts.polygons.push({
+    points: [
+      { x: x - jawBotW / 2 + fOffX, y: yBot + fOffY },
+      { x: x - jawTopW / 2 + fOffX, y: yBot - jawH + fOffY },
+      { x: x + jawTopW / 2 + fOffX, y: yBot - jawH + fOffY },
+      { x: x + jawBotW / 2 + fOffX, y: yBot + fOffY },
+    ],
+    fill: "#DCDCDC",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 1.0,
+    z: 40,
+  });
+  // Top bevel edge on front clamping jaw
+  parts.polygons.push({
+    points: [
+      { x: x - jawTopW / 2 + fOffX, y: yBot - jawH + fOffY },
+      { x: x + jawTopW / 2 + fOffX, y: yBot - jawH + fOffY },
+      { x: x + jawTopW / 2 + fOffX + 3, y: yBot - jawH + fOffY - 2 },
+      { x: x - jawTopW / 2 + fOffX + 3, y: yBot - jawH + fOffY - 2 },
+    ],
+    fill: "#EFEFEF",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 0.8,
+    z: 41,
+  });
+}
+
+export function lens3DParts(item) {
+  const parts = emptyParts();
+  const { x, y, shape } = item;
+  const w = num(item.width, 46);
+  const h = num(item.height, 96);
+  const t = num(item.thickness, 14);
+  const tiltRad = num(item.tiltDeg, 20) * DEG;
+  const glassFill = item.glassFill || "#FFFFFF";
+  const rimFill = item.rimFill || "#E2E2E2";
+
+  // Isometric rim depth extrusion vector
+  const ex = Math.max(4, t * Math.cos(tiltRad * 0.6));
+  const ey = -t * 0.28 * Math.sin(tiltRad);
+
+  if (shape === "biconvex" || shape === "biconcave") {
+    const rx = w / 2;
+    const ry = h / 2;
+    const rimScale = shape === "biconcave" ? 1.15 : 0.72;
+    const rex = ex * rimScale;
+    const rey = ey * rimScale;
+    const steps = 28;
+
+    // 3D curved glass rim thickness wall wrapping right/back silhouette
+    const tanAng = Math.atan2(rey / ry, rex / rx);
+    const a0 = tanAng - Math.PI / 2;
+    const a1 = tanAng + Math.PI / 2;
+    const fArc = sampleEllipseArc(x, y, rx, ry, a0, a1, steps);
+    const bArc = fArc.map((p) => ({ x: p.x + rex, y: p.y + rey }));
+
+    parts.polygons.push({
+      points: [...fArc, ...bArc.slice().reverse()],
+      fill: rimFill,
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.0,
+      z: 20,
+    });
+
+    // Opaque white front glass face (prevents stand/table lines from ever bleeding through!)
+    const frontEllipse = sampleEllipseArc(x, y, rx, ry, 0, Math.PI * 2, 36);
+    parts.polygons.push({
+      points: frontEllipse,
+      fill: glassFill,
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.1,
+      z: 25,
+    });
+
+    if (shape === "biconvex") {
+      // Subtle convex glass curvature highlight arcs on front face
+      const s1 = sampleEllipseArc(x - rx * 0.12, y, rx * 0.62, ry * 0.76, -Math.PI * 0.36, Math.PI * 0.28, 12);
+      parts.polylines.push({
+        points: s1,
+        closed: false,
+        style: "solid",
+        stroke: "#9A9A9A",
+        strokeMult: 0.65,
+        z: 28,
+      });
+      const s2 = sampleEllipseArc(x + rx * 0.14, y, rx * 0.44, ry * 0.56, Math.PI * 0.68, Math.PI * 1.18, 10);
+      parts.polylines.push({
+        points: s2,
+        closed: false,
+        style: "solid",
+        stroke: "#B0B0B0",
+        strokeMult: 0.55,
+        z: 28,
+      });
+    } else {
+      // Biconcave: recessed inner rim ellipse + shaded inner concave crescent
+      const inRx = rx * 0.76;
+      const inRy = ry * 0.84;
+      const innerRim = sampleEllipseArc(x, y, inRx, inRy, 0, Math.PI * 2, 32);
+      // Shaded recessed crescent along left inner wall showing concave dip
+      const cOut = sampleEllipseArc(x, y, inRx, inRy, Math.PI * 0.65, Math.PI * 1.35, 14);
+      const cIn = sampleEllipseArc(x + rex * 0.28, y, inRx * 0.78, inRy * 0.92, Math.PI * 1.35, Math.PI * 0.65, 14);
+      parts.polygons.push({
+        points: [...cOut, ...cIn],
+        fill: "#ECECEC",
+        stroke: "none",
+        z: 26,
+      });
+      parts.polylines.push({
+        points: innerRim,
+        closed: false,
+        style: "solid",
+        stroke: "#7A7A7A",
+        strokeMult: 0.75,
+        z: 27,
+      });
+    }
+
+    if (item.holder) {
+      lens3dDrawHolder(parts, x, y + ry - 4, w, rex, rey);
+    }
+  } else {
+    // Cylindrical 3D glass lens ('cylindrical-convex' | 'cylindrical-concave')
+    const isConvex = shape === "cylindrical-convex";
+    const hw = w / 2;
+    const hh = h / 2;
+    const bulge = isConvex ? Math.min(t * 0.58, hw * 0.42) : -Math.min(t * 0.34, hw * 0.24);
+    const depthX = Math.max(9, t * 1.1);
+    const depthY = -Math.max(7, t * 0.56);
+    const steps = 14;
+
+    // Top cross-section curve (front edge & back edge)
+    const topFront = [];
+    const topBack = [];
+    for (let i = 0; i <= steps; i++) {
+      const s = -1 + (2 * i) / steps;
+      const vx = x + s * hw;
+      const curveOff = bulge * (1 - s * s);
+      // Front face curve curves toward viewer (+y in top face projection), back face curves opposite
+      topFront.push({ x: vx, y: y - hh + curveOff * 0.65 });
+      topBack.push({ x: vx + depthX, y: y - hh + depthY - curveOff * 0.65 });
+    }
+    const botFront = topFront.map((p) => ({ x: p.x, y: p.y + h }));
+    const botBack = topBack.map((p) => ({ x: p.x, y: p.y + h }));
+
+    // Right flat vertical glass rim wall (shaded rimFill)
+    parts.polygons.push({
+      points: [
+        topFront[steps],
+        topBack[steps],
+        botBack[steps],
+        botFront[steps],
+      ],
+      fill: rimFill,
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.0,
+      z: 20,
+    });
+
+    // Top curved glass face (shows unmistakable () or )( cylindrical cross-section!)
+    parts.polygons.push({
+      points: [...topFront, ...topBack.slice().reverse()],
+      fill: "#EFEFEF",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.0,
+      z: 22,
+    });
+
+    // Opaque white front curved cylindrical face
+    parts.polygons.push({
+      points: [...topFront, ...botFront.slice().reverse()],
+      fill: glassFill,
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.1,
+      z: 25,
+    });
+
+    // Subtle vertical glass sheen lines on front cylindrical face
+    for (const frac of isConvex ? [-0.32, 0.25] : [-0.45, 0.38]) {
+      const lx = x + frac * hw;
+      const yOff = bulge * (1 - frac * frac) * 0.65;
+      parts.lines.push({
+        x1: lx,
+        y1: y - hh + yOff + 8,
+        x2: lx,
+        y2: y + hh + yOff - 8,
+        style: "solid",
+        stroke: "#B5B5B5",
+        strokeMult: 0.6,
+        z: 27,
+      });
+    }
+
+    if (item.holder) {
+      lens3dDrawHolder(parts, x, y + hh - 2, w, depthX * 0.65, depthY * 0.65);
+    }
+  }
+
+  if (item.label) {
+    const labelY = item.holder ? y - h / 2 - 15 : y + h / 2 + 16;
+    parts.texts.push({
+      x,
+      y: labelY,
+      text: item.label,
+      size: 13,
+      anchor: "middle",
+      baseline: "middle",
+      italicIfPlain: false,
+      z: 100,
+    });
   }
   return parts;
 }

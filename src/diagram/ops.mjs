@@ -3261,6 +3261,7 @@ const HANDLERS = {
     if (op.yScale === "log") plot.yScale = "log";
     if (op.xReverse === true) plot.xReverse = true;
     if (op.yReverse === true) plot.yReverse = true;
+    if (op.xAxisAtBottom === true) plot.xAxisAtBottom = true;
     for (const k of ["gridStep", "gridStepX", "gridStepY", "plotW", "plotH"]) {
       const v = optionalPositive(op[k]);
       if (v != null) plot[k] = v;
@@ -3269,6 +3270,13 @@ const HANDLERS = {
       plot.minorGrid = false;
     } else if (op.minorGrid != null && Number.isInteger(Number(op.minorGrid)) && Number(op.minorGrid) >= 2) {
       plot.minorGrid = Math.min(10, Number(op.minorGrid));
+    }
+    if (op.gridContrast != null) {
+      const gc = String(op.gridContrast).trim().toLowerCase();
+      if (gc === "exam") plot.gridContrast = "exam";
+      else if (gc !== "default" && gc !== "") {
+        throw new Error('addCoordPlot: gridContrast must be "default" or "exam"');
+      }
     }
     if (op.axisBreak && typeof op.axisBreak === "object") {
       const ab = {};
@@ -3839,9 +3847,60 @@ const HANDLERS = {
   addCelestial(doc, op, nextId) {
     return pushPhysicsItem(doc, op, nextId, "celestial", "cel");
   },
+
+  /** HKDSE Physics Tier-2: 3D cylindrical solenoid with soft-iron core, occluded helical windings, optional bobbin flanges & terminals. */
+  addSolenoid3D(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "solenoid3D", "sol3d");
+  },
+
+  /** HKDSE Physics Tier-2: 3D isometric motor/generator split-ring commutator or twin slip-ring assembly with shaded carbon brushes. */
+  addCommutator3D(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "commutator3D", "comm3d");
+  },
+
+  /** HKDSE Physics Tier-2: 3D isometric glass lens (biconvex/biconcave/cylindrical) with opaque white face, curved glass rim & optional slotted holder. */
+  addLens3D(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "lens3D", "lens3d");
+  },
+
+  /** HKDSE Physics Tier-2 (Medical): 3D ultrasound transducer probe with curved cable, gel meniscus, textured tissue layers & highlighted interface. */
+  addUltrasoundSetup(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "ultrasoundSetup", "ussetup");
+  },
+
+  /** HKDSE Physics Tier-2 (Medical): clinical ultrasound A-scan waveform plotter with sharp needle-like ringing echo pulses. */
+  addAScanPlot(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "aScanPlot", "ascan");
+  },
+
+  /** HKDSE Physics Tier-2: 3D isometric lab retort stand with shaded base, cylindrical rod, clamp/ring & front/back/occludeY Z-order splitting. */
+  addLabStand3D(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "labStand3D", "std3d");
+  },
+
+  /** HKDSE Physics Tier-2: 3D benchtop analog meter / d.c. power supply housing with scale arc, ticks, needle & circular binding posts. */
+  addMeter3D(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "meter3D", "mtr3d");
+  },
+
+  /** HKDSE Physics v13.8.0: 3D benchtop laboratory knife switch (open/closed blade, insulated handle, hinge & contact jaw). */
+  addKnifeSwitch(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "knifeSwitch", "ksw");
+  },
+
+  /** HKDSE Physics v13.8.0: standing human silhouette (front or side profile, bottom-center anchored at feet). */
+  addHumanSilhouette(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "humanSilhouette", "hum");
+  },
+
+  /** HKDSE Physics v13.8.0: publication-grade analog wall clock or stopwatch with bezel, dots, numerals, hands & optional hand marker. */
+  addAnalogClock(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "analogClock", "clk");
+  },
 };
 
 /** Aliases for AI-friendly names */
+HANDLERS.addCoordPlane = HANDLERS.addCoordPlot;
 HANDLERS.addParallel = HANDLERS.addParallelMark;
 HANDLERS.addEqual = HANDLERS.addEqualMark;
 HANDLERS.addLength = HANDLERS.addLengthLabel;

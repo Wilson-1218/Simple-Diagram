@@ -16,14 +16,18 @@
 
 import {
   DEG,
+  cleanColor,
   cleanStr,
   copyPhysicsMeta,
   emptyParts,
   frameTransform,
   normalizeEndpoints,
   num,
+  pushOpenArrowHead,
   reqNum,
   resolveSideSign,
+  sampleCubicBezier,
+  sampleEllipseArc,
 } from "./core.mjs";
 
 // ---------------------------------------------------------------------------
@@ -840,6 +844,7 @@ export function normalizeEyeCrossSection(raw) {
     showLens: raw.showLens !== false,
     showAxis: raw.showAxis !== false,
     showRetina: raw.showRetina !== false,
+    showOpticNerve: raw.showOpticNerve !== false,
   };
   const label = cleanStr(raw.label);
   if (label) item.label = label;
@@ -920,12 +925,14 @@ export function eyeCrossSectionParts(item) {
   }
 
   // Optic nerve stub on back-lower right
-  const on0 = toW(R * 0.94, R * 0.24);
-  const on1 = toW(R * 1.28, R * 0.34);
-  const on2 = toW(R * 0.98, R * 0.04);
-  const on3 = toW(R * 1.30, R * 0.14);
-  parts.lines.push({ x1: on0.x, y1: on0.y, x2: on1.x, y2: on1.y, style: "solid", strokeMult: 1 });
-  parts.lines.push({ x1: on2.x, y1: on2.y, x2: on3.x, y2: on3.y, style: "solid", strokeMult: 1 });
+  if (item.showOpticNerve !== false) {
+    const on0 = toW(R * 0.94, R * 0.24);
+    const on1 = toW(R * 1.28, R * 0.34);
+    const on2 = toW(R * 0.98, R * 0.04);
+    const on3 = toW(R * 1.30, R * 0.14);
+    parts.lines.push({ x1: on0.x, y1: on0.y, x2: on1.x, y2: on1.y, style: "solid", strokeMult: 1 });
+    parts.lines.push({ x1: on2.x, y1: on2.y, x2: on3.x, y2: on3.y, style: "solid", strokeMult: 1 });
+  }
 
   // Dashed optical axis
   if (item.showAxis !== false) {
@@ -1043,8 +1050,8 @@ export function ultrasoundProbeParts(item) {
   }
 
   if (item.label) {
-    const lp = toW(-bodyL * 0.55, -(bodyW + 18));
-    parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+    const lp = toW(-bodyL * 0.55, -(bodyW + 10));
+    parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "start", italic: false });
   }
   return parts;
 }
@@ -1122,6 +1129,1130 @@ export function celestialParts(item) {
 
   if (item.label) {
     parts.texts.push({ x: item.x, y: item.y + R * 1.45 + 9, text: item.label, size: 13, anchor: "middle", italic: false });
+  }
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
+// 13. Clinical Ultrasound Setup (ultrasoundSetup) — 3D Probe + Gel + Textured Tissue
+// ---------------------------------------------------------------------------
+
+const US_TEXTURES = new Set(["skin", "fat", "muscle", "liver", "bone", "soft"]);
+
+export function normalizeUltrasoundSetup(raw) {
+  const ctx = "addUltrasoundSetup";
+  const x = reqNum(raw.x, "x", ctx);
+  const y = reqNum(raw.y, "y", ctx);
+  const defaultLayers = [
+    { label: "fat", thickness: 24, texture: "fat" },
+    { label: "muscle", thickness: 38, texture: "muscle" },
+    { label: "bone", thickness: 28, texture: "bone" },
+  ];
+  const rawLayers = Array.isArray(raw.layers) && raw.layers.length ? raw.layers : defaultLayers;
+  const layers = rawLayers.map((l, i) => {
+    if (!l || typeof l !== "object") throw new Error(`${ctx}: layers[${i}] must be an object`);
+    const thickness = Math.max(10, num(l.thickness, 28));
+    const tRaw = String(l.texture || "soft").trim().toLowerCase();
+    const texture = US_TEXTURES.has(tRaw) ? tRaw : "soft";
+    const row = { thickness, texture };
+    const lab = cleanStr(l.label);
+    if (lab) row.label = lab;
+    const fill = cleanColor(l.fill, "");
+    if (fill) row.fill = fill;
+    return row;
+  });
+  const item = {
+    kind: "ultrasoundSetup",
+    x,
+    y,
+    deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 90),
+    scale: Math.max(0.5, num(raw.scale, 1)),
+    showGel: raw.showGel !== false,
+    showCable: raw.showCable !== false,
+    layerWidth: Math.max(60, num(raw.layerWidth != null ? raw.layerWidth : raw.width, 160)),
+    layers,
+  };
+  if (raw.interfaceIndex != null && Number.isInteger(Number(raw.interfaceIndex))) {
+    const idx = Number(raw.interfaceIndex);
+    if (idx >= 0 && idx <= layers.length) item.interfaceIndex = idx;
+  }
+  const interfaceLabel = cleanStr(raw.interfaceLabel);
+  if (interfaceLabel) item.interfaceLabel = interfaceLabel;
+  const label = cleanStr(raw.label);
+  if (label) item.label = label;
+  return copyPhysicsMeta(item, raw);
+}
+
+function usSetupLayerFill(texture, customFill) {
+  if (customFill) return customFill;
+  if (texture === "skin") return "#F5F5F5";
+  if (texture === "fat") return "#FAFAFA";
+  if (texture === "muscle") return "#F1F1F1";
+  if (texture === "liver") return "#EAEAEA";
+  if (texture === "bone") return "#DCDCDC";
+  return "#F6F6F6";
+}
+
+function usSetupEmitTexture(parts, toW, u0, u1, halfW, texture, zTex) {
+  const th = u1 - u0;
+  if (texture === "muscle") {
+    // Subtle horizontal fiber striation lines along tissue width
+    const gap = Math.max(4.5, Math.min(7, th / 5));
+    for (let u = u0 + gap * 0.7; u < u1 - 2.5; u += gap) {
+      const a = toW(u, -halfW + 3);
+      const b = toW(u, halfW - 3);
+      parts.lines.push({
+        x1: a.x,
+        y1: a.y,
+        x2: b.x,
+        y2: b.y,
+        style: "solid",
+        stroke: "#888888",
+        strokeMult: 0.45,
+        z: zTex,
+      });
+    }
+  } else if (texture === "liver") {
+    // Fine staggered stipple dots
+    const du = 6.5;
+    const dv = 9.5;
+    let row = 0;
+    for (let u = u0 + 3.5; u < u1 - 2.5; u += du) {
+      const off = (row % 2) * (dv * 0.5);
+      for (let v = -halfW + 5 + off; v < halfW - 4; v += dv) {
+        const p = toW(u, v);
+        parts.circles.push({ cx: p.x, cy: p.y, r: 0.9, fill: "#555555", strokeMult: 0, z: zTex });
+      }
+      row++;
+    }
+  } else if (texture === "bone") {
+    // Dense 45° and -45° cross-hatch clipped cleanly to [u0, u1] x [-halfW, halfW]
+    const sp = 7.5;
+    const wFull = halfW * 2;
+    const clipDiag = (sign) => {
+      for (let s = -th - wFull; s <= th + wFull; s += sp) {
+        // Line: (v + halfW) = sign * (u - u0) + s
+        const pts = [];
+        // Intersect with u = u0, u = u1, v = -halfW, v = +halfW
+        const vAtU0 = s - halfW;
+        if (vAtU0 >= -halfW - 1e-6 && vAtU0 <= halfW + 1e-6) pts.push({ u: u0, v: vAtU0 });
+        const vAtU1 = sign * th + s - halfW;
+        if (vAtU1 >= -halfW - 1e-6 && vAtU1 <= halfW + 1e-6) pts.push({ u: u1, v: vAtU1 });
+        const uAtVMin = u0 + (-s) / sign;
+        if (uAtVMin > u0 + 1e-6 && uAtVMin < u1 - 1e-6) pts.push({ u: uAtVMin, v: -halfW });
+        const uAtVMax = u0 + (wFull - s) / sign;
+        if (uAtVMax > u0 + 1e-6 && uAtVMax < u1 - 1e-6) pts.push({ u: uAtVMax, v: halfW });
+        if (pts.length >= 2) {
+          const p0 = toW(pts[0].u, pts[0].v);
+          const p1 = toW(pts[1].u, pts[1].v);
+          parts.lines.push({
+            x1: p0.x,
+            y1: p0.y,
+            x2: p1.x,
+            y2: p1.y,
+            style: "solid",
+            stroke: "#666666",
+            strokeMult: 0.5,
+            z: zTex,
+          });
+        }
+      }
+    };
+    clipDiag(1);
+    clipDiag(-1);
+  } else if (texture === "fat") {
+    // Subtle small adipose circles
+    const du = 9;
+    const dv = 16;
+    let row = 0;
+    for (let u = u0 + 5.5; u < u1 - 4.5; u += du) {
+      const off = (row % 2) * (dv * 0.5);
+      for (let v = -halfW + 8 + off; v < halfW - 7; v += dv) {
+        const p = toW(u, v);
+        parts.circles.push({
+          cx: p.x,
+          cy: p.y,
+          r: 2.3,
+          fill: "none",
+          stroke: "#9A9A9A",
+          strokeMult: 0.45,
+          z: zTex,
+        });
+      }
+      row++;
+    }
+  } else if (texture === "skin") {
+    // Fine short diagonal micro-ticks
+    for (let v = -halfW + 6; v < halfW - 6; v += 8) {
+      const a = toW(u0 + 2, v);
+      const b = toW(Math.min(u1 - 2, u0 + 6.5), v + 3);
+      parts.lines.push({
+        x1: a.x,
+        y1: a.y,
+        x2: b.x,
+        y2: b.y,
+        style: "solid",
+        stroke: "#888888",
+        strokeMult: 0.45,
+        z: zTex,
+      });
+    }
+  }
+}
+
+export function ultrasoundSetupParts(item) {
+  const parts = emptyParts();
+  const rad = num(item.deg, 90) * DEG;
+  // +u points into the tissue stack (for deg=90: +u is downward +y, +v is leftward -x)
+  const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+  const sc = num(item.scale, 1);
+  const halfW = num(item.layerWidth, 160) / 2;
+
+  // 1. Stacked tissue layers starting at u = gelOffset
+  const gelT = item.showGel ? 5 * sc : 0;
+  let uCur = gelT;
+  const boundaryUs = [uCur];
+
+  for (let i = 0; i < (item.layers || []).length; i++) {
+    const lay = item.layers[i];
+    const uNext = uCur + lay.thickness;
+    const fill = usSetupLayerFill(lay.texture, lay.fill);
+    parts.polygons.push({
+      points: [toW(uCur, -halfW), toW(uNext, -halfW), toW(uNext, halfW), toW(uCur, halfW)],
+      fill,
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.95,
+      z: 10,
+    });
+    usSetupEmitTexture(parts, toW, uCur, uNext, halfW, lay.texture, 12);
+    if (lay.label) {
+      // Place label slightly toward the right side of the layer (clear of probe center beam if needed)
+      const tp = toW((uCur + uNext) / 2, 0);
+      parts.texts.push({
+        x: tp.x,
+        y: tp.y,
+        text: lay.label,
+        size: 12.5,
+        anchor: "middle",
+        baseline: "middle",
+        italicIfPlain: false,
+        z: 100,
+      });
+    }
+    uCur = uNext;
+    boundaryUs.push(uCur);
+  }
+
+  // Highlighted interface boundary line (unambiguous interface pointer)
+  if (item.interfaceIndex != null && boundaryUs[item.interfaceIndex] != null) {
+    const iu = boundaryUs[item.interfaceIndex];
+    const pL = toW(iu, -halfW - 4);
+    const pR = toW(iu, halfW + 4);
+    parts.lines.push({
+      x1: pL.x,
+      y1: pL.y,
+      x2: pR.x,
+      y2: pR.y,
+      style: "solid",
+      strokeMult: 2.0,
+      z: 26,
+    });
+    if (item.interfaceLabel) {
+      // Place cleanly outside the tissue block (toward smaller v = right when deg=90)
+      const tip = toW(iu, -halfW - 6);
+      const tail = toW(iu, -halfW - 22);
+      parts.lines.push({ x1: tail.x, y1: tail.y, x2: tip.x, y2: tip.y, style: "solid", strokeMult: 0.9, z: 27 });
+      pushOpenArrowHead(parts, tip.x, tip.y, tip.x - tail.x, tip.y - tail.y, 5.5, 2.8, 0.9);
+      parts.polylines[parts.polylines.length - 1].z = 27;
+      const lp = toW(iu, -halfW - 27);
+      parts.texts.push({
+        x: lp.x,
+        y: lp.y,
+        text: item.interfaceLabel,
+        size: 12,
+        anchor: "start",
+        baseline: "middle",
+        italicIfPlain: false,
+        z: 100,
+      });
+    }
+  }
+
+  // 2. Thin curved coupling gel meniscus hugging acoustic face & skin surface
+  const faceW = 16 * sc;
+  if (item.showGel) {
+    const gelPts = [];
+    const gSteps = 12;
+    // Upper edge touching curved probe acoustic face
+    for (let i = 0; i <= gSteps; i++) {
+      const s = -1 + (2 * i) / gSteps;
+      const v = s * faceW * 0.95;
+      const u = 1.6 * sc * (1 - s * s);
+      gelPts.push(toW(u, v));
+    }
+    // Lower meniscus flaring gently onto skin surface at u = gelT
+    gelPts.push(toW(gelT, faceW * 1.24));
+    gelPts.push(toW(gelT, -faceW * 1.24));
+    parts.polygons.push({
+      points: gelPts,
+      fill: "#D4D4D4",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.8,
+      z: 18,
+    });
+  }
+
+  // 3. Cylindrical 3D ultrasound transducer probe (tapered acoustic face + grip collar + handle + curved Bézier cable)
+  const bodyW = 10.5 * sc;
+  const collarW = 12.2 * sc;
+  const neckU = -14 * sc;
+  const collarU0 = -18 * sc;
+  const collarU1 = -23 * sc;
+  const topU = -52 * sc;
+  const capRx = 3.2 * sc;
+
+  // Tapered acoustic nose cone (from u=0 curved face to neckU)
+  const conePts = [];
+  for (let i = 0; i <= 10; i++) {
+    const s = -1 + (2 * i) / 10;
+    conePts.push(toW(1.8 * sc * (1 - s * s), s * faceW));
+  }
+  conePts.push(toW(neckU, bodyW), toW(neckU, -bodyW));
+  parts.polygons.push({
+    points: conePts,
+    fill: "#EAEAEA",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 1.1,
+    z: 22,
+  });
+
+  // Acoustic crystal rim curve
+  const rimPts = [];
+  for (let i = 0; i <= 10; i++) {
+    const s = -1 + (2 * i) / 10;
+    rimPts.push(toW(-3.5 * sc + 1.5 * sc * (1 - s * s), s * faceW * 0.9));
+  }
+  parts.polylines.push({ points: rimPts, closed: false, style: "solid", strokeMult: 1.2, z: 24 });
+
+  // Cylindrical handle body with subtle 3D shading strip
+  parts.polygons.push({
+    points: [toW(neckU, -bodyW), toW(neckU, bodyW), toW(topU, bodyW), toW(topU, -bodyW)],
+    fill: "#E0E0E0",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 1.1,
+    z: 22,
+  });
+  // Highlight strip along handle
+  parts.polygons.push({
+    points: [
+      toW(neckU - 1, -bodyW * 0.62),
+      toW(neckU - 1, -bodyW * 0.25),
+      toW(topU + 1, -bodyW * 0.25),
+      toW(topU + 1, -bodyW * 0.62),
+    ],
+    fill: "#F7F7F7",
+    stroke: "none",
+    z: 23,
+  });
+
+  // Raised grip collar ring
+  parts.polygons.push({
+    points: [
+      toW(collarU0, -collarW),
+      toW(collarU0, collarW),
+      toW(collarU1, collarW),
+      toW(collarU1, -collarW),
+    ],
+    fill: "#CCCCCC",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 0.95,
+    z: 24,
+  });
+
+  // Top 3D elliptical dome cap of transducer handle
+  const topCapPts = [];
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    topCapPts.push(toW(topU + Math.sin(a) * capRx, Math.cos(a) * bodyW));
+  }
+  parts.polygons.push({
+    points: topCapPts,
+    fill: "#EFEFEF",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 1.0,
+    z: 25,
+  });
+
+  // Strain-relief ferrule + smooth cubic Bézier curved cable
+  if (item.showCable) {
+    const fW = 3.2 * sc;
+    parts.polygons.push({
+      points: [
+        toW(topU, -fW),
+        toW(topU, fW),
+        toW(topU - 7 * sc, fW * 0.72),
+        toW(topU - 7 * sc, -fW * 0.72),
+      ],
+      fill: "#B0B0B0",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.9,
+      z: 26,
+    });
+    const p0 = toW(topU - 7 * sc, 0);
+    const p1 = toW(topU - 24 * sc, 0);
+    const p2 = toW(topU - 30 * sc, -26 * sc);
+    const p3 = toW(topU - 18 * sc, -48 * sc);
+    const cablePts = sampleCubicBezier(p0, p1, p2, p3, 20);
+    parts.polylines.push({
+      points: cablePts,
+      closed: false,
+      style: "solid",
+      strokeMult: 1.5,
+      z: 26,
+    });
+  }
+
+  if (item.label) {
+    const lp = toW((neckU + topU) * 0.52, bodyW + 14 * sc);
+    parts.texts.push({
+      x: lp.x,
+      y: lp.y,
+      text: item.label,
+      size: 13,
+      anchor: "end",
+      baseline: "middle",
+      italicIfPlain: false,
+      z: 100,
+    });
+  }
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
+// 14. Clinical Ultrasound A-Scan Plotter (aScanPlot) — Sharp Ringing Echo Pulses
+// ---------------------------------------------------------------------------
+
+export function normalizeAScanPlot(raw) {
+  const ctx = "addAScanPlot";
+  const x = reqNum(raw.x, "x", ctx);
+  const y = reqNum(raw.y, "y", ctx);
+  const width = Math.max(80, num(raw.width != null ? raw.width : raw.w, 220));
+  const height = Math.max(50, num(raw.height != null ? raw.height : raw.h, 110));
+  const xMax = Math.max(1e-6, num(raw.xMax, 100));
+  const rawPulses = Array.isArray(raw.pulses)
+    ? raw.pulses
+    : [
+        { t: xMax * 0.08, amp: 0.95, label: "P", rings: 3 },
+        { t: xMax * 0.42, amp: 0.65, label: "Q", rings: 3 },
+        { t: xMax * 0.78, amp: 0.45, label: "R", rings: 3 },
+      ];
+  const pulses = rawPulses.map((p, i) => {
+    if (!p || typeof p !== "object") throw new Error(`${ctx}: pulses[${i}] must be an object`);
+    const t = reqNum(p.t != null ? p.t : p.pos, `pulses[${i}].t`, ctx);
+    const amp = Math.max(0.05, Math.min(1, num(p.amp != null ? p.amp : p.height, 0.7)));
+    const rings = Math.max(1, Math.min(8, Math.round(num(p.rings, 3))));
+    const row = { t, amp, rings };
+    if (p.width != null && Number.isFinite(Number(p.width)) && Number(p.width) > 0) {
+      row.width = Number(p.width);
+    }
+    const lab = cleanStr(p.label);
+    if (lab) row.label = lab;
+    if (p.labelOx != null && Number.isFinite(Number(p.labelOx))) row.labelOx = Number(p.labelOx);
+    if (p.labelOy != null && Number.isFinite(Number(p.labelOy))) row.labelOy = Number(p.labelOy);
+    return row;
+  });
+  const item = {
+    kind: "aScanPlot",
+    x,
+    y,
+    width,
+    height,
+    xMax,
+    pulses,
+    bipolar: raw.bipolar === true,
+    showGrid: raw.showGrid === true,
+    showBox: raw.showBox === true,
+    xLabel: raw.xLabel === false ? "" : raw.xLabel != null ? String(raw.xLabel) : "time / μs",
+    yLabel: raw.yLabel === false ? "" : raw.yLabel != null ? String(raw.yLabel) : "amplitude",
+  };
+  if (raw.xStep != null && Number.isFinite(Number(raw.xStep)) && Number(raw.xStep) > 0) {
+    item.xStep = Number(raw.xStep);
+  }
+  if (Array.isArray(raw.xTicks)) {
+    item.xTicks = raw.xTicks
+      .map((tk) =>
+        typeof tk === "object" && tk != null
+          ? { pos: Number(tk.pos), label: tk.label != null ? String(tk.label) : String(tk.pos) }
+          : { pos: Number(tk), label: String(tk) }
+      )
+      .filter((tk) => Number.isFinite(tk.pos));
+  }
+  const label = cleanStr(raw.label != null ? raw.label : raw.title);
+  if (label) item.label = label;
+  return copyPhysicsMeta(item, raw);
+}
+
+export function aScanPlotParts(item) {
+  const parts = emptyParts();
+  const { x, y, width, height, xMax, bipolar } = item;
+  const baseY = bipolar ? y + height * 0.56 : y + height * 0.86;
+  const maxAmpPx = bipolar ? height * 0.42 : height * 0.74;
+
+  // Optional background box & faint graticule grid
+  if (item.showBox) {
+    parts.polygons.push({
+      points: [
+        { x, y },
+        { x: x + width, y },
+        { x: x + width, y: y + height },
+        { x, y: y + height },
+      ],
+      fill: "paper",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.05,
+      z: 5,
+    });
+  }
+  if (item.showGrid) {
+    for (let c = 1; c < 10; c++) {
+      const gx = x + (c / 10) * width;
+      parts.lines.push({ x1: gx, y1: y, x2: gx, y2: y + height, style: "dotted", stroke: "#BDBDBD", strokeMult: 0.45, z: 8 });
+    }
+    for (let r = 1; r < 5; r++) {
+      const gy = y + (r / 5) * height;
+      parts.lines.push({ x1: x, y1: gy, x2: x + width, y2: gy, style: "dotted", stroke: "#BDBDBD", strokeMult: 0.45, z: 8 });
+    }
+  }
+
+  // Clean horizontal time/distance axis + vertical amplitude axis with open arrowheads
+  const axRight = x + width + (item.showBox ? 0 : 12);
+  const axTop = y - (item.showBox ? 0 : 10);
+  parts.lines.push({ x1: x, y1: baseY, x2: axRight, y2: baseY, style: "solid", strokeMult: 0.95, z: 12 });
+  parts.lines.push({ x1: x, y1: y + height, x2: x, y2: axTop, style: "solid", strokeMult: 0.95, z: 12 });
+  if (!item.showBox) {
+    pushOpenArrowHead(parts, axRight, baseY, 1, 0, 6.5, 3.2, 0.95);
+    parts.polylines[parts.polylines.length - 1].z = 12;
+    pushOpenArrowHead(parts, x, axTop, 0, -1, 6.5, 3.2, 0.95);
+    parts.polylines[parts.polylines.length - 1].z = 12;
+  }
+
+  // Optional horizontal ticks
+  let ticks = item.xTicks;
+  if (!ticks && item.xStep) {
+    ticks = [];
+    for (let v = item.xStep; v <= xMax + 1e-6; v += item.xStep) {
+      const cleanV = Math.round(v * 1e6) / 1e6;
+      ticks.push({ pos: cleanV, label: String(cleanV) });
+    }
+  }
+  if (Array.isArray(ticks)) {
+    const tickY = bipolar ? y + height : baseY;
+    for (const tk of ticks) {
+      const frac = tk.pos / xMax;
+      if (frac < 0 || frac > 1) continue;
+      const tx = x + frac * width;
+      parts.lines.push({ x1: tx, y1: tickY - 3, x2: tx, y2: tickY + 3, style: "solid", strokeMult: 0.85, z: 14 });
+      parts.texts.push({
+        x: tx,
+        y: tickY + 12,
+        text: tk.label,
+        size: 11,
+        anchor: "middle",
+        baseline: "middle",
+        italicIfPlain: false,
+        z: 100,
+      });
+    }
+  }
+
+  // Construct continuous A-scan trace with sharp needle-like ringing echo pulses (ZERO flat-topped trapezoids!)
+  const sortedPulses = [...(item.pulses || [])].sort((a, b) => a.t - b.t);
+  const tracePts = [{ x, y: baseY }];
+
+  for (const p of sortedPulses) {
+    const frac = Math.max(0.02, Math.min(0.96, p.t / xMax));
+    const px = x + frac * width;
+    const peakH = p.amp * maxAmpPx;
+    const rings = Math.max(1, Math.round(num(p.rings, 3)));
+    const halfStep = p.width != null ? Math.max(0.9, p.width / (rings * 2.2)) : Math.max(1.3, Math.min(2.6, width * 0.01));
+
+    // Start of pulse at baseline
+    const startX = Math.max(tracePts[tracePts.length - 1].x, px - halfStep * 1.1);
+    tracePts.push({ x: startX, y: baseY });
+
+    if (bipolar) {
+      // Realistic damped RF burst oscillating sharply +/- around baseline
+      for (let k = 0; k < rings; k++) {
+        const decay = Math.exp(-k * 0.58);
+        const hPos = peakH * decay;
+        const hNeg = peakH * decay * 0.82;
+        const cx = px + k * halfStep * 2.2;
+        tracePts.push(
+          { x: cx, y: baseY - hPos },
+          { x: cx + halfStep * 0.9, y: baseY + hNeg },
+          { x: cx + halfStep * 1.8, y: baseY }
+        );
+      }
+    } else {
+      // Unipolar rectified clinical A-scan: razor-sharp primary needle peak + damped ringing side-needles
+      tracePts.push({ x: px, y: baseY - peakH });
+      for (let k = 1; k < rings; k++) {
+        const decay = Math.exp(-k * 0.72);
+        const rx = px + k * halfStep * 1.55;
+        const valley = baseY - peakH * decay * 0.14;
+        tracePts.push(
+          { x: rx - halfStep * 0.75, y: valley },
+          { x: rx, y: baseY - peakH * decay }
+        );
+      }
+      const endX = Math.min(x + width, px + rings * halfStep * 1.55);
+      tracePts.push({ x: endX, y: baseY });
+    }
+
+    if (p.label) {
+      parts.texts.push({
+        x: px + num(p.labelOx, 0),
+        y: baseY - peakH - 11 + num(p.labelOy, 0),
+        text: p.label,
+        size: 12.5,
+        anchor: "middle",
+        baseline: "middle",
+        italicIfPlain: true,
+        z: 100,
+      });
+    }
+  }
+  tracePts.push({ x: x + width, y: baseY });
+
+  parts.polylines.push({
+    points: tracePts,
+    closed: false,
+    style: "solid",
+    strokeMult: 1.25,
+    z: 20,
+  });
+
+  if (item.xLabel) {
+    parts.texts.push({
+      x: x + width / 2,
+      y: (bipolar ? y + height : baseY) + (ticks && ticks.length ? 26 : 16),
+      text: item.xLabel,
+      size: 12.5,
+      anchor: "middle",
+      baseline: "middle",
+      italicIfPlain: false,
+      z: 100,
+    });
+  }
+  if (item.yLabel) {
+    parts.texts.push({
+      x: x - 14,
+      y: y + height * 0.45,
+      text: item.yLabel,
+      size: 12.5,
+      anchor: "middle",
+      baseline: "middle",
+      rotate: -90,
+      italicIfPlain: false,
+      z: 100,
+    });
+  }
+  if (item.label) {
+    parts.texts.push({
+      x: x + width / 2,
+      y: axTop - 12,
+      text: item.label,
+      size: 13,
+      anchor: "middle",
+      baseline: "middle",
+      italicIfPlain: false,
+      z: 100,
+    });
+  }
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
+// 15. 3D Isometric Retort Stand (labStand3D) with Front/Back & Rod Occlusion
+// ---------------------------------------------------------------------------
+
+export function normalizeLabStand3D(raw) {
+  const ctx = "addLabStand3D";
+  const x = reqNum(raw.x, "x", ctx);
+  const y = reqNum(raw.y, "y", ctx);
+  const side = String(raw.clampSide || "right").trim().toLowerCase() === "left" ? "left" : "right";
+  const cType = String(raw.clampType || "clamp").trim().toLowerCase() === "ring" ? "ring" : "clamp";
+  const pRaw = String(raw.part || "full").trim().toLowerCase();
+  const part = pRaw === "back" || pRaw === "front" ? pRaw : "full";
+  const item = {
+    kind: "labStand3D",
+    x,
+    y,
+    height: Math.max(50, num(raw.height != null ? raw.height : raw.h, 160)),
+    baseWidth: Math.max(40, num(raw.baseWidth, 96)),
+    baseDepth: Math.max(16, num(raw.baseDepth, 34)),
+    baseThickness: Math.max(5, num(raw.baseThickness, 10)),
+    rodRadius: Math.max(2, num(raw.rodRadius, 3.8)),
+    clampSide: side,
+    showClamp: raw.showClamp !== false,
+    clampType: cType,
+    clampY: Math.min(0.95, Math.max(0.15, num(raw.clampY, 0.68))),
+    clampLen: Math.max(16, num(raw.clampLen, 52)),
+    ringRadius: Math.max(10, num(raw.ringRadius, 24)),
+    part,
+  };
+  if (Array.isArray(raw.occludeY) && raw.occludeY.length >= 2) {
+    const a = Number(raw.occludeY[0]);
+    const b = Number(raw.occludeY[1]);
+    if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(b - a) > 0.5) {
+      item.occludeY = [Math.min(a, b), Math.max(a, b)];
+    }
+  }
+  const label = cleanStr(raw.label);
+  if (label) item.label = label;
+  return copyPhysicsMeta(item, raw);
+}
+
+function stand3dEmitRodSegment(parts, x, yTop, yBot, r, zBase, drawTopCap) {
+  if (!(yBot - yTop > 0.5)) return;
+  parts.polygons.push({
+    points: [
+      { x: x - r, y: yTop },
+      { x: x + r, y: yTop },
+      { x: x + r, y: yBot },
+      { x: x - r, y: yBot },
+    ],
+    fill: "#EAEAEA",
+    stroke: "ink",
+    style: "solid",
+    strokeMult: 0.95,
+    z: zBase,
+  });
+  // Metallic right shadow strip along vertical rod
+  parts.polygons.push({
+    points: [
+      { x: x + r * 0.22, y: yTop + 0.5 },
+      { x: x + r - 0.5, y: yTop + 0.5 },
+      { x: x + r - 0.5, y: yBot - 0.5 },
+      { x: x + r * 0.22, y: yBot - 0.5 },
+    ],
+    fill: "#C4C4C4",
+    stroke: "none",
+    z: zBase + 1,
+  });
+  if (drawTopCap) {
+    const cap = sampleEllipseArc(x, yTop, r, r * 0.42, 0, Math.PI * 2, 16);
+    parts.polygons.push({
+      points: cap,
+      fill: "#F4F4F4",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.9,
+      z: zBase + 2,
+    });
+  }
+}
+
+export function labStand3DParts(item) {
+  const parts = emptyParts();
+  const { x, y } = item;
+  const H = num(item.height, 160);
+  const bw = num(item.baseWidth, 96);
+  const bd = num(item.baseDepth, 34);
+  const bt = num(item.baseThickness, 10);
+  const r = num(item.rodRadius, 3.8);
+  const dir = item.clampSide === "left" ? -1 : 1;
+  const part = item.part || "full";
+
+  // Isometric base offset
+  const dex = bd * 0.72;
+  const dey = -bd * 0.44;
+
+  // Base plate (placed in 'full' or 'back')
+  if (part === "full" || part === "back") {
+    const bL = dir > 0 ? x - bw * 0.26 : x - bw * 0.74;
+    const bR = bL + bw;
+    // Front-top corners of base shifted slightly down-left from (x, y) so rod sits centered in depth
+    const fY = y - dey * 0.5;
+    const fL = bL - dex * 0.5;
+    const fR = bR - dex * 0.5;
+
+    // Top parallelogram face of base
+    parts.polygons.push({
+      points: [
+        { x: fL, y: fY },
+        { x: fR, y: fY },
+        { x: fR + dex, y: fY + dey },
+        { x: fL + dex, y: fY + dey },
+      ],
+      fill: "#E4E4E4",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.0,
+      z: 10,
+    });
+    // Right depth face of base
+    parts.polygons.push({
+      points: [
+        { x: fR, y: fY },
+        { x: fR + dex, y: fY + dey },
+        { x: fR + dex, y: fY + dey + bt },
+        { x: fR, y: fY + bt },
+      ],
+      fill: "#A8A8A8",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.0,
+      z: 10,
+    });
+    // Front face of base
+    parts.polygons.push({
+      points: [
+        { x: fL, y: fY },
+        { x: fR, y: fY },
+        { x: fR, y: fY + bt },
+        { x: fL, y: fY + bt },
+      ],
+      fill: "#C4C4C4",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 1.05,
+      z: 11,
+    });
+    // Rod socket collar ellipse at (x, y)
+    parts.polygons.push({
+      points: sampleEllipseArc(x, y, r * 1.9, r * 0.9, 0, Math.PI * 2, 16),
+      fill: "#BDBDBD",
+      stroke: "ink",
+      style: "solid",
+      strokeMult: 0.85,
+      z: 12,
+    });
+  }
+
+  // Vertical cylindrical rod (with occludeY / part front-back splitting!)
+  const rodTop = y - H;
+  const rodBot = y;
+  const occ = Array.isArray(item.occludeY) ? item.occludeY : null;
+
+  if (occ) {
+    const oTop = Math.max(rodTop, Math.min(rodBot, occ[0]));
+    const oBot = Math.max(rodTop, Math.min(rodBot, occ[1]));
+    if (part === "full") {
+      stand3dEmitRodSegment(parts, x, oBot, rodBot, r, 16, false);
+      stand3dEmitRodSegment(parts, x, rodTop, oTop, r, 16, true);
+    } else if (part === "back") {
+      // Lower rod segment behind/below occluded region
+      stand3dEmitRodSegment(parts, x, oBot, rodBot, r, 16, false);
+    } else if (part === "front") {
+      // Upper rod segment emerging cleanly above/in front of occluded region
+      stand3dEmitRodSegment(parts, x, rodTop, oTop, r, 30, true);
+    }
+  } else {
+    if (part === "full" || part === "back") {
+      stand3dEmitRodSegment(parts, x, rodTop, rodBot, r, 16, true);
+    } else if (part === "front" && !(item.showClamp && item.clampType === "ring")) {
+      // Front-only top portion of rod (upper 35% cap) when no ring clamp is active
+      stand3dEmitRodSegment(parts, x, rodTop, y - H * 0.65, r, 30, true);
+    }
+  }
+
+  // Optional 3D Bosshead & Clamp / Retort Ring
+  if (item.showClamp) {
+    const cy = y - H * num(item.clampY, 0.68);
+    const cLen = num(item.clampLen, 52);
+
+    if (part === "full" || part === "back") {
+      // 3D shaded bosshead block around rod
+      const bx0 = x - 6.5;
+      const bx1 = x + 6.5;
+      const by0 = cy - 6.5;
+      const by1 = cy + 6.5;
+      const bex = 5;
+      const bey = -3;
+      parts.polygons.push({
+        points: [
+          { x: bx0, y: by0 },
+          { x: bx1, y: by0 },
+          { x: bx1 + bex, y: by0 + bey },
+          { x: bx0 + bex, y: by0 + bey },
+        ],
+        fill: "#E4E4E4",
+        stroke: "ink",
+        style: "solid",
+        strokeMult: 0.9,
+        z: 22,
+      });
+      parts.polygons.push({
+        points: [
+          { x: bx1, y: by0 },
+          { x: bx1 + bex, y: by0 + bey },
+          { x: bx1 + bex, y: by1 + bey },
+          { x: bx1, y: by1 },
+        ],
+        fill: "#AEAEAE",
+        stroke: "ink",
+        style: "solid",
+        strokeMult: 0.9,
+        z: 22,
+      });
+      parts.polygons.push({
+        points: [
+          { x: bx0, y: by0 },
+          { x: bx1, y: by0 },
+          { x: bx1, y: by1 },
+          { x: bx0, y: by1 },
+        ],
+        fill: "#D2D2D2",
+        stroke: "ink",
+        style: "solid",
+        strokeMult: 1.0,
+        z: 23,
+      });
+      // Thumbscrew knob on opposite side of clamp arm
+      parts.lines.push({ x1: x - dir * 6.5, y1: cy, x2: x - dir * 13, y2: cy, style: "solid", strokeMult: 1.3, z: 23 });
+      parts.lines.push({ x1: x - dir * 13, y1: cy - 4.5, x2: x - dir * 13, y2: cy + 4.5, style: "solid", strokeMult: 1.5, z: 23 });
+
+      if (item.clampType === "ring") {
+        const ringR = num(item.ringRadius, 24);
+        const rcx = x + dir * (cLen + ringR * 0.4);
+        // Arm from bosshead to ring edge
+        parts.lines.push({
+          x1: x + dir * 6.5,
+          y1: cy,
+          x2: rcx - dir * ringR,
+          y2: cy,
+          style: "solid",
+          strokeMult: 1.6,
+          z: 22,
+        });
+        // Back half of 3D elliptical retort ring (angles pi..2pi, upper/back arc)
+        const backArc = sampleEllipseArc(rcx, cy, ringR, ringR * 0.34, Math.PI, Math.PI * 2, 18);
+        parts.polylines.push({ points: backArc, closed: false, style: "solid", strokeMult: 1.65, z: 22 });
+      } else {
+        // Clamp arm + twin curved jaws
+        const tipX = x + dir * cLen;
+        parts.lines.push({
+          x1: x + dir * 6.5,
+          y1: cy,
+          x2: tipX - dir * 10,
+          y2: cy,
+          style: "solid",
+          strokeMult: 1.5,
+          z: 22,
+        });
+        parts.polylines.push({
+          points: [
+            { x: tipX - dir * 10, y: cy },
+            { x: tipX - dir * 2, y: cy - 8 },
+            { x: tipX + dir * 6, y: cy - 5 },
+          ],
+          closed: false,
+          style: "solid",
+          strokeMult: 1.25,
+          z: 23,
+        });
+        parts.polylines.push({
+          points: [
+            { x: tipX - dir * 10, y: cy },
+            { x: tipX - dir * 2, y: cy + 8 },
+            { x: tipX + dir * 6, y: cy + 5 },
+          ],
+          closed: false,
+          style: "solid",
+          strokeMult: 1.25,
+          z: 23,
+        });
+      }
+    }
+
+    // Front half of 3D elliptical retort ring (emitted in 'full' or 'front' so funnels/beakers nest INSIDE!)
+    if (item.clampType === "ring" && (part === "full" || part === "front")) {
+      const ringR = num(item.ringRadius, 24);
+      const rcx = x + dir * (cLen + ringR * 0.4);
+      const frontArc = sampleEllipseArc(rcx, cy, ringR, ringR * 0.34, 0, Math.PI, 18);
+      parts.polylines.push({ points: frontArc, closed: false, style: "solid", strokeMult: 1.75, z: 36 });
+    }
+  }
+
+  if (item.label && (part === "full" || part === "back")) {
+    const bCenter = dir > 0 ? x + bw * 0.24 : x - bw * 0.24;
+    parts.texts.push({
+      x: bCenter,
+      y: y - dey * 0.5 + bt + 15,
+      text: item.label,
+      size: 13,
+      anchor: "middle",
+      baseline: "middle",
+      italicIfPlain: false,
+      z: 100,
+    });
+  }
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
+// Standing Human Silhouette (humanSilhouette) — front & side profiles
+// ---------------------------------------------------------------------------
+
+export function normalizeHumanSilhouette(raw) {
+  const ctx = "addHumanSilhouette";
+  const x = reqNum(raw.x, "x", ctx);
+  const y = reqNum(raw.y, "y", ctx);
+  const height = Math.max(20, num(raw.height != null ? raw.height : raw.h, 72));
+  const poseRaw = String(raw.pose || "front").trim().toLowerCase();
+  if (poseRaw !== "front" && poseRaw !== "side") {
+    throw new Error(`${ctx}: unknown pose "${raw.pose}". Allowed: front, side`);
+  }
+  const facingRaw = String(raw.facing || "right").trim().toLowerCase();
+  if (facingRaw !== "right" && facingRaw !== "left") {
+    throw new Error(`${ctx}: unknown facing "${raw.facing}". Allowed: right, left`);
+  }
+  const fill = cleanColor(raw.fill, "#2B2B2B");
+  const scale = Math.max(0.3, Math.min(4, num(raw.scale, 1)));
+  const item = {
+    kind: "humanSilhouette",
+    x,
+    y,
+    height,
+    pose: poseRaw,
+    facing: facingRaw,
+    fill,
+    scale,
+  };
+  const label = cleanStr(raw.label != null ? raw.label : raw.text);
+  if (label) item.label = label;
+  return copyPhysicsMeta(item, raw);
+}
+
+function appendBezierChain(out, segments, toWorld) {
+  for (let i = 0; i < segments.length; i++) {
+    const [p0, p1, p2, p3, steps] = segments[i];
+    const sampled = sampleCubicBezier(
+      { x: p0[0], y: p0[1] },
+      { x: p1[0], y: p1[1] },
+      { x: p2[0], y: p2[1] },
+      { x: p3[0], y: p3[1] },
+      steps || 6
+    );
+    const startIdx = i === 0 ? 0 : 1;
+    for (let k = startIdx; k < sampled.length; k++) {
+      out.push(toWorld(sampled[k].x, sampled[k].y));
+    }
+  }
+}
+
+export function humanSilhouetteParts(item) {
+  const parts = emptyParts();
+  const H = num(item.height, 72) * Math.max(0.3, num(item.scale, 1));
+  const x = item.x;
+  const y = item.y;
+  const fill = item.fill || "#2B2B2B";
+
+  if (item.pose === "side") {
+    const dir = item.facing === "left" ? -1 : 1;
+    const toW = (nx, ny) => ({ x: x + dir * nx * H, y: y + ny * H });
+    // Standing relaxed side-profile human silhouette (feet flat on y, crown at y - H)
+    const segs = [
+      // Crown -> forehead -> brow -> nose -> mouth -> chin
+      [[0.0, -1.0], [0.038, -1.0], [0.056, -0.976], [0.054, -0.948], 5],
+      [[0.054, -0.948], [0.058, -0.934], [0.072, -0.924], [0.068, -0.914], 4],
+      [[0.068, -0.914], [0.058, -0.908], [0.058, -0.896], [0.054, -0.884], 4],
+      [[0.054, -0.884], [0.052, -0.872], [0.044, -0.864], [0.026, -0.860], 4],
+      // Throat -> upper chest -> chest/torso -> natural waist -> front thigh
+      [[0.026, -0.860], [0.028, -0.838], [0.046, -0.816], [0.076, -0.780], 5],
+      [[0.076, -0.780], [0.094, -0.735], [0.092, -0.675], [0.078, -0.615], 6],
+      [[0.078, -0.615], [0.068, -0.568], [0.070, -0.520], [0.076, -0.460], 6],
+      // Front thigh -> knee -> shin -> ankle -> instep -> toe -> flat sole
+      [[0.076, -0.460], [0.078, -0.390], [0.066, -0.315], [0.058, -0.260], 6],
+      [[0.058, -0.260], [0.048, -0.200], [0.042, -0.128], [0.038, -0.060], 6],
+      [[0.038, -0.060], [0.050, -0.040], [0.084, -0.026], [0.116, -0.014], 5],
+      [[0.116, -0.014], [0.122, -0.008], [0.120, 0.0], [0.104, 0.0], 4],
+      // Flat sole resting cleanly on y
+      [[0.104, 0.0], [0.042, 0.0], [-0.016, 0.0], [-0.052, 0.0], 4],
+      // Heel -> Achilles -> calf -> back of knee -> hamstring/glute
+      [[-0.052, 0.0], [-0.060, -0.010], [-0.058, -0.034], [-0.044, -0.066], 4],
+      [[-0.044, -0.066], [-0.042, -0.115], [-0.068, -0.178], [-0.062, -0.238], 6],
+      [[-0.062, -0.238], [-0.054, -0.272], [-0.042, -0.292], [-0.048, -0.328], 5],
+      [[-0.048, -0.328], [-0.064, -0.388], [-0.088, -0.440], [-0.084, -0.495], 6],
+      // Lower back curve -> shoulder blade -> back of neck -> occiput -> crown
+      [[-0.084, -0.495], [-0.076, -0.550], [-0.058, -0.600], [-0.068, -0.668], 6],
+      [[-0.068, -0.668], [-0.086, -0.728], [-0.084, -0.788], [-0.048, -0.826], 6],
+      [[-0.048, -0.826], [-0.036, -0.844], [-0.036, -0.864], [-0.048, -0.888], 4],
+      [[-0.048, -0.888], [-0.066, -0.922], [-0.060, -0.976], [-0.024, -0.996], 6],
+      [[-0.024, -0.996], [-0.012, -1.0], [-0.005, -1.0], [0.0, -1.0], 3],
+    ];
+    const pts = [];
+    appendBezierChain(pts, segs, toW);
+    parts.polygons.push({
+      points: pts,
+      fill,
+      stroke: "none",
+      z: 20,
+    });
+  } else {
+    // Symmetric standing front-view human silhouette (textbook quality, feet resting on y)
+    const rightHalf = [
+      // Crown -> right temple -> jaw -> neck
+      [[0.0, -1.0], [0.028, -1.0], [0.046, -0.976], [0.045, -0.942], 5],
+      [[0.045, -0.942], [0.044, -0.908], [0.034, -0.878], [0.024, -0.865], 5],
+      [[0.024, -0.865], [0.024, -0.846], [0.028, -0.832], [0.046, -0.818], 4],
+      // Shoulder slope -> deltoid -> outer upper arm -> elbow -> forearm -> hand
+      [[0.046, -0.818], [0.088, -0.802], [0.126, -0.785], [0.132, -0.742], 6],
+      [[0.132, -0.742], [0.138, -0.680], [0.135, -0.610], [0.130, -0.545], 6],
+      [[0.130, -0.545], [0.128, -0.505], [0.124, -0.468], [0.114, -0.445], 5],
+      // Hand bottom -> inner wrist -> inner arm up to armpit (creates crisp narrow torso gap)
+      [[0.114, -0.445], [0.106, -0.442], [0.100, -0.456], [0.098, -0.485], 4],
+      [[0.098, -0.485], [0.099, -0.545], [0.100, -0.615], [0.093, -0.688], 6],
+      // Armpit -> ribcage/waist -> hip -> outer thigh -> knee -> calf -> ankle
+      [[0.093, -0.688], [0.087, -0.640], [0.084, -0.585], [0.088, -0.530], 6],
+      [[0.088, -0.530], [0.095, -0.475], [0.093, -0.405], [0.084, -0.325], 6],
+      [[0.084, -0.325], [0.076, -0.265], [0.078, -0.200], [0.072, -0.135], 6],
+      [[0.072, -0.135], [0.066, -0.085], [0.066, -0.045], [0.084, -0.015], 5],
+      // Foot outer edge -> flat sole on y -> inner heel
+      [[0.084, -0.015], [0.090, -0.004], [0.086, 0.0], [0.076, 0.0], 3],
+      [[0.076, 0.0], [0.060, 0.0], [0.044, 0.0], [0.032, 0.0], 3],
+      // Inner ankle -> inner calf -> inner knee -> inner thigh -> crotch
+      [[0.032, 0.0], [0.032, -0.035], [0.035, -0.085], [0.032, -0.155], 5],
+      [[0.032, -0.155], [0.028, -0.235], [0.026, -0.335], [0.014, -0.432], 6],
+      [[0.014, -0.432], [0.008, -0.448], [0.003, -0.452], [0.0, -0.452], 3],
+    ];
+
+    const rightPts = [];
+    appendBezierChain(rightPts, rightHalf, (nx, ny) => ({ x: x + nx * H, y: y + ny * H }));
+    // Mirror rightPts in reverse to form a perfectly symmetric closed contour
+    const fullPts = [...rightPts];
+    for (let i = rightPts.length - 2; i >= 1; i--) {
+      const p = rightPts[i];
+      fullPts.push({ x: 2 * x - p.x, y: p.y });
+    }
+    parts.polygons.push({
+      points: fullPts,
+      fill,
+      stroke: "none",
+      z: 20,
+    });
+  }
+
+  if (item.label) {
+    parts.texts.push({
+      x,
+      y: y - H - 13,
+      text: item.label,
+      size: 13,
+      anchor: "middle",
+      baseline: "middle",
+      italicIfPlain: false,
+      z: 100,
+    });
   }
   return parts;
 }

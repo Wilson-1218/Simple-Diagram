@@ -26,7 +26,7 @@ function i18nBlock(source, startMark, endMark) {
 }
 
 test("APP_VERSION is 13.5.86 and the DSE bank is 260", () => {
-  assert.equal(APP_VERSION, "13.6.0");
+  assert.equal(APP_VERSION, "13.8.0");
   assert.equal(DSE_TEMPLATES.length, 260);
 });
 

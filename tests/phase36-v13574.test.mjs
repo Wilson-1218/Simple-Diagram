@@ -32,7 +32,7 @@ function lineEls(svg) {
 }
 
 test("APP_VERSION is 13.5.86", () => {
-  assert.equal(APP_VERSION, "13.6.0");
+  assert.equal(APP_VERSION, "13.8.0");
 });
 
 test("2018-P2-Q23 stroke widths are the measured small-span values", () => {

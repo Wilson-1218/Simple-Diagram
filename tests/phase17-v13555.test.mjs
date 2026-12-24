@@ -9,7 +9,7 @@ const RADIUS = 4.5;
 const ELLIPSIS_R = 1.6;
 
 test("APP_VERSION is 13.5.86", () => {
-  assert.equal(APP_VERSION, "13.6.0");
+  assert.equal(APP_VERSION, "13.8.0");
 });
 
 function chartOf(op) {

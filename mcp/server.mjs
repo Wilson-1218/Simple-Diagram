@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * MCP server (stdio JSON-RPC) for Simple Diagram (v13.6.0+).
+ * MCP server (stdio JSON-RPC) for Simple Diagram (v13.8.0+).
  *
  * Primary AI discovery path for Gemini Chatbot / Claude / Cursor / Codex:
  *   - Tools: create_diagram, apply_ops, validate_diagram, summarize_diagram,
@@ -129,7 +129,19 @@ function buildGuideText(topic) {
       "- addUltrasoundProbe: Medical Physics transducer probe + coupling gel + stacked tissue layers:[{thickness,label?,shaded?}].",
       "- addCelestial (aliases addSun, addStar): Astronomy sun (corona rays), star, or ringed planet.",
       "",
-      "## 6. Multi-Pattern Material Fills & Physics Graphs",
+      "## 6. Tier-2 3D Apparatus & Clinical Medical Primitives (v13.7.0–v13.8.0)",
+      "- addSolenoid3D: 3D cylindrical soft-iron solenoid with occluded helical windings, optional bobbin flanges, densely wound style:'bobbin' with plugTerminals & concentric 3D metalRing.",
+      "- addCommutator3D: 3D isometric motor/generator split-ring commutator (~35° split gaps) or twin slip rings with shaded carbon brushes.",
+      "- addLens3D: 3D isometric glass lens (biconvex/biconcave/cylindrical) with opaque white face, curved glass rim & optional slotted wooden holder.",
+      "- addUltrasoundSetup: 3D cylindrical ultrasound transducer with Bézier curved cable, gel meniscus, textured tissue stack (skin/fat/muscle/liver/bone/soft) & highlighted interfaceIndex.",
+      "- addAScanPlot: clinical ultrasound A-scan waveform plotter with clean axes, baseline & sharp needle-like ringing echo pulses.",
+      "- addLabStand3D: 3D isometric retort stand with shaded base, cylindrical rod, bosshead/clamp/ring & part:'full'|'back'|'front' or occludeY:[y1,y2] Z-order occlusion.",
+      "- addMeter3D: 3D benchtop analog meter / d.c. power supply housing with scale arc, ticks, pointer needle, optional rotary knob (showKnob), terminalSide:'bottom'|'left' & style:'psu' preset.",
+      "- addKnifeSwitch: 3D benchtop laboratory knife switch (closed/openDeg, flipX, shaded base, hinge/jaw binding posts, insulated handle).",
+      "- addHumanSilhouette: standing human silhouette anchored bottom-center at feet (pose:'front'|'side', facing:'right'|'left').",
+      "- addAnalogClock: publication-grade analog wall clock or stopwatch (mode:'clock'|'stopwatch', bezel, 60 minute dots, numerals, hands & optional hand marker).",
+      "",
+      "## 7. Multi-Pattern Material Fills & Physics Graphs",
       "- addFill pattern supports: solid, hatch (45° /), hatch-rev (-45° \\), crosshatch, vertical, stipple (dots for soil/glass-wool/fat/steam), water (staggered horizontal liquid dashes).",
       "- Straight double-headed dimension arrows (|<--- 1.5 m --->|): addLengthLabel now accepts standalone (a,b) point IDs or (x1,y1,x2,y2) directly (no dummy segment needed)!",
       "- Physics graphs (v-t/F-t/a-t polylines, Planck blackbody/equal-loudness splines, millimeter graph paper, H-R log/reversed diagrams, A-Z nuclear decay charts): see get_guide('coord').",
@@ -155,7 +167,7 @@ function buildGuideText(topic) {
       "## Physics & HKDSE Math Core / M1 / M2 Graph Options on addCoordPlot",
       "- Curve styles: solid | dashed | dotted | dashdot. Curve endpoints: endpoints:['open'|'closed'|'none', 'open'|'closed'|'none'].",
       "- Extended curve types: cubic{a,b,c,d}, poly{coeffs:[c0,c1,...]}, reciprocal{a,h,k,p}, normal{mu,sigma,A?} (M1 bell curve), power{a,p,h,k}, sqrt{a,b,h,k}, abs{a,h,k}, shifted exp{a,b,k,h,d} / log{a,base,c,h,k} / ln{a,c,h,k}, plus polyline{points} & spline{points,tension?}.",
-      "- Millimeter graph paper & boxed plots: showGrid:true, minorGrid:5, showFrame:true, showArrows:false, axisBreak:{x:true,y:true}. For optical ray-diagram graph sheets: showAxes:false, showGrid:true, minorGrid:5, scaleBar:'1 cm representing 10 cm'.",
+      "- Millimeter graph paper & boxed plots: showGrid:true, minorGrid:5, gridContrast:'exam' (crisp HKDSE exam graph-paper contrast: major #707070 0.9px, minor #BDBDBD 0.55px), showFrame:true, showArrows:false, axisBreak:{x:true,y:true}. For optical ray-diagram graph sheets: showAxes:false, showGrid:true, minorGrid:5, scaleBar:'1 cm representing 10 cm'.",
       "- Axis typography & placement: axisLabelYPos:'auto'|'top'|'side' (rotated -90° for SI titles like 'Speed / m s^{-1}'), axisLabelXPos:'below'|'right'|'bottom', angleAxisOn:true (automatic π/2, π, 3π/2, 2π or degree ticks).",
       "- Log / Reversed / Non-Zero-Origin axes (H-R diagrams, equal-loudness audiograms, A-Z nuclear decay charts): xScale:'log', yScale:'log', xReverse:true, yReverse:true, plotW, plotH.",
       "- Scatter data markers: markers:[{x,y,style:'x'|'+'|'dot'|'open'|'star',label?}].",

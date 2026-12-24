@@ -423,6 +423,9 @@ export function validateDiagram(doc) {
       if (p.yScale === "log" && !(Number(p.ymin) > 0)) {
         errors.push(`${path}: yScale "log" requires ymin > 0`);
       }
+      if (p.gridContrast != null && p.gridContrast !== "default" && p.gridContrast !== "exam") {
+        errors.push(`${path}.gridContrast must be "default" or "exam"`);
+      }
       for (const tickKey of ["xTicks", "yTicks"]) {
         if (p[tickKey] != null && !Array.isArray(p[tickKey])) {
           errors.push(`${path}.${tickKey} must be an array`);

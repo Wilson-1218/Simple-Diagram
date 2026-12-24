@@ -81,6 +81,16 @@ export function buildPhysicsEmbedBody() {
         case "eyeCrossSection": return eyeCrossSectionParts(item);
         case "ultrasoundProbe": return ultrasoundProbeParts(item);
         case "celestial": return celestialParts(item);
+        case "solenoid3D": return solenoid3DParts(item);
+        case "commutator3D": return commutator3DParts(item);
+        case "lens3D": return lens3DParts(item);
+        case "ultrasoundSetup": return ultrasoundSetupParts(item);
+        case "aScanPlot": return aScanPlotParts(item);
+        case "labStand3D": return labStand3DParts(item);
+        case "meter3D": return meter3DParts(item);
+        case "knifeSwitch": return knifeSwitchParts(item);
+        case "humanSilhouette": return humanSilhouetteParts(item);
+        case "analogClock": return analogClockParts(item);
         default: return emptyParts();
       }
     }
@@ -139,6 +149,16 @@ export function buildPhysicsEmbedBody() {
         out.sources = out.sources.map((s) =>
           s && typeof s === "object" ? { ...s, x: Number(s.x) + dx, y: Number(s.y) + dy } : s
         );
+      }
+      if (Array.isArray(out.terminals)) {
+        out.terminals = out.terminals.map((t) =>
+          t && typeof t === "object" && Number.isFinite(Number(t.x)) && Number.isFinite(Number(t.y))
+            ? { ...t, x: Number(t.x) + dx, y: Number(t.y) + dy }
+            : t
+        );
+      }
+      if (Array.isArray(out.occludeY) && out.occludeY.length >= 2) {
+        out.occludeY = [Number(out.occludeY[0]) + dy, Number(out.occludeY[1]) + dy];
       }
       return out;
     }
