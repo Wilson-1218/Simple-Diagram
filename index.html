@@ -15,29 +15,179 @@
 </head>
 <body>
   <div id="app">
-    <div class="body-row">
-      <aside class="tool-rail" role="toolbar" aria-label="繪圖工具" data-i18n-aria="aria_toolbar_tools">
-        <div class="rail-brand">
-          <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
-          <div class="brand-text">
-            <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v14.0.0</span>
-          </div>
-          <div class="rail-brand-controls">
-            <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
-              <button type="button" id="btnLangZh" class="lang-btn active" data-lang="zh" title="中文介面" data-i18n-title="tip_lang_zh">中</button>
-              <button type="button" id="btnLangEn" class="lang-btn" data-lang="en" title="English UI" data-i18n-title="tip_lang_en">EN</button>
-            </div>
-            <div class="theme-toggle" role="group" aria-label="畫布明暗" data-i18n-aria="aria_theme">
-              <button type="button" id="btnThemeDay" class="theme-btn active" title="淺色畫布（編輯）" data-i18n-title="tip_theme_day" aria-pressed="true">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
-              </button>
-              <button type="button" id="btnThemeNight" class="theme-btn" title="深色畫布（僅編輯；匯出仍白底）" data-i18n-title="tip_theme_night" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a8.5 8.5 0 1 0 4 12.8A7 7 0 1 1 16.5 3.5z"/></svg>
-              </button>
+    <!-- Top Header Bar (outside .workspace so dropdowns like DSE Bank are never clipped) -->
+    <header class="chrome-overlay toolbar app-header" role="toolbar" aria-label="屬性與檔案" data-i18n-aria="aria_toolbar_props">
+      <div class="header-brand-cluster">
+        <img class="brand-logo" src="assets/logo.png" width="28" height="28" alt="" />
+        <div class="brand-text">
+          <span class="brand-name">Simple Diagram</span>
+          <span class="brand-sub">v14.0.0</span>
+        </div>
+        <div class="mode-tabs" id="railModeTabs" role="tablist" aria-label="工作模式">
+          <button type="button" class="mode-tab active" data-rail-mode="geo" role="tab" aria-selected="true" data-i18n="mode_geo">幾何</button>
+          <button type="button" class="mode-tab" data-rail-mode="physics" role="tab" aria-selected="false" data-i18n="mode_physics">物理器材</button>
+          <button type="button" class="mode-tab" data-rail-mode="studio" role="tab" aria-selected="false" data-i18n="mode_studio">圖章・3D・標註</button>
+        </div>
+        <button type="button" id="btnQuickSearch" class="quick-search-btn" title="搜尋 56 類物理器材、16 款圖章與 3D 元件 (K)" data-i18n-title="tip_quick_search">
+          <span aria-hidden="true">⌕</span> <span data-i18n="btn_quick_search">搜尋器材</span> <kbd>K</kbd>
+        </button>
+      </div>
+
+      <div class="chrome-cluster chrome-actions top-toolbar" id="topToolbar">
+        <div class="tool-group" data-group="charts">
+          <button type="button" id="btnChartsMenu" class="menu-btn" title="圓餅、盒鬚、棒形圖" data-i18n-title="tip_charts" data-i18n="btn_charts">圖表 ▾</button>
+        </div>
+        <div class="tool-group" data-group="templates">
+          <div class="menu-wrap">
+            <button type="button" id="btnTemplateMenu" class="menu-btn" title="題庫與模板" data-i18n-title="tip_templates" aria-haspopup="true" aria-expanded="false">題庫 ▾</button>
+            <div class="menu-panel menu-panel-dse" id="templateMenu" hidden>
+              <div class="dse-tabs" role="tablist">
+                <button type="button" id="dseTabLibrary" class="dse-tab active" role="tab" aria-selected="true" data-i18n="dse_tab_library">DSE 題庫</button>
+                <button type="button" id="dseTabSaved" class="dse-tab" role="tab" aria-selected="false" data-i18n="dse_tab_saved">自存模板</button>
+              </div>
+              <div id="dseLibraryPane">
+                <input id="dseSearch" class="dse-search" type="search" autocomplete="off" placeholder="18 p2 41、圓、切線、box" data-i18n-aria="dse_search_aria" aria-label="搜尋 DSE 題庫" />
+                <div class="dse-pills" id="dseYearPills">
+                  <button type="button" class="dse-pill active" data-dse-year="ALL">All</button>
+                  <button type="button" class="dse-pill" data-dse-year="2026">2026</button>
+                  <button type="button" class="dse-pill" data-dse-year="2025">2025</button>
+                  <button type="button" class="dse-pill" data-dse-year="2024">2024</button>
+                  <button type="button" class="dse-pill" data-dse-year="2023">2023</button>
+                  <button type="button" class="dse-pill" data-dse-year="2022">2022</button>
+                  <button type="button" class="dse-pill" data-dse-year="2021">2021</button>
+                  <button type="button" class="dse-pill" data-dse-year="2020">2020</button>
+                  <button type="button" class="dse-pill" data-dse-year="2019">2019</button>
+                  <button type="button" class="dse-pill" data-dse-year="2018">2018</button>
+                  <button type="button" class="dse-pill" data-dse-year="2017">2017</button>
+                  <button type="button" class="dse-pill" data-dse-year="2016">2016</button>
+                  <button type="button" class="dse-pill" data-dse-year="2015">2015</button>
+                  <button type="button" class="dse-pill" data-dse-year="2014">2014</button>
+                  <button type="button" class="dse-pill" data-dse-year="2013">2013</button>
+                  <button type="button" class="dse-pill" data-dse-year="2012">2012</button>
+                </div>
+                <div class="dse-pills" id="dsePaperPills">
+                  <button type="button" class="dse-pill active" data-dse-paper="ALL">All</button>
+                  <button type="button" class="dse-pill" data-dse-paper="P1">Paper 1</button>
+                  <button type="button" class="dse-pill" data-dse-paper="P2">Paper 2</button>
+                </div>
+                <div id="dseResultList" class="dse-result-list"></div>
+                <p class="menu-empty" id="dseResultEmpty" hidden data-i18n="dse_empty">沒有符合的題目</p>
+              </div>
+              <div id="dseSavedPane" hidden>
+              <div class="menu-section-title" id="builtinTplTitle" data-i18n="menu_combo" hidden>組合起點</div>
+              <div id="builtinTplList" class="builtin-tpl-list"></div>
+              <div class="menu-section-title" data-i18n="menu_saved">我的／Saved</div>
+              <button type="button" id="btnSaveTemplateMenu" class="tpl-menu-action" data-i18n="btn_save_tpl">存成模板</button>
+              <div id="customTplList" class="custom-tpl-list"></div>
+              <p class="menu-empty" id="customTplEmpty" data-i18n="empty_custom_tpl">尚無已存模板</p>
+              </div>
             </div>
           </div>
         </div>
+
+        <div class="tool-group" data-group="view">
+          <div class="menu-wrap">
+            <button type="button" id="btnLayersMenu" class="menu-btn" title="圖層：網格開關＋格種；座標／記號顯示與鎖定" data-i18n-title="tip_layers" aria-haspopup="true" aria-expanded="false" data-i18n="btn_layers">圖層 ▾</button>
+            <div class="menu-panel menu-panel-layers" id="layersMenu" hidden>
+              <div class="menu-section-title" data-i18n="layers_title">圖層</div>
+              <div class="layers-grid-bar" title="開啟網格顯示與格點吸附（預設開啟）" data-i18n-title="tip_grid">
+                <label class="check-opt layers-grid-check">
+                  <input type="checkbox" id="chkGridSnap" checked /> <span data-i18n="chk_grid">網格</span>
+                </label>
+                <select id="gridModeSelect" title="網格樣式" data-i18n-title="tip_grid_mode" data-i18n-aria="aria_grid_mode" aria-label="網格樣式">
+                  <option value="square" data-i18n="grid_square">方格</option>
+                  <option value="triangle" selected data-i18n="grid_triangle">三角格</option>
+                </select>
+              </div>
+              <div class="layers-row" data-layer="coords">
+                <span class="layers-name" data-i18n="layers_coords">座標</span>
+                <label class="layers-opt"><input type="checkbox" data-layer-show="coords" checked /> <span data-i18n="layers_show">顯示</span></label>
+                <label class="layers-opt"><input type="checkbox" data-layer-lock="coords" /> <span data-i18n="layers_lock">鎖定</span></label>
+              </div>
+              <div class="layers-row" data-layer="helpers">
+                <span class="layers-name" data-i18n="layers_helpers">記號</span>
+                <label class="layers-opt"><input type="checkbox" data-layer-show="helpers" checked /> <span data-i18n="layers_show">顯示</span></label>
+                <label class="layers-opt"><input type="checkbox" data-layer-lock="helpers" /> <span data-i18n="layers_lock">鎖定</span></label>
+              </div>
+              <div class="layers-row" data-layer="solution">
+                <span class="layers-name" data-i18n="layers_solution">解答</span>
+                <label class="layers-opt"><input type="checkbox" data-layer-show="solution" checked /> <span data-i18n="layers_show">顯示</span></label>
+              </div>
+            </div>
+          </div>
+          <div class="menu-wrap">
+            <button type="button" id="btnRecentMenu" class="menu-btn" title="近期紀錄" data-i18n-title="tip_recent" aria-haspopup="true" aria-expanded="false">近期 ▾</button>
+            <div class="menu-panel menu-panel-wide" id="recentMenu" hidden>
+              <div class="menu-section-title">最近開啟</div>
+              <div id="recentList" class="custom-tpl-list"></div>
+              <p class="menu-empty" id="recentEmpty">尚無記錄</p>
+              <div class="menu-section-title">備份</div>
+              <button type="button" id="btnRestoreBackup">還原自動備份</button>
+            </div>
+          </div>
+        </div>
+
+        <span class="toolbar-sep" aria-hidden="true"></span>
+        <div class="tool-group" data-group="edit">
+          <button type="button" id="btnCopy" title="複製選取 (Ctrl+D)" data-i18n-title="tip_copy">複製</button>
+          <button type="button" id="btnUndo" title="復原 (Ctrl+Z)" data-i18n-title="tip_undo">↩</button>
+          <button type="button" id="btnRedo" title="重做 (Ctrl+Y)" data-i18n-title="tip_redo">↪</button>
+          <button type="button" id="btnDelete" title="刪除選取 (Del)" data-i18n-title="tip_delete">刪</button>
+          <button type="button" id="btnClearAll" title="清空畫布" data-i18n-title="tip_clear">清</button>
+        </div>
+        <span class="toolbar-sep" aria-hidden="true"></span>
+
+        <div class="tool-group" data-group="file">
+          <div class="menu-wrap">
+            <button type="button" id="btnJsonMenu" class="menu-btn" title="貼上／儲存／開啟 JSON" data-i18n-title="tip_json_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_json_menu">JSON ▾</button>
+            <div class="menu-panel menu-panel-json" id="jsonMenu" hidden>
+              <button type="button" id="btnPasteJsonCopyPng" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_json_png">貼上並複製 PNG (Ctrl+Shift+V)</button>
+              <button type="button" id="btnPasteJson" title="貼上 AI／ops JSON" data-i18n-title="tip_paste_json" data-i18n="btn_paste_json">貼上 JSON</button>
+              <button type="button" id="btnCopyJson" title="複製目前 JSON" data-i18n-title="tip_copy_json" data-i18n="btn_copy_json">複製目前 JSON</button>
+              <button type="button" id="btnSave" title="儲存 JSON" data-i18n-title="tip_save" data-i18n="btn_save">儲存</button>
+              <button type="button" id="btnLoad" title="開啟 JSON" data-i18n-title="tip_load" data-i18n="btn_load">開啟</button>
+            </div>
+          </div>
+          <button type="button" id="btnPasteAndCopyPng" class="paste-png-btn" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_png">貼→PNG</button>
+          <div class="menu-wrap">
+            <button type="button" id="btnExportMenu" class="menu-btn" title="匯出 PNG／SVG" data-i18n-title="tip_export_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_export_menu">匯出 ▾</button>
+            <div class="menu-panel" id="exportMenu" hidden>
+              <button type="button" id="btnExportCrop" title="自選範圍匯出：拖曳框選裁切範圍" data-i18n-title="tip_export_crop" data-tool="exportCrop" data-i18n="btn_export_crop">框選匯出</button>
+              <button type="button" id="btnClearExportCrop" title="清除自選匯出範圍" data-i18n-title="tip_clear_crop" hidden data-i18n="btn_clear_crop">清除裁切</button>
+              <button type="button" id="btnExportPreview" title="預覽匯出效果（若有裁切則只預覽該區）" data-i18n-title="tip_preview" data-i18n="btn_preview">預覽匯出</button>
+              <button type="button" id="btnExportPng" title="匯出 PNG（Chrome／Edge 可選資料夾與檔名）" data-i18n-title="tip_export_png">PNG</button>
+              <button type="button" id="btnCopyPngClipboard" title="複製白底 PNG（Ctrl+Shift+C）" data-i18n-title="tip_copy_png_clip" data-i18n="btn_copy_png_clip">複製白底 PNG</button>
+              <button type="button" id="btnExportSvg" title="匯出 SVG（Chrome／Edge 可選資料夾與檔名）" data-i18n-title="tip_export_svg">SVG</button>
+              <label class="check-opt menu-check" title="匯出 PNG／SVG 時隱藏頂點圓點（預設開啟）" data-i18n-title="tip_hide_pts">
+                <input type="checkbox" id="chkHideExportPoints" checked /> <span data-i18n="chk_hide_pts">匯出隱藏點</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <span class="header-sep" aria-hidden="true"></span>
+        <div class="tool-group header-prefs" data-group="prefs">
+          <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
+            <button type="button" id="btnLangZh" class="lang-btn active" data-lang="zh" title="中文介面" data-i18n-title="tip_lang_zh">中</button>
+            <button type="button" id="btnLangEn" class="lang-btn" data-lang="en" title="English UI" data-i18n-title="tip_lang_en">EN</button>
+          </div>
+          <div class="theme-toggle" role="group" aria-label="畫布明暗" data-i18n-aria="aria_theme">
+            <button type="button" id="btnThemeDay" class="theme-btn active" title="淺色畫布（編輯）" data-i18n-title="tip_theme_day" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+            </button>
+            <button type="button" id="btnThemeNight" class="theme-btn" title="深色畫布（僅編輯；匯出仍白底）" data-i18n-title="tip_theme_night" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a8.5 8.5 0 1 0 4 12.8A7 7 0 1 1 16.5 3.5z"/></svg>
+            </button>
+          </div>
+          <button type="button" id="btnShortcuts" title="快捷鍵一覽 (?)" data-i18n-title="tip_shortcuts">?</button>
+          <button type="button" id="btnToggleInspector" class="inspector-toggle-btn active" title="開關右側屬性面板" data-i18n-title="tip_toggle_inspector" aria-pressed="true" data-i18n="btn_inspector">屬性</button>
+          <input type="file" id="fileInput" accept="application/json,.json" hidden />
+        </div>
+      </div>
+    </header>
+
+    <div class="body-row">
+      <aside class="tool-rail" id="toolRail" role="toolbar" aria-label="繪圖工具" data-i18n-aria="aria_toolbar_tools">
         <div class="draw-role-capsule" id="drawRoleCapsule" role="group" aria-label="原題或詳解" data-i18n-aria="aria_draw_role">
           <button type="button" class="role-btn active" id="btnDrawQuestion" data-draw-role="question" title="原題：新圖形不寫 role" data-i18n-title="tip_draw_question">
             <span aria-hidden="true">⚫</span> <span data-i18n="role_question">原題</span>
@@ -46,98 +196,123 @@
             <span aria-hidden="true">🔴</span> <span data-i18n="role_solution">詳解</span>
           </button>
         </div>
-        <div class="rail-section" data-group="draw">
-          <span class="rail-title" title="繪畫" data-i18n="rail_draw" data-i18n-title="rail_draw_title">繪畫</span>
-          <button type="button" class="tool active" data-tool="select" title="選取／移動 (V)" data-i18n-title="tip_tool_select">
-            <span class="icon">↖</span><span class="label" data-i18n="tool_select">選取</span>
-          </button>
-          <button type="button" class="tool" data-tool="hand" title="手掌：拖曳平移（空白鍵／中鍵拖曳亦可）" data-i18n-title="tip_tool_hand">
-            <span class="icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6L2 8l2 2M12 6l2 2-2 2"/></svg></span><span class="label" data-i18n="tool_hand">手掌</span>
-          </button>
-          <button type="button" class="tool" data-tool="point" title="點 (P)" data-i18n-title="tip_tool_point">
-            <span class="icon">·</span><span class="label" data-i18n="tool_point">點</span>
-          </button>
-          <button type="button" class="tool" data-tool="line" title="線段 (L)" data-i18n-title="tip_tool_line">
-            <span class="icon">／</span><span class="label" data-i18n="tool_line">線段</span>
-          </button>
-          <button type="button" class="tool" data-tool="circle" title="圓／作圖弧：圓心 → 半徑點 (C)" data-i18n-title="tip_tool_circle">
-            <span class="icon">○</span><span class="label" data-i18n="tool_circle">圓弧</span>
-          </button>
-          <button type="button" class="tool" data-tool="ellipse" title="橢圓：圓心 → 水平半徑 → 鉛垂半徑；線型用工具列／S (E)" data-i18n-title="tip_tool_ellipse">
-            <span class="icon">⬭</span><span class="label" data-i18n="tool_ellipse">橢圓</span>
-          </button>
-          <button type="button" class="tool" data-tool="sector" title="扇形／弧段：圓心 → 起點 → 終點；工具列切換弧／扇形 (A)" data-i18n-title="tip_tool_sector">
-            <span class="icon">◔</span><span class="label" data-i18n="tool_sector">扇弧</span>
-          </button>
-          <button type="button" class="tool" data-tool="fill" title="填色：多邊形／扇形／弓形" data-i18n-title="tip_tool_fill">
-            <span class="icon">▣</span><span class="label" data-i18n="tool_fill">填色</span>
-          </button>
-          <button type="button" class="tool" data-tool="shape" title="常用圖形：正方／等邊／長方／等腰 (B)" data-i18n-title="tip_tool_shape">
-            <span class="icon">◻</span><span class="label" data-i18n="tool_shape">圖形</span>
-          </button>
-          <button type="button" class="tool" data-tool="label" title="標籤：點頂點自訂（右鍵改選取）" data-i18n-title="tip_tool_label">
-            <span class="icon">A</span><span class="label" data-i18n="tool_label">標籤</span>
-          </button>
+
+        <!-- Pane 1: Geometry Tools (default) -->
+        <div class="rail-pane" id="railGeoPane">
+          <div class="rail-section" data-group="draw">
+            <span class="rail-title" title="繪畫" data-i18n="rail_draw" data-i18n-title="rail_draw_title">繪畫</span>
+            <button type="button" class="tool active" data-tool="select" title="選取／移動 (V)" data-i18n-title="tip_tool_select">
+              <span class="icon">↖</span><span class="label" data-i18n="tool_select">選取</span>
+            </button>
+            <button type="button" class="tool" data-tool="hand" title="手掌：拖曳平移（空白鍵／中鍵拖曳亦可）" data-i18n-title="tip_tool_hand">
+              <span class="icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6L2 8l2 2M12 6l2 2-2 2"/></svg></span><span class="label" data-i18n="tool_hand">手掌</span>
+            </button>
+            <button type="button" class="tool" data-tool="point" title="點 (P)" data-i18n-title="tip_tool_point">
+              <span class="icon">·</span><span class="label" data-i18n="tool_point">點</span>
+            </button>
+            <button type="button" class="tool" data-tool="line" title="線段 (L)" data-i18n-title="tip_tool_line">
+              <span class="icon">／</span><span class="label" data-i18n="tool_line">線段</span>
+            </button>
+            <button type="button" class="tool" data-tool="circle" title="圓／作圖弧：圓心 → 半徑點 (C)" data-i18n-title="tip_tool_circle">
+              <span class="icon">○</span><span class="label" data-i18n="tool_circle">圓弧</span>
+            </button>
+            <button type="button" class="tool" data-tool="ellipse" title="橢圓：圓心 → 水平半徑 → 鉛垂半徑；線型用工具列／S (E)" data-i18n-title="tip_tool_ellipse">
+              <span class="icon">⬭</span><span class="label" data-i18n="tool_ellipse">橢圓</span>
+            </button>
+            <button type="button" class="tool" data-tool="sector" title="扇形／弧段：圓心 → 起點 → 終點；工具列切換弧／扇形 (A)" data-i18n-title="tip_tool_sector">
+              <span class="icon">◔</span><span class="label" data-i18n="tool_sector">扇弧</span>
+            </button>
+            <button type="button" class="tool" data-tool="fill" title="填色：多邊形／扇形／弓形" data-i18n-title="tip_tool_fill">
+              <span class="icon">▣</span><span class="label" data-i18n="tool_fill">填色</span>
+            </button>
+            <button type="button" class="tool" data-tool="shape" title="常用圖形：正方／等邊／長方／等腰 (B)" data-i18n-title="tip_tool_shape">
+              <span class="icon">◻</span><span class="label" data-i18n="tool_shape">圖形</span>
+            </button>
+            <button type="button" class="tool" data-tool="label" title="標籤：點頂點自訂（右鍵改選取）" data-i18n-title="tip_tool_label">
+              <span class="icon">A</span><span class="label" data-i18n="tool_label">標籤</span>
+            </button>
+          </div>
+
+          <div class="rail-section" data-group="construct">
+            <span class="rail-title" title="構建" data-i18n="rail_construct" data-i18n-title="rail_construct_title">構建</span>
+            <button type="button" class="tool" data-tool="intersect" title="兩線交點" data-i18n-title="tip_tool_intersect">
+              <span class="icon">✕</span><span class="label" data-i18n="tool_intersect">交點</span>
+            </button>
+            <button type="button" class="tool" data-tool="midTick" title="中點：建立中點並加標籤 (M)" data-i18n-title="tip_tool_midTick">
+              <span class="icon">M</span><span class="label" data-i18n="tool_midTick">中點</span>
+            </button>
+            <button type="button" class="tool" data-tool="ratio" title="比例分點 (R)" data-i18n-title="tip_tool_ratio">
+              <span class="icon">∶</span><span class="label" data-i18n="tool_ratio">比例</span>
+            </button>
+            <button type="button" class="tool" data-tool="horizontal" title="水平線：點選一點後左右拖曳定長 (H)" data-i18n-title="tip_tool_horizontal">
+              <span class="icon">─</span><span class="label" data-i18n="tool_horizontal">水平</span>
+            </button>
+            <button type="button" class="tool" data-tool="perpendicular" title="垂線：點選一點後向下拖曳定長" data-i18n-title="tip_tool_perpendicular">
+              <span class="icon">↓</span><span class="label" data-i18n="tool_perpendicular">垂線</span>
+            </button>
+            <button type="button" class="tool" data-tool="foot" title="垂足：先點一點，再點線段（正交投影）" data-i18n-title="tip_tool_foot">
+              <span class="icon">⊥</span><span class="label" data-i18n="tool_foot">垂足</span>
+            </button>
+            <button type="button" class="tool" data-tool="tangent" title="圓的切線：點圓周上（或近圓周）後拖曳定長" data-i18n-title="tip_tool_tangent">
+              <span class="icon">⊤</span><span class="label" data-i18n="tool_tangent">切線</span>
+            </button>
+            <button type="button" class="tool" data-tool="circlePart" title="弦／直徑／半徑：在圓上拖曳建立 (T)" data-i18n-title="tip_tool_circlePart">
+              <span class="icon">⌀</span><span class="label" data-i18n="tool_circlePart">圓件</span>
+            </button>
+            <button type="button" class="tool" data-tool="coord" title="座標軸：點選原點位置；可加曲線" data-i18n-title="tip_tool_coord">
+              <span class="icon">⊥</span><span class="label" data-i18n="tool_coord">座標</span>
+            </button>
+            <button type="button" class="tool" data-tool="center" title="三角形心：依序點 A、B、C" data-i18n-title="tip_tool_center">
+              <span class="icon">△</span><span class="label" data-i18n="tool_center">心</span>
+            </button>
+            <button type="button" class="tool" data-tool="bearing" title="方位角：先點站點，再點方向；Enter 或雙擊只畫北箭" data-i18n-title="tip_tool_bearing">
+              <span class="icon">N↑</span><span class="label" data-i18n="tool_bearing">北</span>
+            </button>
+          </div>
+
+          <div class="rail-section" data-group="marks">
+            <span class="rail-title" title="記號" data-i18n="rail_marks" data-i18n-title="rail_marks_title">記號</span>
+            <button type="button" class="tool" data-tool="rightAngle" title="直角記號" data-i18n-title="tip_tool_rightAngle">
+              <span class="icon">∟</span><span class="label" data-i18n="tool_rightAngle">直角</span>
+            </button>
+            <button type="button" class="tool" data-tool="angleArc" title="角弧：非直角的弧線記號" data-i18n-title="tip_tool_angleArc">
+              <span class="icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 13H3L11 4"/><path d="M8.5 13A5.5 5.5 0 0 0 6.8 8.7"/></svg></span><span class="label" data-i18n="tool_angleArc">角弧</span>
+            </button>
+            <button type="button" class="tool" data-tool="reflex" title="優角：大於 180° 的角弧記號" data-i18n-title="tip_tool_reflex">
+              <span class="icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 10H7L12 4"/><path d="M10.2 6.2A4.2 4.2 0 1 0 11.2 10"/></svg></span><span class="label" data-i18n="tool_reflex">優角</span>
+            </button>
+            <button type="button" class="tool" data-tool="parallel" title="平行記號：點線段（單／雙用工具列或 G）" data-i18n-title="tip_tool_parallel">
+              <span class="icon">≫</span><span class="label" data-i18n="tool_parallel">平行</span>
+            </button>
+            <button type="button" class="tool" data-tool="equal" title="等長記號：點線段（單／雙用工具列或 G）" data-i18n-title="tip_tool_equal">
+              <span class="icon">⫽</span><span class="label" data-i18n="tool_equal">等長</span>
+            </button>
+            <button type="button" class="tool" data-tool="length" title="線段長度標註（例：6）" data-i18n-title="tip_tool_length">
+              <span class="icon">6</span><span class="label" data-i18n="tool_length">長度</span>
+            </button>
+          </div>
         </div>
 
-        <div class="rail-section" data-group="construct">
-          <span class="rail-title" title="構建" data-i18n="rail_construct" data-i18n-title="rail_construct_title">構建</span>
-          <button type="button" class="tool" data-tool="intersect" title="兩線交點" data-i18n-title="tip_tool_intersect">
-            <span class="icon">✕</span><span class="label" data-i18n="tool_intersect">交點</span>
-          </button>
-          <button type="button" class="tool" data-tool="midTick" title="中點：建立中點並加標籤 (M)" data-i18n-title="tip_tool_midTick">
-            <span class="icon">M</span><span class="label" data-i18n="tool_midTick">中點</span>
-          </button>
-          <button type="button" class="tool" data-tool="ratio" title="比例分點 (R)" data-i18n-title="tip_tool_ratio">
-            <span class="icon">∶</span><span class="label" data-i18n="tool_ratio">比例</span>
-          </button>
-          <button type="button" class="tool" data-tool="horizontal" title="水平線：點選一點後左右拖曳定長 (H)" data-i18n-title="tip_tool_horizontal">
-            <span class="icon">─</span><span class="label" data-i18n="tool_horizontal">水平</span>
-          </button>
-          <button type="button" class="tool" data-tool="perpendicular" title="垂線：點選一點後向下拖曳定長" data-i18n-title="tip_tool_perpendicular">
-            <span class="icon">↓</span><span class="label" data-i18n="tool_perpendicular">垂線</span>
-          </button>
-          <button type="button" class="tool" data-tool="foot" title="垂足：先點一點，再點線段（正交投影）" data-i18n-title="tip_tool_foot">
-            <span class="icon">⊥</span><span class="label" data-i18n="tool_foot">垂足</span>
-          </button>
-          <button type="button" class="tool" data-tool="tangent" title="圓的切線：點圓周上（或近圓周）後拖曳定長" data-i18n-title="tip_tool_tangent">
-            <span class="icon">⊤</span><span class="label" data-i18n="tool_tangent">切線</span>
-          </button>
-          <button type="button" class="tool" data-tool="circlePart" title="弦／直徑／半徑：在圓上拖曳建立 (T)" data-i18n-title="tip_tool_circlePart">
-            <span class="icon">⌀</span><span class="label" data-i18n="tool_circlePart">圓件</span>
-          </button>
-          <button type="button" class="tool" data-tool="coord" title="座標軸：點選原點位置；可加曲線" data-i18n-title="tip_tool_coord">
-            <span class="icon">⊥</span><span class="label" data-i18n="tool_coord">座標</span>
-          </button>
-          <button type="button" class="tool" data-tool="center" title="三角形心：依序點 A、B、C" data-i18n-title="tip_tool_center">
-            <span class="icon">△</span><span class="label" data-i18n="tool_center">心</span>
-          </button>
-          <button type="button" class="tool" data-tool="bearing" title="方位角：先點站點，再點方向；Enter 或雙擊只畫北箭" data-i18n-title="tip_tool_bearing">
-            <span class="icon">N↑</span><span class="label" data-i18n="tool_bearing">北</span>
-          </button>
+        <!-- Pane 2: Searchable Physics / Stamps / 3D / Annotations Asset Browser -->
+        <div class="rail-pane rail-catalog-pane" id="railCatalogPane" hidden>
+          <div class="catalog-quick-tools" role="group" aria-label="快捷互動工具">
+            <button type="button" class="tool catalog-qtool" data-tool="select" title="選取／移動 (V)"><span class="icon">↖</span><span class="label" data-i18n="tool_select">選取</span></button>
+            <button type="button" class="tool catalog-qtool" data-tool="portWire" title="端口連線／自動佈線導線（支援雙壁管）" data-i18n-title="tip_tool_portWire"><span class="icon">⤳</span><span class="label" data-i18n="tool_portWire">導線</span></button>
+            <button type="button" class="tool catalog-qtool" data-tool="portVector" title="力／速度向量（支援端口起點）" data-i18n-title="tip_tool_portVector"><span class="icon">↗</span><span class="label" data-i18n="tool_portVector">向量</span></button>
+            <button type="button" class="tool catalog-qtool" data-tool="calloutTool" title="拉線標註 Callout" data-i18n-title="tip_tool_callout"><span class="icon">⬈</span><span class="label" data-i18n="tool_callout">標註</span></button>
+          </div>
+          <div class="catalog-search-wrap">
+            <input type="search" id="assetSearchInput" class="catalog-search-input" autocomplete="off" placeholder="搜尋 56 類器材、圖章、3D… (K)" data-i18n-aria="aria_asset_search" aria-label="搜尋物理器材與元件" />
+          </div>
+          <div class="catalog-cats" id="assetCatPills" role="tablist"></div>
+          <div class="catalog-recent-wrap" id="assetRecentWrap" hidden>
+            <span class="catalog-subhead" data-i18n="catalog_recent">最近使用</span>
+            <div class="catalog-recent-list" id="assetRecentList"></div>
+          </div>
+          <div class="catalog-grid" id="assetCatalogGrid"></div>
+          <p class="menu-empty" id="assetCatalogEmpty" hidden data-i18n="catalog_empty">找不到符合的器材或元件</p>
         </div>
 
-        <div class="rail-section" data-group="marks">
-          <span class="rail-title" title="記號" data-i18n="rail_marks" data-i18n-title="rail_marks_title">記號</span>
-          <button type="button" class="tool" data-tool="rightAngle" title="直角記號" data-i18n-title="tip_tool_rightAngle">
-            <span class="icon">∟</span><span class="label" data-i18n="tool_rightAngle">直角</span>
-          </button>
-          <button type="button" class="tool" data-tool="angleArc" title="角弧：非直角的弧線記號" data-i18n-title="tip_tool_angleArc">
-            <span class="icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 13H3L11 4"/><path d="M8.5 13A5.5 5.5 0 0 0 6.8 8.7"/></svg></span><span class="label" data-i18n="tool_angleArc">角弧</span>
-          </button>
-          <button type="button" class="tool" data-tool="reflex" title="優角：大於 180° 的角弧記號" data-i18n-title="tip_tool_reflex">
-            <span class="icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 10H7L12 4"/><path d="M10.2 6.2A4.2 4.2 0 1 0 11.2 10"/></svg></span><span class="label" data-i18n="tool_reflex">優角</span>
-          </button>
-          <button type="button" class="tool" data-tool="parallel" title="平行記號：點線段（單／雙用工具列或 G）" data-i18n-title="tip_tool_parallel">
-            <span class="icon">≫</span><span class="label" data-i18n="tool_parallel">平行</span>
-          </button>
-          <button type="button" class="tool" data-tool="equal" title="等長記號：點線段（單／雙用工具列或 G）" data-i18n-title="tip_tool_equal">
-            <span class="icon">⫽</span><span class="label" data-i18n="tool_equal">等長</span>
-          </button>
-          <button type="button" class="tool" data-tool="length" title="線段長度標註（例：6）" data-i18n-title="tip_tool_length">
-            <span class="icon">6</span><span class="label" data-i18n="tool_length">長度</span>
-          </button>
-        </div>
         <div
           class="rail-resize"
           id="railResize"
@@ -152,203 +327,117 @@
 
       <main class="workspace">
         <canvas id="canvas" tabindex="0" aria-label="繪圖畫布" data-i18n-aria="aria_canvas"></canvas>
+      </main>
 
-        <!-- Overlay chrome: does not reserve layout height -->
-        <header class="chrome-overlay toolbar" role="toolbar" aria-label="屬性與檔案" data-i18n-aria="aria_toolbar_props">
-          <div class="chrome-cluster chrome-actions top-toolbar" id="topToolbar">
-            <div class="tool-group" data-group="charts">
-              <button type="button" id="btnChartsMenu" class="menu-btn" title="圓餅、盒鬚、棒形圖" data-i18n-title="tip_charts" data-i18n="btn_charts">圖表 ▾</button>
+      <!-- Right Collapsible Property Inspector (replaces overflowing left #floatStack) -->
+      <aside class="inspector-rail" id="inspectorRail" aria-label="屬性面板">
+        <div class="inspector-header">
+          <span class="inspector-header-title" id="inspectorHeaderTitle" data-i18n="inspector_title">屬性與工具選項</span>
+          <button type="button" id="btnCloseInspector" class="inspector-close-btn" title="收合屬性面板" aria-label="收合屬性面板">×</button>
+        </div>
+        <div class="float-stack inspector-body" id="floatStack">
+          <!-- Wire / Port Auto-Route tool panel -->
+          <div class="float-panel float-wire-tool" id="wireToolFloat" hidden>
+            <span class="float-title" data-i18n="wire_tool_title">端口導線／雙壁管</span>
+            <div class="insp-row">
+              <label data-i18n="wire_route">佈線</label>
+              <select id="wireRouteSelect">
+                <option value="hv" selected>HV 先橫後直</option>
+                <option value="vh">VH 先直後橫</option>
+                <option value="direct">直線 Direct</option>
+                <option value="outerleft">左繞 Outer-L</option>
+                <option value="outerright">右繞 Outer-R</option>
+                <option value="curved">弧線 Curved</option>
+              </select>
             </div>
-            <div class="tool-group" data-group="templates">
-              <div class="menu-wrap">
-                <button type="button" id="btnTemplateMenu" class="menu-btn" title="題庫與模板" data-i18n-title="tip_templates" aria-haspopup="true" aria-expanded="false">題庫 ▾</button>
-                <div class="menu-panel menu-panel-dse" id="templateMenu" hidden>
-                  <div class="dse-tabs" role="tablist">
-                    <button type="button" id="dseTabLibrary" class="dse-tab active" role="tab" aria-selected="true" data-i18n="dse_tab_library">DSE 題庫</button>
-                    <button type="button" id="dseTabSaved" class="dse-tab" role="tab" aria-selected="false" data-i18n="dse_tab_saved">自存模板</button>
-                  </div>
-                  <div id="dseLibraryPane">
-                    <input id="dseSearch" class="dse-search" type="search" autocomplete="off" placeholder="18 p2 41、圓、切線、box" data-i18n-aria="dse_search_aria" aria-label="搜尋 DSE 題庫" />
-                    <div class="dse-pills" id="dseYearPills">
-                      <button type="button" class="dse-pill active" data-dse-year="ALL">All</button>
-                      <button type="button" class="dse-pill" data-dse-year="2026">2026</button>
-                      <button type="button" class="dse-pill" data-dse-year="2025">2025</button>
-                      <button type="button" class="dse-pill" data-dse-year="2024">2024</button>
-                      <button type="button" class="dse-pill" data-dse-year="2023">2023</button>
-                      <button type="button" class="dse-pill" data-dse-year="2022">2022</button>
-                      <button type="button" class="dse-pill" data-dse-year="2021">2021</button>
-                      <button type="button" class="dse-pill" data-dse-year="2020">2020</button>
-                      <button type="button" class="dse-pill" data-dse-year="2019">2019</button>
-                      <button type="button" class="dse-pill" data-dse-year="2018">2018</button>
-                      <button type="button" class="dse-pill" data-dse-year="2017">2017</button>
-                      <button type="button" class="dse-pill" data-dse-year="2016">2016</button>
-                      <button type="button" class="dse-pill" data-dse-year="2015">2015</button>
-                      <button type="button" class="dse-pill" data-dse-year="2014">2014</button>
-                      <button type="button" class="dse-pill" data-dse-year="2013">2013</button>
-                      <button type="button" class="dse-pill" data-dse-year="2012">2012</button>
-                    </div>
-                    <div class="dse-pills" id="dsePaperPills">
-                      <button type="button" class="dse-pill active" data-dse-paper="ALL">All</button>
-                      <button type="button" class="dse-pill" data-dse-paper="P1">Paper 1</button>
-                      <button type="button" class="dse-pill" data-dse-paper="P2">Paper 2</button>
-                    </div>
-                    <div id="dseResultList" class="dse-result-list"></div>
-                    <p class="menu-empty" id="dseResultEmpty" hidden data-i18n="dse_empty">沒有符合的題目</p>
-                  </div>
-                  <div id="dseSavedPane" hidden>
-                  <div class="menu-section-title" id="builtinTplTitle" data-i18n="menu_combo" hidden>組合起點</div>
-                  <div id="builtinTplList" class="builtin-tpl-list"></div>
-                  <div class="menu-section-title" data-i18n="menu_saved">我的／Saved</div>
-                  <button type="button" id="btnSaveTemplateMenu" class="tpl-menu-action" data-i18n="btn_save_tpl">存成模板</button>
-                  <div id="customTplList" class="custom-tpl-list"></div>
-                  <p class="menu-empty" id="customTplEmpty" data-i18n="empty_custom_tpl">尚無已存模板</p>
-                  </div>
-                </div>
-              </div>
+            <div class="insp-checks">
+              <label class="check-opt"><input type="checkbox" id="wireDoubleWall" /> <span data-i18n="wire_double_wall">雙壁管</span></label>
+              <label class="check-opt"><input type="checkbox" id="wireHalo" /> <span data-i18n="wire_halo">過線留白</span></label>
+              <label class="check-opt"><input type="checkbox" id="wireStartDot" /> <span>起點圓點</span></label>
+              <label class="check-opt"><input type="checkbox" id="wireEndDot" /> <span>終點圓點</span></label>
+              <label class="check-opt"><input type="checkbox" id="wireCurrentArrow" /> <span data-i18n="wire_current">電流箭頭</span></label>
             </div>
-
-            <div class="tool-group" data-group="view">
-              <div class="menu-wrap">
-                <button type="button" id="btnLayersMenu" class="menu-btn" title="圖層：網格開關＋格種；座標／記號顯示與鎖定" data-i18n-title="tip_layers" aria-haspopup="true" aria-expanded="false" data-i18n="btn_layers">圖層 ▾</button>
-                <div class="menu-panel menu-panel-layers" id="layersMenu" hidden>
-                  <div class="menu-section-title" data-i18n="layers_title">圖層</div>
-                  <div class="layers-grid-bar" title="開啟網格顯示與格點吸附（預設開啟）" data-i18n-title="tip_grid">
-                    <label class="check-opt layers-grid-check">
-                      <input type="checkbox" id="chkGridSnap" checked /> <span data-i18n="chk_grid">網格</span>
-                    </label>
-                    <select id="gridModeSelect" title="網格樣式" data-i18n-title="tip_grid_mode" data-i18n-aria="aria_grid_mode" aria-label="網格樣式">
-                      <option value="square" data-i18n="grid_square">方格</option>
-                      <option value="triangle" selected data-i18n="grid_triangle">三角格</option>
-                    </select>
-                  </div>
-                  <div class="layers-row" data-layer="coords">
-                    <span class="layers-name" data-i18n="layers_coords">座標</span>
-                    <label class="layers-opt"><input type="checkbox" data-layer-show="coords" checked /> <span data-i18n="layers_show">顯示</span></label>
-                    <label class="layers-opt"><input type="checkbox" data-layer-lock="coords" /> <span data-i18n="layers_lock">鎖定</span></label>
-                  </div>
-                  <div class="layers-row" data-layer="helpers">
-                    <span class="layers-name" data-i18n="layers_helpers">記號</span>
-                    <label class="layers-opt"><input type="checkbox" data-layer-show="helpers" checked /> <span data-i18n="layers_show">顯示</span></label>
-                    <label class="layers-opt"><input type="checkbox" data-layer-lock="helpers" /> <span data-i18n="layers_lock">鎖定</span></label>
-                  </div>
-                  <div class="layers-row" data-layer="solution">
-                    <span class="layers-name" data-i18n="layers_solution">解答</span>
-                    <label class="layers-opt"><input type="checkbox" data-layer-show="solution" checked /> <span data-i18n="layers_show">顯示</span></label>
-                  </div>
-                </div>
-              </div>
-              <div class="menu-wrap">
-                <button type="button" id="btnRecentMenu" class="menu-btn" title="近期紀錄" data-i18n-title="tip_recent" aria-haspopup="true" aria-expanded="false">近期 ▾</button>
-                <div class="menu-panel menu-panel-wide" id="recentMenu" hidden>
-                  <div class="menu-section-title">最近開啟</div>
-                  <div id="recentList" class="custom-tpl-list"></div>
-                  <p class="menu-empty" id="recentEmpty">尚無記錄</p>
-                  <div class="menu-section-title">備份</div>
-                  <button type="button" id="btnRestoreBackup">還原自動備份</button>
-                </div>
-              </div>
-            </div>
-
-            <span class="toolbar-sep" aria-hidden="true"></span>
-            <div class="tool-group" data-group="edit">
-              <button type="button" id="btnCopy" title="複製選取 (Ctrl+D)" data-i18n-title="tip_copy">複製</button>
-              <button type="button" id="btnUndo" title="復原 (Ctrl+Z)" data-i18n-title="tip_undo">↩</button>
-              <button type="button" id="btnRedo" title="重做 (Ctrl+Y)" data-i18n-title="tip_redo">↪</button>
-              <button type="button" id="btnDelete" title="刪除選取 (Del)" data-i18n-title="tip_delete">刪</button>
-              <button type="button" id="btnClearAll" title="清空畫布" data-i18n-title="tip_clear">清</button>
-            </div>
-            <span class="toolbar-sep" aria-hidden="true"></span>
-
-            <div class="tool-group" data-group="file">
-              <div class="menu-wrap">
-                <button type="button" id="btnJsonMenu" class="menu-btn" title="貼上／儲存／開啟 JSON" data-i18n-title="tip_json_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_json_menu">JSON ▾</button>
-                <div class="menu-panel" id="jsonMenu" hidden>
-                  <button type="button" id="btnPasteJsonCopyPng" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_json_png">貼上並複製 PNG (Ctrl+Shift+V)</button>
-                  <button type="button" id="btnPasteJson" title="貼上 AI／ops JSON" data-i18n-title="tip_paste_json" data-i18n="btn_paste_json">貼上 JSON</button>
-                  <button type="button" id="btnCopyJson" title="複製目前 JSON" data-i18n-title="tip_copy_json" data-i18n="btn_copy_json">複製目前 JSON</button>
-                  <button type="button" id="btnSave" title="儲存 JSON" data-i18n-title="tip_save" data-i18n="btn_save">儲存</button>
-                  <button type="button" id="btnLoad" title="開啟 JSON" data-i18n-title="tip_load" data-i18n="btn_load">開啟</button>
-                </div>
-              </div>
-              <button type="button" id="btnPasteAndCopyPng" class="paste-png-btn" title="從剪貼簿貼上 JSON/ops 並立即複製白底 PNG (Ctrl+Shift+V)" data-i18n-title="tip_paste_png" data-i18n="btn_paste_png">貼→PNG</button>
-              <div class="menu-wrap">
-                <button type="button" id="btnExportMenu" class="menu-btn" title="匯出 PNG／SVG" data-i18n-title="tip_export_menu" aria-haspopup="true" aria-expanded="false" data-i18n="btn_export_menu">匯出 ▾</button>
-                <div class="menu-panel" id="exportMenu" hidden>
-                  <button type="button" id="btnExportCrop" title="自選範圍匯出：拖曳框選裁切範圍" data-i18n-title="tip_export_crop" data-tool="exportCrop" data-i18n="btn_export_crop">框選匯出</button>
-                  <button type="button" id="btnClearExportCrop" title="清除自選匯出範圍" data-i18n-title="tip_clear_crop" hidden data-i18n="btn_clear_crop">清除裁切</button>
-                  <button type="button" id="btnExportPreview" title="預覽匯出效果（若有裁切則只預覽該區）" data-i18n-title="tip_preview" data-i18n="btn_preview">預覽匯出</button>
-                  <button type="button" id="btnExportPng" title="匯出 PNG（Chrome／Edge 可選資料夾與檔名）" data-i18n-title="tip_export_png">PNG</button>
-                  <button type="button" id="btnCopyPngClipboard" title="複製白底 PNG（Ctrl+Shift+C）" data-i18n-title="tip_copy_png_clip" data-i18n="btn_copy_png_clip">複製白底 PNG</button>
-                  <button type="button" id="btnExportSvg" title="匯出 SVG（Chrome／Edge 可選資料夾與檔名）" data-i18n-title="tip_export_svg">SVG</button>
-                  <label class="check-opt menu-check" title="匯出 PNG／SVG 時隱藏頂點圓點（預設開啟）" data-i18n-title="tip_hide_pts">
-                    <input type="checkbox" id="chkHideExportPoints" checked /> <span data-i18n="chk_hide_pts">匯出隱藏點</span>
-                  </label>
-                </div>
-              </div>
-              <button type="button" id="btnShortcuts" title="快捷鍵一覽 (?)" data-i18n-title="tip_shortcuts">?</button>
-              <input type="file" id="fileInput" accept="application/json,.json" hidden />
+            <div class="insp-row">
+              <label data-i18n="wire_current_label">電流標籤</label>
+              <input type="text" id="wireCurrentLabel" placeholder="I" maxlength="12" />
             </div>
           </div>
-        </header>
 
-        <!-- Contextual floats beside left rail -->
-        <div class="float-stack" id="floatStack">
           <div class="float-panel float-style" id="styleFloat" hidden>
             <span class="float-title" data-i18n="group_props">屬性</span>
-            <button type="button" class="style-btn active" data-style="solid" title="實線" data-i18n-title="tip_style_solid">━━</button>
-            <button type="button" class="style-btn" data-style="dashed" title="虛線（隱藏邊）" data-i18n-title="tip_style_dashed">┈┈</button>
-            <button type="button" class="style-btn" data-style="dotted" title="點線（構造）" data-i18n-title="tip_style_dotted">····</button>
-            <button type="button" class="style-btn" data-style="dashdot" title="點劃線" data-i18n-title="tip_style_dashdot">─·─</button>
-            <select id="labelSizeSelect" title="標籤字級" data-i18n-title="tip_label_size" data-i18n-aria="aria_label_size" aria-label="標籤字級"></select>
-            <select id="rightAngleSizeSelect" title="直角／角弧大小" data-i18n-title="tip_mark_size" data-i18n-aria="aria_mark_size" aria-label="記號大小">
-              <option value="7">小</option>
-              <option value="10" selected>中</option>
-              <option value="14">大</option>
-              <option value="18">特大</option>
-            </select>
-            <span class="float-mini-opts" id="rightAngleModeBar" hidden title="直角平面或立體平行四邊形" data-i18n-title="tip_ra_mode">
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-ra-mode="2d" data-i18n="ra_mode_2d">2D</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-ra-mode="3d" data-i18n="ra_mode_3d">3D</button>
+            <div class="style-btn-row" id="strokeStyleRow">
+              <button type="button" class="style-btn active" data-style="solid" title="實線" data-i18n-title="tip_style_solid">━━</button>
+              <button type="button" class="style-btn" data-style="dashed" title="虛線（隱藏邊）" data-i18n-title="tip_style_dashed">┈┈</button>
+              <button type="button" class="style-btn" data-style="dotted" title="點線（構造）" data-i18n-title="tip_style_dotted">····</button>
+              <button type="button" class="style-btn" data-style="dashdot" title="點劃線" data-i18n-title="tip_style_dashdot">─·─</button>
+            </div>
+            <div class="insp-row" id="labelSizeRow">
+              <label for="labelSizeSelect" data-i18n="tip_label_size">標籤字級</label>
+              <select id="labelSizeSelect" title="標籤字級" data-i18n-title="tip_label_size" data-i18n-aria="aria_label_size" aria-label="標籤字級"></select>
+            </div>
+            <div class="insp-row" id="rightAngleSizeRow">
+              <label for="rightAngleSizeSelect" data-i18n="tip_mark_size">記號大小</label>
+              <select id="rightAngleSizeSelect" title="直角／角弧大小" data-i18n-title="tip_mark_size" data-i18n-aria="aria_mark_size" aria-label="記號大小">
+                <option value="7">小</option>
+                <option value="10" selected>中</option>
+                <option value="14">大</option>
+                <option value="18">特大</option>
+              </select>
+            </div>
+            <span class="float-mini-opts insp-btn-row" id="rightAngleModeBar" hidden title="直角平面或立體平行四邊形" data-i18n-title="tip_ra_mode">
+              <button type="button" class="rail-mini-btn active" data-ra-mode="2d" data-i18n="ra_mode_2d">2D</button>
+              <button type="button" class="rail-mini-btn" data-ra-mode="3d" data-i18n="ra_mode_3d">3D</button>
             </span>
           </div>
+
           <div class="float-panel float-sector" id="sectorFloat" hidden>
-            <span class="float-mini-opts" id="sectorModeBar" title="弧段僅畫弧；扇形含兩條半徑" data-i18n-title="tip_sector_bar">
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-sector-mode="arc" title="只畫圓弧" data-i18n-title="tip_sector_arc">弧</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-sector-mode="sector" title="扇形（弧＋兩半徑）" data-i18n-title="tip_sector_pie">扇</button>
+            <span class="float-title" data-i18n="tool_sector">扇弧</span>
+            <span class="float-mini-opts insp-btn-row" id="sectorModeBar" title="弧段僅畫弧；扇形含兩條半徑" data-i18n-title="tip_sector_bar">
+              <button type="button" class="rail-mini-btn active" data-sector-mode="arc" title="只畫圓弧" data-i18n-title="tip_sector_arc">弧</button>
+              <button type="button" class="rail-mini-btn" data-sector-mode="sector" title="扇形（弧＋兩半徑）" data-i18n-title="tip_sector_pie">扇</button>
             </span>
           </div>
+
           <div class="float-panel float-mark" id="markFloat" hidden>
-            <span class="float-mini-opts" id="markGroupBar" title="單／雙記號與翻面" data-i18n-title="tip_mark_bar">
+            <span class="float-title" data-i18n="rail_marks">記號</span>
+            <span class="float-mini-opts insp-btn-row" id="markGroupBar" title="單／雙記號與翻面" data-i18n-title="tip_mark_bar">
               <button type="button" class="mark-group-btn rail-mini-btn active" data-mark-group="0" title="單箭／單劃（G）" data-i18n-title="tip_mark_single">單</button>
               <button type="button" class="mark-group-btn rail-mini-btn" data-mark-group="1" title="雙箭／雙劃（G）" data-i18n-title="tip_mark_double">雙</button>
               <button type="button" class="rail-mini-btn" id="btnFlipMark" title="記號翻面（選取平行／等長記號後）" data-i18n-title="tip_mark_flip">翻面</button>
             </span>
           </div>
+
           <div class="float-panel float-length" id="lengthFloat" hidden>
             <span class="float-title" data-i18n="length_float_title">長度</span>
-            <select id="lengthSizeSelect" title="長度文字大小" data-i18n-title="tip_length_size" data-i18n-aria="aria_length_size" aria-label="長度文字大小"></select>
-            <span class="float-mini-opts" id="lengthOrientBar" title="文字方向" data-i18n-title="tip_length_orient">
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-length-orient="tilt" title="隨線段傾斜" data-i18n-title="tip_length_tilt" data-i18n="length_orient_tilt">隨線</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-length-orient="horizontal" title="固定水平" data-i18n-title="tip_length_horizontal" data-i18n="length_orient_horizontal">水平</button>
+            <div class="insp-row">
+              <label for="lengthSizeSelect" data-i18n="tip_length_size">字級</label>
+              <select id="lengthSizeSelect" title="長度文字大小" data-i18n-title="tip_length_size" data-i18n-aria="aria_length_size" aria-label="長度文字大小"></select>
+            </div>
+            <span class="float-mini-opts insp-btn-row" id="lengthOrientBar" title="文字方向" data-i18n-title="tip_length_orient">
+              <button type="button" class="rail-mini-btn active" data-length-orient="tilt" title="隨線段傾斜" data-i18n-title="tip_length_tilt" data-i18n="length_orient_tilt">隨線</button>
+              <button type="button" class="rail-mini-btn" data-length-orient="horizontal" title="固定水平" data-i18n-title="tip_length_horizontal" data-i18n="length_orient_horizontal">水平</button>
             </span>
-            <span class="float-mini-opts" id="lengthStyleBar" title="長度標註樣式" data-i18n-title="tip_length_style">
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-length-style="text" title="純文字" data-i18n-title="tip_length_style_text" data-i18n="length_style_text">1 文字</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-length-style="dim" title="尺寸線（兩端箭頭）" data-i18n-title="tip_length_style_dim" data-i18n="length_style_dim">2 尺寸</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-length-style="arcs" title="弧括號：平行弧＋中間數值" data-i18n-title="tip_length_style_arcs" data-i18n="length_style_arcs">3 弧括</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-length-style="ends" title="端點弧：線上雙弧記號" data-i18n-title="tip_length_style_ends" data-i18n="length_style_ends">4 端點弧</button>
+            <span class="float-mini-opts length-style-grid" id="lengthStyleBar" title="長度標註樣式" data-i18n-title="tip_length_style">
+              <button type="button" class="rail-mini-btn active" data-length-style="text" title="純文字" data-i18n-title="tip_length_style_text" data-i18n="length_style_text">1 文字</button>
+              <button type="button" class="rail-mini-btn" data-length-style="dim" title="尺寸線（兩端箭頭）" data-i18n-title="tip_length_style_dim" data-i18n="length_style_dim">2 尺寸</button>
+              <button type="button" class="rail-mini-btn" data-length-style="arcs" title="弧括號：平行弧＋中間數值" data-i18n-title="tip_length_style_arcs" data-i18n="length_style_arcs">3 弧括</button>
+              <button type="button" class="rail-mini-btn" data-length-style="ends" title="端點弧：線上雙弧記號" data-i18n-title="tip_length_style_ends" data-i18n="length_style_ends">4 端點弧</button>
+              <button type="button" class="rail-mini-btn length-exam-btn" data-length-style="exam-dim" title="考題尺寸線（細延伸線＋開放箭頭＋水平數值）" data-i18n-title="tip_length_style_exam_dim" data-i18n="length_style_exam_dim">5 考題尺寸</button>
             </span>
-            <span class="float-mini-opts" id="lengthStrokeBar" title="弧括號線型" data-i18n-title="tip_length_stroke" hidden>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-length-stroke="solid" title="實線" data-i18n-title="tip_length_stroke_solid" data-i18n="length_stroke_solid">實線</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-length-stroke="dashed" title="虛線" data-i18n-title="tip_length_stroke_dashed" data-i18n="length_stroke_dashed">虛線</button>
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-length-stroke="dotted" title="點線" data-i18n-title="tip_length_stroke_dotted" data-i18n="length_stroke_dotted">點線</button>
+            <span class="float-mini-opts insp-btn-row" id="lengthStrokeBar" title="弧括號線型" data-i18n-title="tip_length_stroke" hidden>
+              <button type="button" class="rail-mini-btn" data-length-stroke="solid" title="實線" data-i18n-title="tip_length_stroke_solid" data-i18n="length_stroke_solid">實線</button>
+              <button type="button" class="rail-mini-btn" data-length-stroke="dashed" title="虛線" data-i18n-title="tip_length_stroke_dashed" data-i18n="length_stroke_dashed">虛線</button>
+              <button type="button" class="rail-mini-btn active" data-length-stroke="dotted" title="點線" data-i18n-title="tip_length_stroke_dotted" data-i18n="length_stroke_dotted">點線</button>
             </span>
           </div>
+
           <div class="float-panel float-fill" id="fillFloat" hidden>
-            <span class="float-mini-opts" id="fillModeBar" title="填色模式" data-i18n-title="tip_fill_mode">
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-fill-mode="polygon" title="多邊形填色" data-i18n-title="tip_fill_polygon" data-i18n="fill_mode_polygon">多邊形</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-fill-mode="sector" title="扇形填色" data-i18n-title="tip_fill_sector" data-i18n="fill_mode_sector">扇形</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-fill-mode="segment" title="弓形填色" data-i18n-title="tip_fill_segment" data-i18n="fill_mode_segment">弓形</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-fill-mode="path" title="路徑填色：點既有弧與線段（兩弧＋一邊）" data-i18n-title="tip_fill_path" data-i18n="fill_mode_path">路徑</button>
+            <span class="float-title" data-i18n="tool_fill">填色</span>
+            <span class="float-mini-opts insp-grid-2" id="fillModeBar" title="填色模式" data-i18n-title="tip_fill_mode">
+              <button type="button" class="rail-mini-btn active" data-fill-mode="polygon" title="多邊形填色" data-i18n-title="tip_fill_polygon" data-i18n="fill_mode_polygon">多邊形</button>
+              <button type="button" class="rail-mini-btn" data-fill-mode="sector" title="扇形填色" data-i18n-title="tip_fill_sector" data-i18n="fill_mode_sector">扇形</button>
+              <button type="button" class="rail-mini-btn" data-fill-mode="segment" title="弓形填色" data-i18n-title="tip_fill_segment" data-i18n="fill_mode_segment">弓形</button>
+              <button type="button" class="rail-mini-btn" data-fill-mode="path" title="路徑填色：點既有弧與線段（兩弧＋一邊）" data-i18n-title="tip_fill_path" data-i18n="fill_mode_path">路徑</button>
             </span>
             <span class="fill-swatch-bar" id="fillPresetBar" title="填色陰影／白色挖空" data-i18n-title="tip_fill_bar">
               <button type="button" class="fill-swatch" data-fill-key="g10" title="灰影 10%" data-i18n-title="tip_fill_g10" style="--swatch:rgba(102,102,102,0.10)" aria-label="10%"></button>
@@ -358,74 +447,147 @@
               <button type="button" class="fill-swatch" data-fill-key="bg22" title="藍灰影 22%" data-i18n-title="tip_fill_bg" style="--swatch:rgba(107,135,153,0.22)" aria-label="blue-gray"></button>
               <button type="button" class="fill-swatch" data-fill-key="white" title="白色（蓋住下方陰影）" data-i18n-title="tip_fill_white" data-i18n-aria="tip_fill_white" style="--swatch:rgba(255,255,255,0.82)" aria-label="白色"></button>
             </span>
+            <div class="insp-row" id="fillPatternRow">
+              <label data-i18n="fill_pattern_label">樣式</label>
+              <select id="fillPatternSelect">
+                <option value="solid">實色 Solid</option>
+                <option value="hatch">斜線 Hatch /</option>
+                <option value="hatch-back">反斜線 Hatch \</option>
+                <option value="crosshatch">交叉網 Cross</option>
+                <option value="dots">點陣 Dots</option>
+              </select>
+            </div>
           </div>
+
           <div class="float-panel float-shape" id="shapeFloat" hidden>
+            <span class="float-title" data-i18n="tip_shape_bar">常用圖形</span>
             <span class="float-mini-opts shape-icon-grid" id="shapeModeBar" title="常用圖形" data-i18n-title="tip_shape_bar">
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn active" data-shape-mode="square" title="正方形：對角拖曳" data-i18n-title="tip_shape_square" data-i18n-aria="tip_shape_square" aria-label="正方形"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="rect" title="長方形：自由寬高" data-i18n-title="tip_shape_rect" data-i18n-aria="tip_shape_rect" aria-label="長方形"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="rhombus" title="菱形：對角拖曳" data-i18n-title="tip_shape_rhombus" data-i18n-aria="tip_shape_rhombus" aria-label="菱形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,4 20,12 12,20 4,12"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="parallelogram" title="平行四邊形：底×高" data-i18n-title="tip_shape_parallelogram" data-i18n-aria="tip_shape_parallelogram" aria-label="平行四邊形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,7 20,7 18,17 4,17"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="trapezoid" title="等腰梯形：底×高" data-i18n-title="tip_shape_trapezoid" data-i18n-aria="tip_shape_trapezoid" aria-label="等腰梯形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,18 20,18 16,6 8,6"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="kite" title="鳶形：外接框拖曳" data-i18n-title="tip_shape_kite" data-i18n-aria="tip_shape_kite" aria-label="鳶形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 19,10 12,21 5,10"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="equilateral" title="等邊三角形：底邊拖曳" data-i18n-title="tip_shape_equilateral" data-i18n-aria="tip_shape_equilateral" aria-label="等邊三角形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,4 21,19 3,19"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="iso" title="等腰三角形：底×高" data-i18n-title="tip_shape_iso" data-i18n-aria="tip_shape_iso" aria-label="等腰三角形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,5 21,19 3,19"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="rightTri" title="直角三角形：直角在起點" data-i18n-title="tip_shape_rightTri" data-i18n-aria="tip_shape_rightTri" aria-label="直角三角形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,4 4,20 20,20"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="isoRight" title="等腰直角三角形：直角在起點" data-i18n-title="tip_shape_isoRight" data-i18n-aria="tip_shape_isoRight" aria-label="等腰直角三角形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="5,5 5,19 19,19"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="pentagon" title="正五邊形：外接框拖曳" data-i18n-title="tip_shape_pentagon" data-i18n-aria="tip_shape_pentagon" aria-label="正五邊形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 21,10 17.5,20.5 6.5,20.5 3,10"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="hexagon" title="正六邊形：外接框拖曳" data-i18n-title="tip_shape_hexagon" data-i18n-aria="tip_shape_hexagon" aria-label="正六邊形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 17,4 22,12 17,20 7,20 2,12"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="circle" title="圓：圓心拖至圓周" data-i18n-title="tip_shape_circle" data-i18n-aria="tip_shape_circle" aria-label="圓"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="semicircle" title="半圓：直徑拖曳，弧向拖曳側" data-i18n-title="tip_shape_semicircle" data-i18n-aria="tip_shape_semicircle" aria-label="半圓"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14 A8 8 0 0 1 20 14"/><line x1="4" y1="14" x2="20" y2="14"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="hemisphere" title="半球體：圓心拖至圓周" data-i18n-title="tip_shape_hemisphere" data-i18n-aria="tip_shape_hemisphere" aria-label="半球體"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 A8 8 0 0 0 20 9"/><ellipse cx="12" cy="9" rx="8" ry="3"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="sphere" title="球體：圓心拖至球面" data-i18n-title="tip_shape_sphere" data-i18n-aria="tip_shape_sphere" aria-label="球體"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn active" data-shape-mode="square" title="正方形：對角拖曳" data-i18n-title="tip_shape_square" data-i18n-aria="tip_shape_square" aria-label="正方形"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="rect" title="長方形：自由寬高" data-i18n-title="tip_shape_rect" data-i18n-aria="tip_shape_rect" aria-label="長方形"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="rhombus" title="菱形：對角拖曳" data-i18n-title="tip_shape_rhombus" data-i18n-aria="tip_shape_rhombus" aria-label="菱形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,4 20,12 12,20 4,12"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="parallelogram" title="平行四邊形：底×高" data-i18n-title="tip_shape_parallelogram" data-i18n-aria="tip_shape_parallelogram" aria-label="平行四邊形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,7 20,7 18,17 4,17"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="trapezoid" title="等腰梯形：底×高" data-i18n-title="tip_shape_trapezoid" data-i18n-aria="tip_shape_trapezoid" aria-label="等腰梯形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,18 20,18 16,6 8,6"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="kite" title="鳶形：外接框拖曳" data-i18n-title="tip_shape_kite" data-i18n-aria="tip_shape_kite" aria-label="鳶形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 19,10 12,21 5,10"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="equilateral" title="等邊三角形：底邊拖曳" data-i18n-title="tip_shape_equilateral" data-i18n-aria="tip_shape_equilateral" aria-label="等邊三角形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,4 21,19 3,19"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="iso" title="等腰三角形：底×高" data-i18n-title="tip_shape_iso" data-i18n-aria="tip_shape_iso" aria-label="等腰三角形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,5 21,19 3,19"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="rightTri" title="直角三角形：直角在起點" data-i18n-title="tip_shape_rightTri" data-i18n-aria="tip_shape_rightTri" aria-label="直角三角形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,4 4,20 20,20"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="isoRight" title="等腰直角三角形：直角在起點" data-i18n-title="tip_shape_isoRight" data-i18n-aria="tip_shape_isoRight" aria-label="等腰直角三角形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="5,5 5,19 19,19"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="pentagon" title="正五邊形：外接框拖曳" data-i18n-title="tip_shape_pentagon" data-i18n-aria="tip_shape_pentagon" aria-label="正五邊形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 21,10 17.5,20.5 6.5,20.5 3,10"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="hexagon" title="正六邊形：外接框拖曳" data-i18n-title="tip_shape_hexagon" data-i18n-aria="tip_shape_hexagon" aria-label="正六邊形"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 17,4 22,12 17,20 7,20 2,12"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="circle" title="圓：圓心拖至圓周" data-i18n-title="tip_shape_circle" data-i18n-aria="tip_shape_circle" aria-label="圓"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="semicircle" title="半圓：直徑拖曳，弧向拖曳側" data-i18n-title="tip_shape_semicircle" data-i18n-aria="tip_shape_semicircle" aria-label="半圓"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14 A8 8 0 0 1 20 14"/><line x1="4" y1="14" x2="20" y2="14"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="hemisphere" title="半球體：圓心拖至圓周" data-i18n-title="tip_shape_hemisphere" data-i18n-aria="tip_shape_hemisphere" aria-label="半球體"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 A8 8 0 0 0 20 9"/><ellipse cx="12" cy="9" rx="8" ry="3"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="sphere" title="球體：圓心拖至球面" data-i18n-title="tip_shape_sphere" data-i18n-aria="tip_shape_sphere" aria-label="球體"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3"/></svg></button>
               <span class="shape-icon-sep" aria-hidden="true"></span>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="cube" title="立方體：外接框拖曳" data-i18n-title="tip_shape_cube" data-i18n-aria="tip_shape_cube" aria-label="立方體"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 L12 4 L20 8 L20 16 L12 20 L4 16 Z"/><path d="M4 8 L12 12 L20 8"/><path d="M12 12 L12 20"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="cuboid" title="長方體：外接框拖曳" data-i18n-title="tip_shape_cuboid" data-i18n-aria="tip_shape_cuboid" aria-label="長方體"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 L14 5 L21 9 L21 16 L10 20 L3 16 Z"/><path d="M3 9 L10 13 L21 9"/><path d="M10 13 L10 20"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="rectPrism" title="直棱柱：外接框拖曳" data-i18n-title="tip_shape_rectPrism" data-i18n-aria="tip_shape_rectPrism" aria-label="直棱柱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 L16 5 L20 9 L20 17 L8 19 L4 15 Z"/><path d="M4 7 L8 11"/><path d="M16 5 L8 11 L8 19"/><path d="M20 9 L8 11"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="frustum" title="圓台／截錐：外接框拖曳" data-i18n-title="tip_shape_frustum" data-i18n-aria="tip_shape_frustum" aria-label="圓台"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 6 L20 10 L4 10 Z"/><path d="M8 14 L16 14 L18 19 L6 19 Z"/><path d="M6 6 L8 14"/><path d="M18 6 L16 14"/><path d="M4 10 L6 19"/><path d="M20 10 L18 19"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="tetra" title="四面體：外接框拖曳" data-i18n-title="tip_shape_tetra" data-i18n-aria="tip_shape_tetra" aria-label="四面體"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L21 18 L3 18 Z"/><path d="M12 3 L12 14"/><path d="M3 18 L12 14 L21 18"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="pyramid" title="正方錐：外接框拖曳" data-i18n-title="tip_shape_pyramid" data-i18n-aria="tip_shape_pyramid" aria-label="正方錐"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L20 18 L4 18 Z"/><path d="M7 12 L17 12"/><path d="M12 3 L7 12 L4 18"/><path d="M12 3 L17 12 L20 18"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="triPrism" title="三棱柱：外接框拖曳" data-i18n-title="tip_shape_triPrism" data-i18n-aria="tip_shape_triPrism" aria-label="三棱柱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 L12 4 L10 14 Z"/><path d="M10 10 L20 7 L18 17 L8 20 Z"/><path d="M12 4 L20 7"/><path d="M10 14 L18 17"/><path d="M4 8 L8 20"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="cylinder" title="圓柱：外接框拖曳" data-i18n-title="tip_shape_cylinder" data-i18n-aria="tip_shape_cylinder" aria-label="圓柱"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6 L5 17"/><path d="M19 6 L19 17"/><ellipse cx="12" cy="17" rx="7" ry="3"/></svg></button>
-              <button type="button" class="mark-group-btn rail-mini-btn shape-icon-btn" data-shape-mode="cone" title="圓錐：外接框拖曳" data-i18n-title="tip_shape_cone" data-i18n-aria="tip_shape_cone" aria-label="圓錐"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="17" rx="7" ry="3"/><path d="M5 17 L12 4 L19 17"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="cube" title="立方體：外接框拖曳" data-i18n-title="tip_shape_cube" data-i18n-aria="tip_shape_cube" aria-label="立方體"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 L12 4 L20 8 L20 16 L12 20 L4 16 Z"/><path d="M4 8 L12 12 L20 8"/><path d="M12 12 L12 20"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="cuboid" title="長方體：外接框拖曳" data-i18n-title="tip_shape_cuboid" data-i18n-aria="tip_shape_cuboid" aria-label="長方體"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 L14 5 L21 9 L21 16 L10 20 L3 16 Z"/><path d="M3 9 L10 13 L21 9"/><path d="M10 13 L10 20"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="rectPrism" title="直棱柱：外接框拖曳" data-i18n-title="tip_shape_rectPrism" data-i18n-aria="tip_shape_rectPrism" aria-label="直棱柱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 L16 5 L20 9 L20 17 L8 19 L4 15 Z"/><path d="M4 7 L8 11"/><path d="M16 5 L8 11 L8 19"/><path d="M20 9 L8 11"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="frustum" title="圓台／截錐：外接框拖曳" data-i18n-title="tip_shape_frustum" data-i18n-aria="tip_shape_frustum" aria-label="圓台"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 6 L20 10 L4 10 Z"/><path d="M8 14 L16 14 L18 19 L6 19 Z"/><path d="M6 6 L8 14"/><path d="M18 6 L16 14"/><path d="M4 10 L6 19"/><path d="M20 10 L18 19"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="tetra" title="四面體：外接框拖曳" data-i18n-title="tip_shape_tetra" data-i18n-aria="tip_shape_tetra" aria-label="四面體"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L21 18 L3 18 Z"/><path d="M12 3 L12 14"/><path d="M3 18 L12 14 L21 18"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="pyramid" title="正方錐：外接框拖曳" data-i18n-title="tip_shape_pyramid" data-i18n-aria="tip_shape_pyramid" aria-label="正方錐"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L20 18 L4 18 Z"/><path d="M7 12 L17 12"/><path d="M12 3 L7 12 L4 18"/><path d="M12 3 L17 12 L20 18"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="triPrism" title="三棱柱：外接框拖曳" data-i18n-title="tip_shape_triPrism" data-i18n-aria="tip_shape_triPrism" aria-label="三棱柱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 L12 4 L10 14 Z"/><path d="M10 10 L20 7 L18 17 L8 20 Z"/><path d="M12 4 L20 7"/><path d="M10 14 L18 17"/><path d="M4 8 L8 20"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="cylinder" title="圓柱：外接框拖曳" data-i18n-title="tip_shape_cylinder" data-i18n-aria="tip_shape_cylinder" aria-label="圓柱"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6 L5 17"/><path d="M19 6 L19 17"/><ellipse cx="12" cy="17" rx="7" ry="3"/></svg></button>
+              <button type="button" class="rail-mini-btn shape-icon-btn" data-shape-mode="cone" title="圓錐：外接框拖曳" data-i18n-title="tip_shape_cone" data-i18n-aria="tip_shape_cone" aria-label="圓錐"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="17" rx="7" ry="3"/><path d="M5 17 L12 4 L19 17"/></svg></button>
             </span>
           </div>
+
           <div class="float-panel float-center" id="centerFloat" hidden>
             <span class="float-title" data-i18n="center_title">三角形心</span>
             <span class="float-mini-opts center-mode-grid" id="centerModeBar">
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-center-kind="incircle" data-i18n="center_incircle">內切圓</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-center-kind="circumcircle" data-i18n="center_circumcircle">外接圓</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-center-kind="incentre" data-i18n="center_incentre">內心</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-center-kind="circumcentre" data-i18n="center_circumcentre">外心</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-center-kind="centroid" data-i18n="center_centroid">重心</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-center-kind="orthocentre" data-i18n="center_orthocentre">垂心</button>
+              <button type="button" class="rail-mini-btn active" data-center-kind="incircle" data-i18n="center_incircle">內切圓</button>
+              <button type="button" class="rail-mini-btn" data-center-kind="circumcircle" data-i18n="center_circumcircle">外接圓</button>
+              <button type="button" class="rail-mini-btn" data-center-kind="incentre" data-i18n="center_incentre">內心</button>
+              <button type="button" class="rail-mini-btn" data-center-kind="circumcentre" data-i18n="center_circumcentre">外心</button>
+              <button type="button" class="rail-mini-btn" data-center-kind="centroid" data-i18n="center_centroid">重心</button>
+              <button type="button" class="rail-mini-btn" data-center-kind="orthocentre" data-i18n="center_orthocentre">垂心</button>
             </span>
             <label class="check-opt"><input type="checkbox" id="centerMarkTouch" /> <span data-i18n="center_touch">切點</span></label>
           </div>
+
           <div class="float-panel float-bearing" id="bearingFloat" hidden>
             <span class="float-title" data-i18n="bearing_title">方位角</span>
             <label class="coord-field" for="bearingText"><span data-i18n="bearing_text">角度文字</span>
               <input id="bearingText" type="text" value="52°" maxlength="16" />
             </label>
-            <span class="float-mini-opts" id="bearingModeBar">
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-bearing-mode="acute" data-i18n="bearing_acute">銳角</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-bearing-mode="cw" data-i18n="bearing_cw">順時針</button>
+            <span class="float-mini-opts insp-btn-row" id="bearingModeBar">
+              <button type="button" class="rail-mini-btn active" data-bearing-mode="acute" data-i18n="bearing_acute">銳角</button>
+              <button type="button" class="rail-mini-btn" data-bearing-mode="cw" data-i18n="bearing_cw">順時針</button>
             </span>
-            <span class="float-mini-opts" id="bearingFromBar">
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-bearing-from="N">N</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-bearing-from="S">S</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-bearing-from="E">E</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-bearing-from="W">W</button>
+            <span class="float-mini-opts insp-btn-row" id="bearingFromBar">
+              <button type="button" class="rail-mini-btn active" data-bearing-from="N">N</button>
+              <button type="button" class="rail-mini-btn" data-bearing-from="S">S</button>
+              <button type="button" class="rail-mini-btn" data-bearing-from="E">E</button>
+              <button type="button" class="rail-mini-btn" data-bearing-from="W">W</button>
             </span>
             <label class="check-opt"><input type="checkbox" id="bearingShowCross" /> <span data-i18n="bearing_cross">十字</span></label>
           </div>
+
           <div class="float-panel float-role" id="roleFloat" hidden>
             <span class="float-title" data-i18n="role_float_title">原題／詳解</span>
-            <span class="float-mini-opts">
+            <span class="float-mini-opts insp-btn-row">
               <button type="button" class="rail-mini-btn" id="btnSelQuestion" data-i18n="role_question">原題</button>
               <button type="button" class="rail-mini-btn" id="btnSelSolution" data-i18n="role_solution">詳解</button>
             </span>
             <button type="button" class="rail-mini-btn" id="btnSelAutoOffset" data-i18n="role_auto_offset">自動偏移</button>
           </div>
+
+          <!-- Inline Text / Label / AngleArc / Length Editor Card -->
+          <div class="float-panel float-text-edit" id="textInspectorCard" hidden>
+            <span class="float-title" id="textInspTitle">文字編輯</span>
+            <div class="insp-row">
+              <label for="textInspInput">內容</label>
+              <input type="text" id="textInspInput" maxlength="64" />
+            </div>
+            <div class="insp-row" id="textInspSizeRow">
+              <label for="textInspSize">字級</label>
+              <input type="number" id="textInspSize" min="10" max="42" step="1" />
+            </div>
+            <div class="insp-row" id="textInspRotateRow" hidden>
+              <label for="textInspRotate">旋轉°</label>
+              <input type="number" id="textInspRotate" min="-180" max="180" step="5" />
+            </div>
+            <div class="insp-checks" id="textInspBoldRow" hidden>
+              <label class="check-opt"><input type="checkbox" id="textInspBold" /> <span>粗體 Bold</span></label>
+            </div>
+          </div>
+
+          <!-- Dynamic 56-kind Physics / Stamps / 3D / Annotations Inspector -->
+          <div class="float-panel float-physics-insp" id="physicsInspectorCard" hidden>
+            <div class="phys-insp-head">
+              <span class="float-title" id="physInspKindTitle">物理元件</span>
+              <span class="phys-insp-id" id="physInspIdBadge"></span>
+            </div>
+            <div class="phys-insp-common">
+              <div class="insp-row">
+                <label>層級 z</label>
+                <div class="zindex-controls">
+                  <button type="button" class="rail-mini-btn" id="btnPhysZDown" title="後移">−</button>
+                  <input type="number" id="physInspZIndex" value="0" step="1" />
+                  <button type="button" class="rail-mini-btn" id="btnPhysZUp" title="前移">+</button>
+                </div>
+              </div>
+              <div class="insp-row">
+                <label>線寬</label>
+                <select id="physInspWeight">
+                  <option value="">預設 Normal</option>
+                  <option value="hairline">極細 Hairline</option>
+                  <option value="thin">細 Thin</option>
+                  <option value="normal">標準 Normal</option>
+                  <option value="medium">中粗 Medium</option>
+                  <option value="bold">粗 Bold</option>
+                </select>
+              </div>
+              <label class="check-opt"><input type="checkbox" id="physInspHalo" /> <span>過線留白 Halo</span></label>
+            </div>
+            <div class="phys-insp-fields" id="physInspFields"></div>
+            <details class="phys-insp-json-details">
+              <summary>進階 JSON</summary>
+              <textarea id="physInspJsonArea" rows="6" spellcheck="false"></textarea>
+              <p class="dialog-note paste-json-err" id="physInspJsonErr" hidden></p>
+              <button type="button" class="rail-mini-btn" id="btnPhysApplyJson">套用 JSON</button>
+            </details>
+          </div>
+
           <div class="float-panel float-solid" id="solidOptsFloat" hidden>
             <span class="float-title" data-i18n="solid_title">立體</span>
             <label class="coord-field"><span data-i18n="solid_h">視覺高度 h</span>
@@ -441,30 +603,35 @@
             </label>
             <button type="button" class="rail-mini-btn" id="btnSolidRightEdge" data-i18n="solid_right_edge">直角側棱</button>
             <span class="float-title" data-i18n="poly_title">多面體</span>
-            <label class="coord-field"><span data-i18n="poly_yaw">yaw°</span>
-              <input id="polyYaw" type="text" value="35" />
-            </label>
-            <label class="coord-field"><span data-i18n="poly_pitch">pitch°</span>
-              <input id="polyPitch" type="text" value="20" />
-            </label>
-            <span class="float-mini-opts">
+            <div class="insp-grid-2">
+              <label class="coord-field"><span data-i18n="poly_yaw">yaw°</span>
+                <input id="polyYaw" type="text" value="35" />
+              </label>
+              <label class="coord-field"><span data-i18n="poly_pitch">pitch°</span>
+                <input id="polyPitch" type="text" value="20" />
+              </label>
+            </div>
+            <span class="float-mini-opts insp-btn-row">
               <button type="button" class="rail-mini-btn" id="btnPolyTetra" data-i18n="poly_tetra">四面體</button>
               <button type="button" class="rail-mini-btn" id="btnPolyCube" data-i18n="poly_cube">立方體</button>
             </span>
             <label class="coord-field"><span data-i18n="poly_advanced">進階頂點／面</span>
-              <textarea id="polyAdvanced" rows="4" spellcheck="false" placeholder='{"vertices":{"A":[0,0,0]},"faces":[["A","B","C"]]}'></textarea>
+              <textarea id="polyAdvanced" rows="3" spellcheck="false" placeholder='{"vertices":{"A":[0,0,0]},"faces":[["A","B","C"]]}'></textarea>
             </label>
           </div>
+
           <div class="float-panel float-circle-part" id="circlePartFloat" hidden>
-            <span class="float-mini-opts" id="circlePartModeBar" title="弦／直徑／半徑" data-i18n-title="tip_circlePart_bar">
-              <button type="button" class="mark-group-btn rail-mini-btn active" data-circle-part="chord" title="弦：圓上兩點" data-i18n-title="tip_circlePart_chord" data-i18n="circlePart_chord">弦</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-circle-part="diameter" title="直徑：過圓心" data-i18n-title="tip_circlePart_diameter" data-i18n="circlePart_diameter">直徑</button>
-              <button type="button" class="mark-group-btn rail-mini-btn" data-circle-part="radius" title="半徑：圓心到圓周" data-i18n-title="tip_circlePart_radius" data-i18n="circlePart_radius">半徑</button>
+            <span class="float-title" data-i18n="tool_circlePart">圓件</span>
+            <span class="float-mini-opts insp-btn-row" id="circlePartModeBar" title="弦／直徑／半徑" data-i18n-title="tip_circlePart_bar">
+              <button type="button" class="rail-mini-btn active" data-circle-part="chord" title="弦：圓上兩點" data-i18n-title="tip_circlePart_chord" data-i18n="circlePart_chord">弦</button>
+              <button type="button" class="rail-mini-btn" data-circle-part="diameter" title="直徑：過圓心" data-i18n-title="tip_circlePart_diameter" data-i18n="circlePart_diameter">直徑</button>
+              <button type="button" class="rail-mini-btn" data-circle-part="radius" title="半徑：圓心到圓周" data-i18n-title="tip_circlePart_radius" data-i18n="circlePart_radius">半徑</button>
             </span>
           </div>
+
           <div class="float-panel float-align" id="alignFloat" hidden>
             <span class="float-title" data-i18n="align_title">對齊</span>
-            <span class="float-mini-opts" id="alignBar">
+            <span class="float-mini-opts align-grid" id="alignBar">
               <button type="button" class="rail-mini-btn" data-align="left" title="左對齊" data-i18n-title="tip_align_left">L</button>
               <button type="button" class="rail-mini-btn" data-align="center" title="水平置中" data-i18n-title="tip_align_center">C</button>
               <button type="button" class="rail-mini-btn" data-align="right" title="右對齊" data-i18n-title="tip_align_right">R</button>
@@ -476,19 +643,40 @@
               <button type="button" class="rail-mini-btn" data-align="equalLen" title="等長（≥2 線段）" data-i18n-title="tip_align_equalLen" data-i18n="align_equalLen">等長</button>
             </span>
           </div>
-        </div>
 
-        <div id="status" class="status" role="status">
-          <span id="statusTool">工具：選取</span>
-          <span id="statusSnap">吸附：—</span>
-          <span id="statusHint" data-i18n="hint_idle">右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵</span>
+          <div class="float-panel float-empty-insp" id="emptyInspectorCard">
+            <span class="float-title" data-i18n="insp_quick_title">快速操作</span>
+            <p class="dialog-note" data-i18n="insp_empty_hint">點選畫布上任意物件即可在此調整屬性，或按 <strong>K</strong> 搜尋 56 類物理器材、圖章與 3D 元件。</p>
+            <div class="insp-grid-2">
+              <button type="button" class="rail-mini-btn" id="btnInspOpenPhysics" data-i18n="insp_btn_physics">物理器材庫</button>
+              <button type="button" class="rail-mini-btn" id="btnInspOpenStudio" data-i18n="insp_btn_studio">圖章・3D</button>
+              <button type="button" class="rail-mini-btn" id="btnInspPortWire" data-i18n="insp_btn_wire">端口連線</button>
+              <button type="button" class="rail-mini-btn" id="btnInspFitView" data-i18n="insp_btn_fit">適應畫面</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Flex Status Bar (never overlaps canvas or credit) -->
+    <footer class="bottom-bar">
+      <div id="status" class="status" role="status">
+        <span id="statusTool">工具：選取</span>
+        <span id="statusSnap">吸附：—</span>
+        <span id="statusHint" data-i18n="hint_idle">右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵</span>
+      </div>
+      <div class="bottom-right-cluster">
+        <div class="zoom-controls" role="group" aria-label="縮放控制">
+          <button type="button" id="btnZoomOut" class="zoom-btn" title="縮小">−</button>
+          <button type="button" id="btnZoomReset" class="zoom-pct" title="重設視圖 / 適應內容">200%</button>
+          <button type="button" id="btnZoomIn" class="zoom-btn" title="放大">+</button>
         </div>
         <p class="site-credit" id="siteCredit">
           <a href="https://github.com/Wilson-1218/Simple-Diagram" target="_blank" rel="noopener noreferrer" data-i18n="attr_credit" data-i18n-title="attr_credit_tip" title="授權與轉載聲明">Simple Diagram · Wilson Li · MIT</a>
           <a href="ai.html" id="linkCornerAi" target="_blank" rel="noopener">AI</a>
         </p>
-      </main>
-    </div>
+      </div>
+    </footer>
   </div>
 
   <dialog id="labelDialog">
@@ -773,9 +961,9 @@
         <div class="coord-field"><label for="barYLabel" data-i18n="bar_ylabel">yLabel</label>
           <input id="barYLabel" type="text" value="" />
         </div>
-        <span class="float-mini-opts">
-          <button type="button" class="mark-group-btn rail-mini-btn active" data-bar-pattern="hatch" data-i18n="bar_hatch">斜線</button>
-          <button type="button" class="mark-group-btn rail-mini-btn" data-bar-pattern="solid" data-i18n="bar_solid">實色</button>
+        <span class="float-mini-opts insp-btn-row">
+          <button type="button" class="rail-mini-btn active" data-bar-pattern="hatch" data-i18n="bar_hatch">斜線</button>
+          <button type="button" class="rail-mini-btn" data-bar-pattern="solid" data-i18n="bar_solid">實色</button>
         </span>
       </div>
       <div class="chart-pane" data-chart-pane="ogive" hidden>

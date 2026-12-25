@@ -119,6 +119,10 @@
     coord: "座標圖",
     center: "三角形心",
     bearing: "方位角",
+    placePhysics: "放置元件",
+    portWire: "端口導線",
+    portVector: "力／向量",
+    calloutTool: "拉線標註",
   };
   // Dashes sized for screen-space strokes (butt caps). Keep gaps obvious vs solid.
   const STYLE_DASH = {
@@ -393,6 +397,8 @@
       length_style_dim: "2 尺寸",
       length_style_arcs: "3 弧括",
       length_style_ends: "4 端點弧",
+      length_style_exam_dim: "5 考題尺寸",
+      tip_length_style_exam_dim: "考題尺寸線（細延伸線＋開放箭頭＋水平數值）",
       length_stroke_solid: "實線",
       length_stroke_dashed: "虛線",
       length_stroke_dotted: "點線",
@@ -715,10 +721,29 @@
       attr_credit: "Simple Diagram · Wilson Li · MIT",
       attr_credit_tip: "授權與轉載聲明（開啟 ? 看完整說明）",
       attr_help: "可自由使用、複製及二次開發；轉載或再發佈時請保留來源聲明：Simple Diagram（Wilson Li）及 GitHub 連結。",
+      mode_geo: "幾何", mode_physics: "物理器材", mode_studio: "圖章・3D・標註",
+      btn_quick_search: "搜尋器材", tip_quick_search: "搜尋 56 類物理器材、16 款圖章與 3D 元件 (K)",
+      btn_inspector: "屬性", tip_toggle_inspector: "開關右側屬性面板",
+      inspector_title: "屬性與工具選項",
+      tool_portWire: "導線", tip_tool_portWire: "端口連線／自動佈線導線（支援雙壁管）",
+      tool_portVector: "向量", tip_tool_portVector: "力／速度向量（支援端口起點）",
+      tool_callout: "標註", tip_tool_callout: "拉線標註 Callout",
+      catalog_recent: "最近使用", catalog_empty: "找不到符合的器材或元件",
+      aria_asset_search: "搜尋物理器材與元件",
+      wire_tool_title: "端口導線／雙壁管", wire_route: "佈線", wire_double_wall: "雙壁管",
+      wire_halo: "過線留白", wire_current: "電流箭頭", wire_current_label: "電流標籤",
+      fill_pattern_label: "樣式",
+      insp_quick_title: "快速操作",
+      insp_empty_hint: "點選畫布上任意物件即可在此調整屬性，或按 K 搜尋 56 類物理器材、圖章與 3D 元件。",
+      insp_btn_physics: "物理器材庫", insp_btn_studio: "圖章・3D", insp_btn_wire: "端口連線", insp_btn_fit: "適應畫面",
+      hint_placePhysics: "點擊或拖曳放置元件 · 右鍵／Esc 返回選取",
+      hint_portWire: "點選元件端口或任意點開始佈線 · 拖曳至目標端口放開",
+      hint_portVector: "從端口或任意點拖曳畫出力／速度向量",
+      hint_calloutTool: "從目標點拖曳至文字位置放置拉線標註",
     },
     en: {
       tool_select: "Select", tool_hand: "Pan", tool_point: "Point", tool_line: "Line",
-      tool_horizontal: "Horiz", tool_circle: "Arc", tool_ellipse: "Ellip", tool_sector: "Sector",
+      tool_horizontal: "Horiz", tool_circle: "Arc", tool_ellipse: "Ellipse", tool_sector: "Sector",
       tool_exportCrop: "Crop", tool_label: "Label", tool_intersect: "Xsect",
       tool_rightAngle: "Right", tool_angleArc: "Angle", tool_midTick: "Mid", tool_ratio: "Ratio",
       tool_parallel: "Par", tool_equal: "Equal", tool_length: "Len", tool_perpendicular: "Perp",
@@ -756,6 +781,8 @@
       length_style_dim: "2 Dim",
       length_style_arcs: "3 Arcs",
       length_style_ends: "4 Ends",
+      length_style_exam_dim: "5 Exam",
+      tip_length_style_exam_dim: "HKDSE exam dimension line (fine ticks + open chevrons + horizontal value)",
       length_stroke_solid: "Solid",
       length_stroke_dashed: "Dashed",
       length_stroke_dotted: "Dotted",
@@ -1079,6 +1106,25 @@
       attr_credit: "Simple Diagram · Wilson Li · MIT",
       attr_credit_tip: "License & attribution (open ? for details)",
       attr_help: "Free to use, copy, and modify. Please keep attribution: “Simple Diagram” by Wilson Li — and the GitHub link.",
+      mode_geo: "Geometry", mode_physics: "Physics", mode_studio: "Stamps · 3D",
+      btn_quick_search: "Search", tip_quick_search: "Search 56 physics items, 16 stamps & 3D (K)",
+      btn_inspector: "Props", tip_toggle_inspector: "Toggle right property inspector",
+      inspector_title: "Properties & Tool Options",
+      tool_portWire: "Wire", tip_tool_portWire: "Port-to-port auto-route wire & double-wall tube",
+      tool_portVector: "Vector", tip_tool_portVector: "Force / velocity vector (snaps to ports)",
+      tool_callout: "Callout", tip_tool_callout: "Leader-line callout annotation",
+      catalog_recent: "Recent", catalog_empty: "No matching items",
+      aria_asset_search: "Search physics apparatus and stamps",
+      wire_tool_title: "Port Wire / Double-Wall", wire_route: "Route", wire_double_wall: "Double-wall",
+      wire_halo: "Halo gap", wire_current: "Current arrow", wire_current_label: "Current label",
+      fill_pattern_label: "Pattern",
+      insp_quick_title: "Quick Actions",
+      insp_empty_hint: "Select any item on canvas to edit properties, or press K to search 56 physics items, stamps & 3D.",
+      insp_btn_physics: "Physics Library", insp_btn_studio: "Stamps & 3D", insp_btn_wire: "Port Wire", insp_btn_fit: "Fit View",
+      hint_placePhysics: "Click or drag to place item · RMB / Esc to Select",
+      hint_portWire: "Click or drag from a component port to target port to auto-route wire",
+      hint_portVector: "Drag from a port or point to draw a vector",
+      hint_calloutTool: "Drag from target point to label position to place callout",
     },
   };
 
@@ -1182,6 +1228,17 @@
     uiLang = lang === "en" ? "en" : "zh";
     try { lsSet(LS_LANG, uiLang); } catch (_) {}
     applyChromeLang();
+    const pieEl = document.getElementById("pieSlices");
+    if (pieEl) {
+      const zhDef = "120 | 甲 | 120°\n90 | 乙 | 90° | right\n150 | 丙 | x° | | hatch";
+      const enDef = "120 | A | 120°\n90 | B | 90° | right\n150 | C | x° | | hatch";
+      if (uiLang === "en" && pieEl.value.trim() === zhDef) pieEl.value = enDef;
+      else if (uiLang === "zh" && pieEl.value.trim() === enDef) pieEl.value = zhDef;
+    }
+    if (typeof renderStudioCategories === "function") renderStudioCategories();
+    if (typeof renderStudioRecent === "function") renderStudioRecent();
+    if (typeof renderStudioCatalog === "function") renderStudioCatalog();
+    if (typeof syncContextualFloats === "function") syncContextualFloats();
   }
 
   /** @type {{kind:string,x?:number,y?:number,x1?:number,y1?:number,x2?:number,y2?:number,label?:string}[]} */
@@ -1459,6 +1516,7 @@
 
   let history = [];
   let histIndex = -1;
+  let historyHasLiveEdit = false;
   const HIST_MAX = 80;
 
   let pendingLabelPoint = null;
@@ -2038,27 +2096,47 @@
     return false;
   }
 
-  /** Show/hide contextual floats beside the left rail. */
+  /** Show/hide contextual panels inside the Right Property Inspector. */
   function syncContextualFloats() {
     const styleFloat = document.getElementById("styleFloat");
+    const strokeStyleRow = document.getElementById("strokeStyleRow");
+    const labelSizeRow = document.getElementById("labelSizeRow");
+    const rightAngleSizeRow = document.getElementById("rightAngleSizeRow");
     const fillFloat = document.getElementById("fillFloat");
+    const fillModeBar = document.getElementById("fillModeBar");
+    const fillPatternSelect = document.getElementById("fillPatternSelect");
     const sectorFloat = document.getElementById("sectorFloat");
     const markFloat = document.getElementById("markFloat");
+    const btnFlipMark = document.getElementById("btnFlipMark");
     const lengthFloat = document.getElementById("lengthFloat");
     const shapeFloat = document.getElementById("shapeFloat");
     const circlePartFloat = document.getElementById("circlePartFloat");
     const alignFloat = document.getElementById("alignFloat");
+    const wireToolFloat = document.getElementById("wireToolFloat");
+    const emptyCard = document.getElementById("emptyInspectorCard");
+    const headerTitle = document.getElementById("inspectorHeaderTitle");
+
+    const strokeSel = selection.some((s) => STROKE_SEL_TYPES.has(s.type));
+    const labelSel = selection.some((s) => s.type === "label");
+    const raOrArcSel = selection.some((s) => s.type === "rightAngle" || s.type === "angleArc");
+    const showStroke = STROKE_TOOLS.has(tool) || (tool === "select" && strokeSel);
+    const showLabelSize = tool === "label" || (tool === "select" && labelSel);
+    const showMarkSize = tool === "rightAngle" || tool === "angleArc" || tool === "reflex" || (tool === "select" && raOrArcSel);
+
     if (styleFloat) {
-      const strokeSel = selection.some((s) => STROKE_SEL_TYPES.has(s.type));
-      const sizeSel = selection.some((s) => SIZE_SEL_TYPES.has(s.type));
-      const showStyle =
-        STROKE_TOOLS.has(tool) ||
-        SIZE_TOOLS.has(tool) ||
-        (tool === "select" && (strokeSel || sizeSel));
-      styleFloat.hidden = !showStyle;
+      styleFloat.hidden = !(showStroke || showLabelSize || showMarkSize);
+      if (strokeStyleRow) strokeStyleRow.hidden = !showStroke;
+      if (labelSizeRow) labelSizeRow.hidden = !showLabelSize;
+      if (rightAngleSizeRow) rightAngleSizeRow.hidden = !showMarkSize;
     }
     if (fillFloat) {
-      fillFloat.hidden = tool !== "fill";
+      const selFill = selection.some((s) => s.type === "fill");
+      fillFloat.hidden = !(tool === "fill" || (tool === "select" && selFill));
+      if (fillModeBar) fillModeBar.hidden = tool !== "fill";
+      if (fillPatternSelect && selFill) {
+        const fObj = fills.find((x) => x.id === selection.find((s) => s.type === "fill").id);
+        if (fObj) fillPatternSelect.value = normalizeFillPatternLocal(fObj.pattern);
+      }
     }
     if (sectorFloat) {
       const selSector = selection.some((s) => s.type === "sector");
@@ -2067,6 +2145,10 @@
     if (markFloat) {
       const selMark = selection.some((s) => MARK_SEL_TYPES.has(s.type));
       markFloat.hidden = !(MARK_MODE_TOOLS.has(tool) || (tool === "select" && selMark));
+      const onlyAngleArc =
+        (tool === "angleArc" && !selMark) ||
+        (tool === "select" && selMark && !selection.some((s) => s.type === "parallelMark" || s.type === "equalMark"));
+      if (btnFlipMark) btnFlipMark.hidden = onlyAngleArc;
     }
     if (lengthFloat) {
       const selLen = selection.some((s) => s.type === "lengthLabel");
@@ -2082,7 +2164,29 @@
     if (alignFloat) {
       alignFloat.hidden = !(tool === "select" && selectionHasAlignableItems());
     }
+    if (wireToolFloat) {
+      wireToolFloat.hidden = tool !== "portWire";
+    }
     syncParityFloats();
+    if (typeof syncStudioInspector === "function") syncStudioInspector();
+
+    const stack = document.getElementById("floatStack");
+    if (emptyCard && stack) {
+      const anyVisible = Array.from(stack.children).some(
+        (el) => el !== emptyCard && el.classList.contains("float-panel") && !el.hidden
+      );
+      emptyCard.hidden = anyVisible;
+    }
+    if (headerTitle) {
+      if (tool === "select" && selection.length === 1 && selection[0].type === "physics") {
+        const ph = physics.find((x) => x.id === selection[0].id);
+        headerTitle.textContent = ph ? (uiLang === "en" ? "Physics: " + ph.kind : "器材屬性 · " + ph.kind) : t("inspector_title");
+      } else if (tool === "select" && selection.length > 0) {
+        headerTitle.textContent = uiLang === "en" ? `Selection (${selection.length})` : `已選取（${selection.length} 項）`;
+      } else {
+        headerTitle.textContent = t("inspector_title");
+      }
+    }
   }
 
   function syncShapeModeUI() {
@@ -3618,6 +3722,10 @@
       tangent: t("hint_tangent"),
       circlePart: t("hint_circlePart"),
       shape: t("hint_shape"),
+      placePhysics: t("hint_placePhysics"),
+      portWire: t("hint_portWire"),
+      portVector: t("hint_portVector"),
+      calloutTool: t("hint_calloutTool"),
       fill:
         fillMode === "sector"
           ? t("hint_fill_sector")
@@ -3755,17 +3863,7 @@
       nextLetter,
       labelFontSize,
       rightAngleSize,
-      activeParallelGroup,
-      activeEqualGroup,
-      activeArcGroup,
-      gridSnap,
-      gridMode,
-      hideExportPoints,
       autoScaleText,
-      layers,
-      fillMode,
-      shapeMode,
-      circlePartMode,
     });
   }
 
@@ -3807,58 +3905,7 @@
     ellipses = data.ellipses || [];
     sectors = data.sectors || [];
     fills = sanitizeFillsForSave(data.fills || []);
-    if (data.activeParallelGroup != null) activeParallelGroup = data.activeParallelGroup ? 1 : 0;
-    if (data.activeEqualGroup != null) activeEqualGroup = data.activeEqualGroup ? 1 : 0;
-    if (data.activeArcGroup != null) activeArcGroup = data.activeArcGroup ? 1 : 0;
-    if (data.gridSnap != null) {
-      gridSnap = !!data.gridSnap;
-      if (chkGridSnap) chkGridSnap.checked = gridSnap;
-    }
-    if (data.gridMode === "square" || data.gridMode === "triangle") {
-      gridMode = data.gridMode;
-      syncGridModeUI();
-    }
-    if (data.hideExportPoints != null) {
-      hideExportPoints = !!data.hideExportPoints;
-      if (chkHideExportPoints) chkHideExportPoints.checked = hideExportPoints;
-    }
     if ("autoScaleText" in data) autoScaleText = data.autoScaleText === true;
-    if (data.layers && typeof data.layers === "object") {
-      layers = {
-        gridShow: data.layers.gridShow != null ? !!data.layers.gridShow : true,
-        gridLock: !!data.layers.gridLock,
-        coordsShow: data.layers.coordsShow != null ? !!data.layers.coordsShow : true,
-        coordsLock: !!data.layers.coordsLock,
-        helpersShow: data.layers.helpersShow != null ? !!data.layers.helpersShow : true,
-        helpersLock: data.layers.helpersLock != null ? !!data.layers.helpersLock : false,
-        solutionShow: data.layers.solutionShow != null ? !!data.layers.solutionShow : true,
-      };
-      if (Number.isInteger(Number(data.layers.solutionMaxStep)) && Number(data.layers.solutionMaxStep) > 0) {
-        layers.solutionMaxStep = Number(data.layers.solutionMaxStep);
-      }
-      syncLayersUI();
-    }
-    if (
-      data.fillMode === "sector" ||
-      data.fillMode === "segment" ||
-      data.fillMode === "polygon" ||
-      data.fillMode === "path"
-    ) {
-      fillMode = data.fillMode;
-      syncFillModeUI();
-    }
-    if (isShapeMode(data.shapeMode)) {
-      shapeMode = data.shapeMode;
-      syncShapeModeUI();
-    }
-    if (
-      data.circlePartMode === "chord" ||
-      data.circlePartMode === "diameter" ||
-      data.circlePartMode === "radius"
-    ) {
-      circlePartMode = data.circlePartMode;
-      syncCirclePartModeUI();
-    }
     nextLetter = data.nextLetter || "A";
     labelFontSize = clampLabelSize(data.labelFontSize || labelFontSize || DEFAULT_LABEL_SIZE);
     rightAngleSize = data.rightAngleSize || rightAngleSize || DEFAULT_RA_SIZE;
@@ -3874,51 +3921,76 @@
   }
 
   function pushHistory() {
-    history = history.slice(0, histIndex + 1);
-    history.push(snapshot());
-    if (history.length > HIST_MAX) history.shift();
-    histIndex = history.length - 1;
+    const cur = snapshot();
+    if (histIndex < 0 || history[histIndex] !== cur) {
+      history = history.slice(0, histIndex + 1);
+      history.push(cur);
+      if (history.length > HIST_MAX) history.shift();
+      histIndex = history.length - 1;
+    } else {
+      history = history.slice(0, histIndex + 1);
+    }
+    historyHasLiveEdit = true;
     refreshEditButtons();
   }
 
-  /** Make the history top equal the canvas. Drawing tools often leave the top one step behind. */
+  /** Commit current live canvas as a distinct history step (never overwrites previous step). */
   function commitLiveHistory() {
-    if (history[histIndex] === snapshot()) return;
-    pushHistory();
+    const cur = snapshot();
+    if (histIndex < 0 || history[histIndex] !== cur) {
+      history = history.slice(0, histIndex + 1);
+      history.push(cur);
+      if (history.length > HIST_MAX) history.shift();
+      histIndex = history.length - 1;
+    }
+    historyHasLiveEdit = false;
+    refreshEditButtons();
   }
 
   function undo() {
-    if (histIndex <= 0) return;
-    if (histIndex === history.length - 1) {
-      const cur = snapshot();
-      if (history[histIndex] !== cur) history.push(cur);
+    if (histIndex < 0) return;
+    const cur = snapshot();
+    if (history[histIndex] !== cur) {
+      history = history.slice(0, histIndex + 1);
+      history.push(cur);
+      if (history.length > HIST_MAX) {
+        history.shift();
+        histIndex = history.length - 2;
+      }
+      restore(history[histIndex]);
+      historyHasLiveEdit = false;
+      refreshEditButtons();
+      return;
     }
+    if (histIndex <= 0) return;
     histIndex--;
     restore(history[histIndex]);
+    historyHasLiveEdit = false;
     refreshEditButtons();
   }
 
   function redo() {
-    if (histIndex >= history.length - 1) return;
+    if (historyHasLiveEdit || histIndex >= history.length - 1) return;
     histIndex++;
-    // Drawing tools call pushHistory before they mutate, so the next slot is
-    // often a copy of the state undo just restored. Skip those copies and
-    // bring back the canvas undo left behind. Undo itself is unchanged.
     while (histIndex < history.length - 1 && history[histIndex] === history[histIndex - 1]) {
       histIndex++;
     }
     restore(history[histIndex]);
+    historyHasLiveEdit = false;
     refreshEditButtons();
   }
 
   function refreshEditButtons() {
-    document.getElementById("btnUndo").disabled = histIndex <= 0;
-    document.getElementById("btnRedo").disabled = histIndex >= history.length - 1;
+    const btnU = document.getElementById("btnUndo");
+    const btnR = document.getElementById("btnRedo");
+    if (btnU) btnU.disabled = !(histIndex > 0 || historyHasLiveEdit);
+    if (btnR) btnR.disabled = !(histIndex < history.length - 1 && !historyHasLiveEdit);
   }
 
   function initHistory() {
     history = [snapshot()];
     histIndex = 0;
+    historyHasLiveEdit = false;
     refreshEditButtons();
     markDocClean();
   }
@@ -4096,6 +4168,70 @@
     return cross < 0 ? -1 : 1;
   }
 
+  function nearestBoxWhiskerHit(wx, wy) {
+    const pad = 8 / view.scale;
+    for (let i = boxWhiskers.length - 1; i >= 0; i--) {
+      const bw = boxWhiskers[i];
+      if (!bw || !solutionShown(bw)) continue;
+      const bb = boxWhiskerBounds(bw);
+      if (!bb) continue;
+      if (wx >= bb.minX - pad && wx <= bb.maxX + pad && wy >= bb.minY - pad && wy <= bb.maxY + pad) {
+        return bw;
+      }
+    }
+    return null;
+  }
+
+  function nearestBarChartHit(wx, wy) {
+    const pad = 8 / view.scale;
+    for (let i = barCharts.length - 1; i >= 0; i--) {
+      const bc = barCharts[i];
+      if (!bc || !solutionShown(bc)) continue;
+      const bb = barChartBounds(bc);
+      if (!bb) continue;
+      if (wx >= bb.minX - pad && wx <= bb.maxX + pad && wy >= bb.minY - pad && wy <= bb.maxY + pad) {
+        return bc;
+      }
+    }
+    return null;
+  }
+
+  function translateBoxWhiskerRecord(bw, dx, dy) {
+    const out = structuredClone(bw);
+    const vert = out.orientation === "vertical";
+    if (vert) {
+      out.x = Number(out.x || 0) + dx;
+      for (const k of ["min", "q1", "median", "q3", "max"]) {
+        if (Number.isFinite(Number(out[k]))) out[k] = Number(out[k]) + dy;
+      }
+      if (Array.isArray(out.ticks)) {
+        out.ticks = out.ticks.map((t) =>
+          t && typeof t === "object" ? { ...t, pos: Number(t.pos) + dy } : Number(t) + dy
+        );
+      }
+      if (Array.isArray(out.outliers)) out.outliers = out.outliers.map((v) => Number(v) + dy);
+    } else {
+      out.y = Number(out.y || 0) + dy;
+      for (const k of ["min", "q1", "median", "q3", "max"]) {
+        if (Number.isFinite(Number(out[k]))) out[k] = Number(out[k]) + dx;
+      }
+      if (Array.isArray(out.ticks)) {
+        out.ticks = out.ticks.map((t) =>
+          t && typeof t === "object" ? { ...t, pos: Number(t.pos) + dx } : Number(t) + dx
+        );
+      }
+      if (Array.isArray(out.outliers)) out.outliers = out.outliers.map((v) => Number(v) + dx);
+    }
+    return out;
+  }
+
+  function translateBarChartRecord(bc, dx, dy) {
+    const out = structuredClone(bc);
+    if (Number.isFinite(Number(out.x))) out.x = Number(out.x) + dx;
+    if (Number.isFinite(Number(out.y))) out.y = Number(out.y) + dy;
+    return out;
+  }
+
   function hitTest(wx, wy) {
     const helpersOk = !!layers.helpersShow && !layers.helpersLock;
     const coordsOk = !!layers.coordsShow && !layers.coordsLock;
@@ -4129,6 +4265,10 @@
     if (fillHit) return { type: "fill", id: fillHit.id };
     const physHit = nearestPhysicsHit(wx, wy);
     if (physHit) return { type: "physics", id: physHit.id };
+    const bwHit = nearestBoxWhiskerHit(wx, wy);
+    if (bwHit) return { type: "boxWhisker", id: bwHit.id };
+    const bcHit = nearestBarChartHit(wx, wy);
+    if (bcHit) return { type: "barChart", id: bcHit.id };
     if (coordsOk) {
       const clab = nearestCoordCurveLabelHit(wx, wy);
       if (clab) return { type: "coordPlot", id: clab.plotId, curveId: clab.curveId, label: true };
@@ -4855,7 +4995,7 @@
     };
     stampDrawRole(ell);
     ellipses.push(ell);
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection([{ type: "ellipse", id: ellipses[ellipses.length - 1].id }]);
     draft = null;
     updateStatus();
@@ -4931,7 +5071,7 @@
     };
     stampDrawRole(sec);
     sectors.push(sec);
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection([{ type: "sector", id: sectors[sectors.length - 1].id }]);
     draft = null;
     updateStatus();
@@ -4964,7 +5104,7 @@
       const p = addPoint(world.x, world.y);
       if (p.id !== fromId) {
         created = addSegment(fromId, p.id, style, true);
-        history[histIndex] = snapshot();
+        commitLiveHistory();
       }
     }
     draft = null;
@@ -7422,10 +7562,23 @@
     }
   }
 
+  function drawSelectionBoxForBounds(bb) {
+    if (!bb) return;
+    const p0 = worldToScreen(bb.minX - 5, bb.minY - 5);
+    const p1 = worldToScreen(bb.maxX + 5, bb.maxY + 5);
+    ctx.save();
+    ctx.strokeStyle = darkCanvas ? "#7ec8f0" : "#1a4a6e";
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+    ctx.restore();
+  }
+
   function drawBoxWhisker(bw, highlight) {
     const toScreen = (wx, wy) => worldToScreen(wx, wy);
     const lw = LINE_WIDTH * (highlight ? 1.15 : 1);
     paintBoxWhisker(ctx, bw, toScreen, lw, edInk(highlight));
+    if (highlight) drawSelectionBoxForBounds(boxWhiskerBounds(bw));
   }
 
   function normalizeBarChartRecord(raw) {
@@ -7788,13 +7941,17 @@
 
   function drawBarChart(bc, highlight) {
     if (bc && (bc.kind === "ogive" || bc.kind === "histogram" || bc.kind === "dots" || bc.kind === "stemLeaf")) {
-      if (solutionShown(bc)) paintStatChart(ctx, bc);
+      if (solutionShown(bc)) {
+        paintStatChart(ctx, bc);
+        if (highlight) drawSelectionBoxForBounds(barChartBounds(bc));
+      }
       return;
     }
     const toScreen = (wx, wy) => worldToScreen(wx, wy);
     const lw = LINE_WIDTH * (highlight ? 1.15 : 1);
     const fontPx = clampLabelSize(labelFontSize) * Math.min(Math.max(view.scale, 0.7), 1.4);
     paintBarChart(ctx, bc, toScreen, lw, fontPx, edInk(highlight));
+    if (highlight) drawSelectionBoxForBounds(barChartBounds(bc));
   }
 
   function svgBarChart(bc, toS, scale) {
@@ -8675,7 +8832,7 @@
     });
     ensureCoordPlot(plot);
     delete plot.curveType;
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection([{ type: "coordPlot", id: plot.id }]);
     statusHint.textContent = t("hint_coord_placed");
     return true;
@@ -8692,7 +8849,7 @@
     stampDrawRole(firstCurve);
     plot.curves = [firstCurve];
     coordPlots.push(plot);
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection([{ type: "coordPlot", id: plot.id }]);
     updateStatus();
     draw();
@@ -8927,7 +9084,7 @@
     if (withTick && !midTicks.some((m) => m.segmentId === seg.id && m.pointId === pt.id)) {
       midTicks.push(stampDrawRole({ id: uid(), segmentId: seg.id, pointId: pt.id }));
     }
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection([{ type: "point", id: pt.id }]);
     openLabelPrompt(pt.id, labelText || takeNextLetter());
     return pt;
@@ -10333,6 +10490,7 @@
   }
 
   function normalizeLengthStyle(v) {
+    if (v === "exam-dim" || v === "examDim" || v === "exam" || v === 5 || v === "5") return "exam-dim";
     if (v === "dim" || v === 2 || v === "2") return "dim";
     if (v === "arcs" || v === 3 || v === "3") return "arcs";
     if (v === "ends" || v === "endArcs" || v === 4 || v === "4") return "ends";
@@ -10514,6 +10672,44 @@
       return;
     }
 
+    if (style === "exam-dim") {
+      const tick = Math.max(4.5, 6.0 * scaleMul);
+      const arrow = Math.max(5.5, 7.2 * scaleMul);
+      const pad = Math.max(4.5, fontPx * 0.42);
+      const gap = approxLengthTextWidth(ll.text, fontPx) + pad * 2;
+      const halfGap = Math.min(Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.42, gap / 2);
+      const px = -dy;
+      const py = dx;
+      const thinLw = Math.max(0.85, lw * 0.8);
+      c.save();
+      c.strokeStyle = ink;
+      c.lineWidth = thinLw;
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      c.setLineDash([]);
+      c.beginPath();
+      c.moveTo(p0.x - px * tick, p0.y - py * tick);
+      c.lineTo(p0.x + px * tick, p0.y + py * tick);
+      c.moveTo(p1.x - px * tick, p1.y - py * tick);
+      c.lineTo(p1.x + px * tick, p1.y + py * tick);
+      c.moveTo(p0.x + dx * arrow * 0.8, p0.y + dy * arrow * 0.8);
+      c.lineTo(mx - dx * halfGap, my - dy * halfGap);
+      c.moveTo(mx + dx * halfGap, my + dy * halfGap);
+      c.lineTo(p1.x - dx * arrow * 0.8, p1.y - dy * arrow * 0.8);
+      // Open slender chevrons at p0 and p1
+      const wing = arrow * 0.36;
+      c.moveTo(p0.x + dx * arrow + px * wing, p0.y + dy * arrow + py * wing);
+      c.lineTo(p0.x, p0.y);
+      c.lineTo(p0.x + dx * arrow - px * wing, p0.y + dy * arrow - py * wing);
+      c.moveTo(p1.x - dx * arrow + px * wing, p1.y - dy * arrow + py * wing);
+      c.lineTo(p1.x, p1.y);
+      c.lineTo(p1.x - dx * arrow - px * wing, p1.y - dy * arrow - py * wing);
+      c.stroke();
+      c.restore();
+      paintLabelText(c, ll.text, mx, my, fontPx, ink, withHalo, 0);
+      return;
+    }
+
     if (style === "arcs") {
       // Parallel bow beside segment with mid gap for the value
       const pad = Math.max(4, fontPx * 0.35);
@@ -10655,6 +10851,22 @@
       out += `<line x1="${g1.x.toFixed(2)}" y1="${g1.y.toFixed(2)}" x2="${along1.x.toFixed(2)}" y2="${along1.y.toFixed(2)}" stroke="${inkHex}" stroke-width="${lw}"/>\n`;
       out += svgArrowHead(p0.x, p0.y, -dx, -dy, arrow, inkHex);
       out += svgArrowHead(p1.x, p1.y, dx, dy, arrow, inkHex);
+    } else if (style === "exam-dim") {
+      const tick = Math.max(4.5, 6.0 * scaleMul);
+      const arrow = Math.max(5.5, 7.2 * scaleMul);
+      const pad = Math.max(4.5, fontPx * 0.42);
+      const gap = approxLengthTextWidth(ll.text, fontPx) + pad * 2;
+      const halfGap = Math.min(Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.42, gap / 2);
+      const px = -dy;
+      const py = dx;
+      const thinLw = (Number(lw) * 0.8).toFixed(2);
+      const wing = arrow * 0.36;
+      out += `<line x1="${(p0.x - px * tick).toFixed(2)}" y1="${(p0.y - py * tick).toFixed(2)}" x2="${(p0.x + px * tick).toFixed(2)}" y2="${(p0.y + py * tick).toFixed(2)}" stroke="${inkHex}" stroke-width="${thinLw}"/>\n`;
+      out += `<line x1="${(p1.x - px * tick).toFixed(2)}" y1="${(p1.y - py * tick).toFixed(2)}" x2="${(p1.x + px * tick).toFixed(2)}" y2="${(p1.y + py * tick).toFixed(2)}" stroke="${inkHex}" stroke-width="${thinLw}"/>\n`;
+      out += `<line x1="${(p0.x + dx * arrow * 0.8).toFixed(2)}" y1="${(p0.y + dy * arrow * 0.8).toFixed(2)}" x2="${(mx - dx * halfGap).toFixed(2)}" y2="${(my - dy * halfGap).toFixed(2)}" stroke="${inkHex}" stroke-width="${thinLw}"/>\n`;
+      out += `<line x1="${(mx + dx * halfGap).toFixed(2)}" y1="${(my + dy * halfGap).toFixed(2)}" x2="${(p1.x - dx * arrow * 0.8).toFixed(2)}" y2="${(p1.y - dy * arrow * 0.8).toFixed(2)}" stroke="${inkHex}" stroke-width="${thinLw}"/>\n`;
+      out += `<polyline points="${(p0.x + dx * arrow + px * wing).toFixed(2)},${(p0.y + dy * arrow + py * wing).toFixed(2)} ${p0.x.toFixed(2)},${p0.y.toFixed(2)} ${(p0.x + dx * arrow - px * wing).toFixed(2)},${(p0.y + dy * arrow - py * wing).toFixed(2)}" fill="none" stroke="${inkHex}" stroke-width="${thinLw}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
+      out += `<polyline points="${(p1.x - dx * arrow + px * wing).toFixed(2)},${(p1.y - dy * arrow + py * wing).toFixed(2)} ${p1.x.toFixed(2)},${p1.y.toFixed(2)} ${(p1.x - dx * arrow - px * wing).toFixed(2)},${(p1.y - dy * arrow - py * wing).toFixed(2)}" fill="none" stroke="${inkHex}" stroke-width="${thinLw}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
     } else if (style === "arcs") {
       const pad = Math.max(4, fontPx * 0.35);
       const gap = approxLengthTextWidth(ll.text, fontPx) + pad * 2;
@@ -10684,7 +10896,7 @@
       out += `<path d="${markPath(sa)}" fill="none" stroke="${inkHex}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
       out += `<path d="${markPath(sb)}" fill="none" stroke="${inkHex}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
     }
-    const deg = (ang * 180) / Math.PI;
+    const deg = style === "exam-dim" ? 0 : (ang * 180) / Math.PI;
     const halo = Math.max(3.5, fontPx * 0.28);
     let lx = labelX;
     let ly = labelY;
@@ -21807,6 +22019,91 @@
       return null;
     }
 
+    const STANDARD_SVG_GRADIENTS = {
+      "sd-grad-cylinderH": '<linearGradient id="sd-grad-cylinderH" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#c8c8c8"/><stop offset="28%" stop-color="#f7f7f7"/><stop offset="65%" stop-color="#e0e0e0"/><stop offset="100%" stop-color="#b4b4b4"/></linearGradient>',
+      "sd-grad-cylinderV": '<linearGradient id="sd-grad-cylinderV" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#c8c8c8"/><stop offset="28%" stop-color="#f7f7f7"/><stop offset="65%" stop-color="#e0e0e0"/><stop offset="100%" stop-color="#b4b4b4"/></linearGradient>',
+      "sd-grad-sphere": '<radialGradient id="sd-grad-sphere" cx="35%" cy="32%" r="68%"><stop offset="0%" stop-color="#ffffff"/><stop offset="52%" stop-color="#dcdcdc"/><stop offset="100%" stop-color="#9e9e9e"/></radialGradient>',
+      "sd-grad-metal": '<linearGradient id="sd-grad-metal" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f2f2f2"/><stop offset="48%" stop-color="#d4d4d4"/><stop offset="100%" stop-color="#b2b2b2"/></linearGradient>',
+      "sd-grad-glass": '<linearGradient id="sd-grad-glass" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#e6eef4"/><stop offset="50%" stop-color="#ffffff"/><stop offset="100%" stop-color="#dce7f0"/></linearGradient>',
+      "sd-grad-water": '<linearGradient id="sd-grad-water" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#eef4f8"/><stop offset="100%" stop-color="#d4e2ec"/></linearGradient>',
+      "sd-grad-fadeRight": '<linearGradient id="sd-grad-fadeRight" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#666666" stop-opacity="0.72"/><stop offset="100%" stop-color="#666666" stop-opacity="0.02"/></linearGradient>',
+      "sd-grad-fadeLeft": '<linearGradient id="sd-grad-fadeLeft" x1="100%" y1="0%" x2="0%" y2="0%"><stop offset="0%" stop-color="#666666" stop-opacity="0.72"/><stop offset="100%" stop-color="#666666" stop-opacity="0.02"/></linearGradient>',
+    };
+    const PHYSICS_KINDS = new Set([
+      "circuitComponent", "wire", "vector", "surface", "block", "pulley", "spring",
+      "lens", "ray", "wave", "slits", "eye", "spectrumStrip", "wavefront",
+      "particleWave", "acoustic", "fieldRegion", "parallelPlates", "coil", "magnet",
+      "rotationArrow", "particle", "energyLevels", "cro", "pivot", "springBalance",
+      "ruler", "retortStand", "hollowArrow", "thermometer", "beaker", "pistonCylinder",
+      "serpentineCoil", "eyeCrossSection", "ultrasoundProbe", "celestial", "solenoid3D",
+      "commutator3D", "lens3D", "ultrasoundSetup", "aScanPlot", "labStand3D", "meter3D",
+      "knifeSwitch", "humanSilhouette", "analogClock", "stamp", "isoBox", "isoCylinder",
+      "isoHelix", "isoFiberBundle", "spline", "pixelGrid", "callout", "subfigure", "zoomCallout",
+    ]);
+    function normalizePhysicsItem(raw) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        throw new Error("physics item must be an object");
+      }
+      switch (String(raw.kind || "")) {
+        case "circuitComponent": return normalizeCircuitComponent(raw);
+        case "wire": return normalizeWire(raw);
+        case "vector": return normalizeVector(raw);
+        case "surface": return normalizeSurface(raw);
+        case "block": return normalizeBlock(raw);
+        case "pulley": return normalizePulley(raw);
+        case "spring": return normalizeSpring(raw);
+        case "lens": return normalizeLens(raw);
+        case "ray": return normalizeRay(raw);
+        case "wave": return normalizeWave(raw);
+        case "slits": return normalizeSlits(raw);
+        case "eye": return normalizeEye(raw);
+        case "spectrumStrip": return normalizeSpectrumStrip(raw);
+        case "wavefront": return normalizeWavefront(raw);
+        case "particleWave": return normalizeParticleWave(raw);
+        case "acoustic": return normalizeAcoustic(raw);
+        case "fieldRegion": return normalizeFieldRegion(raw);
+        case "parallelPlates": return normalizeParallelPlates(raw);
+        case "coil": return normalizeCoil(raw);
+        case "magnet": return normalizeMagnet(raw);
+        case "rotationArrow": return normalizeRotationArrow(raw);
+        case "particle": return normalizeParticle(raw);
+        case "energyLevels": return normalizeEnergyLevels(raw);
+        case "cro": return normalizeCRO(raw);
+        case "pivot": return normalizePivot(raw);
+        case "springBalance": return normalizeSpringBalance(raw);
+        case "ruler": return normalizeRuler(raw);
+        case "retortStand": return normalizeRetortStand(raw);
+        case "hollowArrow": return normalizeHollowArrow(raw);
+        case "thermometer": return normalizeThermometer(raw);
+        case "beaker": return normalizeBeaker(raw);
+        case "pistonCylinder": return normalizePistonCylinder(raw);
+        case "serpentineCoil": return normalizeSerpentineCoil(raw);
+        case "eyeCrossSection": return normalizeEyeCrossSection(raw);
+        case "ultrasoundProbe": return normalizeUltrasoundProbe(raw);
+        case "celestial": return normalizeCelestial(raw);
+        case "solenoid3D": return normalizeSolenoid3D(raw);
+        case "commutator3D": return normalizeCommutator3D(raw);
+        case "lens3D": return normalizeLens3D(raw);
+        case "ultrasoundSetup": return normalizeUltrasoundSetup(raw);
+        case "aScanPlot": return normalizeAScanPlot(raw);
+        case "labStand3D": return normalizeLabStand3D(raw);
+        case "meter3D": return normalizeMeter3D(raw);
+        case "knifeSwitch": return normalizeKnifeSwitch(raw);
+        case "humanSilhouette": return normalizeHumanSilhouette(raw);
+        case "analogClock": return normalizeAnalogClock(raw);
+        case "stamp": return normalizeStamp(raw);
+        case "isoBox": return normalizeIsoBox(raw);
+        case "isoCylinder": return normalizeIsoCylinder(raw);
+        case "isoHelix": return normalizeIsoHelix(raw);
+        case "isoFiberBundle": return normalizeIsoFiberBundle(raw);
+        case "spline": return normalizeSpline(raw);
+        case "pixelGrid": return normalizePixelGrid(raw);
+        case "callout": return normalizeCallout(raw);
+        case "subfigure": return normalizeSubfigure(raw);
+        case "zoomCallout": return normalizeZoomCallout(raw);
+        default: throw new Error("physics: unknown kind " + String(raw.kind || ""));
+      }
+    }
     function physicsItemParts(item) {
       if (!item || typeof item !== "object") return emptyParts();
       switch (item.kind) {
@@ -21943,11 +22240,29 @@
       }
       return out;
     }
-    return { physicsItemParts, physicsItemBounds, translatePhysicsItem };
+    return {
+      physicsItemParts,
+      physicsItemBounds,
+      translatePhysicsItem,
+      normalizePhysicsItem,
+      getPhysicsPorts,
+      resolvePortRef,
+      CIRCUIT_COMPONENTS,
+      STAMP_NAMES,
+      PHYSICS_KINDS,
+      STANDARD_SVG_GRADIENTS,
+      STROKE_WEIGHTS,
+      canonicalComponentType,
+      canonicalStampName,
+      weightMultiplier,
+      shouldItalicizePlainText,
+    };
   })();
   /* @@PHYSICS_ENGINE_END@@ */
 
   const PHYSICS_BG_KINDS = new Set(["fieldRegion", "surface", "parallelPlates"]);
+  const PHYSICS_CONTAINER_KINDS = new Set(["subfigure", "zoomCallout"]);
+  const PHYSICS_LINEAR_KINDS = new Set(["wire", "ray", "vector", "wavefront", "callout", "spline"]);
 
   function physicsPartsOf(item) {
     if (diagramMod && typeof diagramMod.physicsItemParts === "function") {
@@ -21970,10 +22285,47 @@
     return PHYSICS_ENGINE.translatePhysicsItem(item, dx, dy);
   }
 
+  function normalizePhysicsRecord(raw) {
+    if (diagramMod && typeof diagramMod.normalizePhysicsItem === "function") {
+      return diagramMod.normalizePhysicsItem(raw);
+    }
+    return PHYSICS_ENGINE.normalizePhysicsItem(raw);
+  }
+
+  function physicsPortsOf(item) {
+    if (diagramMod && typeof diagramMod.getPhysicsPorts === "function") {
+      return diagramMod.getPhysicsPorts(item);
+    }
+    return PHYSICS_ENGINE.getPhysicsPorts(item);
+  }
+
+  function resolvePhysicsPort(ref) {
+    const doc = { physics, points };
+    if (diagramMod && typeof diagramMod.resolvePortRef === "function") {
+      return diagramMod.resolvePortRef(doc, ref);
+    }
+    return PHYSICS_ENGINE.resolvePortRef(doc, ref);
+  }
+
+  function sortedPhysicsLayers() {
+    const bg = [];
+    const fg = [];
+    for (let i = 0; i < physics.length; i++) {
+      const ph = physics[i];
+      if (!ph) continue;
+      const entry = { ph, z: Number.isFinite(Number(ph.zIndex)) ? Number(ph.zIndex) : 0, idx: i };
+      if (PHYSICS_BG_KINDS.has(ph.kind) && ph.zIndex == null) bg.push(entry);
+      else if (Number.isFinite(Number(ph.zIndex)) && Number(ph.zIndex) < 0) bg.push(entry);
+      else fg.push(entry);
+    }
+    bg.sort((a, b) => a.z - b.z || a.idx - b.idx);
+    fg.sort((a, b) => a.z - b.z || a.idx - b.idx);
+    return { bg, fg };
+  }
+
   function nearestPhysicsHit(wx, wy) {
     const pad = 6 / view.scale;
     const lineTol = 9 / view.scale;
-    const LINEAR_KINDS = new Set(["wire", "ray", "vector", "wavefront"]);
     let best = null;
     let bestScore = Infinity;
     for (let i = physics.length - 1; i >= 0; i--) {
@@ -21982,7 +22334,7 @@
       const bb = physicsBoundsOf(item);
       if (!bb) continue;
       if (wx < bb.minX - pad || wx > bb.maxX + pad || wy < bb.minY - pad || wy > bb.maxY + pad) continue;
-      if (LINEAR_KINDS.has(item.kind)) {
+      if (PHYSICS_LINEAR_KINDS.has(item.kind) || PHYSICS_CONTAINER_KINDS.has(item.kind)) {
         const parts = physicsPartsOf(item);
         let minD = Infinity;
         for (const l of parts.lines || []) {
@@ -21993,13 +22345,29 @@
           for (let k = 0; k < pts.length - 1; k++) {
             minD = Math.min(minD, distToSegment({ x: wx, y: wy }, pts[k], pts[k + 1]));
           }
+          if (pl.closed && pts.length >= 2) {
+            minD = Math.min(minD, distToSegment({ x: wx, y: wy }, pts[pts.length - 1], pts[0]));
+          }
+        }
+        for (const pg of parts.polygons || []) {
+          const pts = pg.points || [];
+          for (let k = 0; k < pts.length; k++) {
+            minD = Math.min(minD, distToSegment({ x: wx, y: wy }, pts[k], pts[(k + 1) % pts.length]));
+          }
         }
         for (const a of parts.arcs || []) {
           const dr = Math.abs(Math.hypot(wx - a.cx, wy - a.cy) - a.r);
           minD = Math.min(minD, dr);
         }
+        for (const tx of parts.texts || []) {
+          const fs = Number(tx.size) > 0 ? Number(tx.size) : 14;
+          const tw = Math.max(fs, String(tx.text || "").length * fs * 0.56);
+          const dx = Math.abs(wx - tx.x);
+          const dy = Math.abs(wy - tx.y);
+          if (dx <= tw * 0.65 && dy <= fs * 0.75) minD = Math.min(minD, 2 / view.scale);
+        }
         if (minD > lineTol) continue;
-        const score = minD * 20;
+        const score = PHYSICS_CONTAINER_KINDS.has(item.kind) ? 5000 + minD * 20 : minD * 20;
         if (score < bestScore) {
           bestScore = score;
           best = item;
@@ -22016,13 +22384,68 @@
     return best;
   }
 
+  function makeCanvasPhysicsGradient(c, gradName, x0, y0, x1, y1) {
+    const w = Math.max(1, x1 - x0);
+    const h = Math.max(1, y1 - y0);
+    if (gradName === "cylinderH") {
+      const g = c.createLinearGradient(x0, y0, x1, y0);
+      g.addColorStop(0, "#c8c8c8"); g.addColorStop(0.28, "#f7f7f7");
+      g.addColorStop(0.65, "#e0e0e0"); g.addColorStop(1, "#b4b4b4");
+      return g;
+    }
+    if (gradName === "cylinderV") {
+      const g = c.createLinearGradient(x0, y0, x0, y1);
+      g.addColorStop(0, "#c8c8c8"); g.addColorStop(0.28, "#f7f7f7");
+      g.addColorStop(0.65, "#e0e0e0"); g.addColorStop(1, "#b4b4b4");
+      return g;
+    }
+    if (gradName === "sphere") {
+      const cx = x0 + w * 0.35, cy = y0 + h * 0.32, r = Math.max(w, h) * 0.68;
+      const g = c.createRadialGradient(cx, cy, Math.max(1, r * 0.05), cx, cy, Math.max(2, r));
+      g.addColorStop(0, "#ffffff"); g.addColorStop(0.52, "#dcdcdc"); g.addColorStop(1, "#9e9e9e");
+      return g;
+    }
+    if (gradName === "metal") {
+      const g = c.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, "#f2f2f2"); g.addColorStop(0.48, "#d4d4d4"); g.addColorStop(1, "#b2b2b2");
+      return g;
+    }
+    if (gradName === "glass") {
+      const g = c.createLinearGradient(x0, y0, x1, y0);
+      g.addColorStop(0, "#e6eef4"); g.addColorStop(0.5, "#ffffff"); g.addColorStop(1, "#dce7f0");
+      return g;
+    }
+    if (gradName === "water") {
+      const g = c.createLinearGradient(x0, y0, x0, y1);
+      g.addColorStop(0, "#eef4f8"); g.addColorStop(1, "#d4e2ec");
+      return g;
+    }
+    if (gradName === "fadeRight") {
+      const g = c.createLinearGradient(x0, y0, x1, y0);
+      g.addColorStop(0, "rgba(102,102,102,0.72)"); g.addColorStop(1, "rgba(102,102,102,0.02)");
+      return g;
+    }
+    if (gradName === "fadeLeft") {
+      const g = c.createLinearGradient(x1, y0, x0, y0);
+      g.addColorStop(0, "rgba(102,102,102,0.72)"); g.addColorStop(1, "rgba(102,102,102,0.02)");
+      return g;
+    }
+    return "#dcdcdc";
+  }
+
   function paintPhysicsItem(c, item, toScreen, baseLw, worldScale, inkHex, paperHex, highlight) {
     if (!item || !solutionShown(item)) return;
     const parts = physicsPartsOf(item);
-    const fillOf = (fk) => {
+    const weightMul = PHYSICS_ENGINE.weightMultiplier ? PHYSICS_ENGINE.weightMultiplier(item.weight, 1) : 1;
+    const effLw = baseLw * weightMul;
+    const itemHalo = item.halo === true;
+    const fillOf = (fk, x0, y0, x1, y1) => {
       if (fk === "ink") return inkHex;
       if (fk === "paper") return paperHex;
       if (fk === "gray") return darkCanvas && paperHex !== "#ffffff" ? "rgba(255,255,255,0.16)" : "rgba(102,102,102,0.2)";
+      if (typeof fk === "string" && fk.startsWith("grad:")) {
+        return makeCanvasPhysicsGradient(c, fk.slice(5), x0, y0, x1, y1);
+      }
       if (typeof fk === "string" && /^(?:#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/.test(fk)) return fk;
       return null;
     };
@@ -22039,15 +22462,21 @@
     const drawPg = (pg) => {
       const pts = pg.points || [];
       if (pts.length < 3) return;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       c.beginPath();
       const s0 = toScreen(pts[0].x, pts[0].y);
       c.moveTo(s0.x, s0.y);
+      minX = maxX = s0.x; minY = maxY = s0.y;
       for (let i = 1; i < pts.length; i++) {
         const si = toScreen(pts[i].x, pts[i].y);
         c.lineTo(si.x, si.y);
+        if (si.x < minX) minX = si.x;
+        if (si.y < minY) minY = si.y;
+        if (si.x > maxX) maxX = si.x;
+        if (si.y > maxY) maxY = si.y;
       }
       c.closePath();
-      const fill = fillOf(pg.fill);
+      const fill = fillOf(pg.fill, minX, minY, maxX, maxY);
       if (fill) {
         c.fillStyle = fill;
         c.fill();
@@ -22055,7 +22484,7 @@
       const st = strokeOf(pg.stroke);
       if (st) {
         c.strokeStyle = st;
-        c.lineWidth = baseLw * (pg.strokeMult != null ? pg.strokeMult : 1);
+        c.lineWidth = effLw * (pg.strokeMult != null ? pg.strokeMult : 1);
         c.lineJoin = "round";
         c.setLineDash(dashFor(pg.style));
         c.stroke();
@@ -22064,11 +22493,23 @@
     const drawLn = (l) => {
       const a = toScreen(l.x1, l.y1);
       const b = toScreen(l.x2, l.y2);
+      const lw = effLw * (l.strokeMult != null ? l.strokeMult : 1);
+      const useHalo = l.halo === true || (l.halo !== false && itemHalo && (!l.style || l.style === "solid"));
+      if (useHalo) {
+        c.beginPath();
+        c.moveTo(a.x, a.y);
+        c.lineTo(b.x, b.y);
+        c.strokeStyle = paperHex;
+        c.lineWidth = lw * 2.6;
+        c.lineCap = "round";
+        c.setLineDash([]);
+        c.stroke();
+      }
       c.beginPath();
       c.moveTo(a.x, a.y);
       c.lineTo(b.x, b.y);
       c.strokeStyle = strokeOf(l.stroke) || inkHex;
-      c.lineWidth = baseLw * (l.strokeMult != null ? l.strokeMult : 1);
+      c.lineWidth = lw;
       c.lineCap = l.cap || (l.style && l.style !== "solid" ? "butt" : "round");
       c.setLineDash(dashFor(l.style));
       c.stroke();
@@ -22076,22 +22517,40 @@
     const drawPl = (pl) => {
       const pts = pl.points || [];
       if (pts.length < 2) return;
-      c.beginPath();
-      const s0 = toScreen(pts[0].x, pts[0].y);
-      c.moveTo(s0.x, s0.y);
-      for (let i = 1; i < pts.length; i++) {
-        const si = toScreen(pts[i].x, pts[i].y);
-        c.lineTo(si.x, si.y);
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      const screenPts = pts.map((p) => {
+        const s = toScreen(p.x, p.y);
+        if (s.x < minX) minX = s.x;
+        if (s.y < minY) minY = s.y;
+        if (s.x > maxX) maxX = s.x;
+        if (s.y > maxY) maxY = s.y;
+        return s;
+      });
+      const lw = effLw * (pl.strokeMult != null ? pl.strokeMult : 1);
+      const useHalo = !pl.closed && (pl.halo === true || (pl.halo !== false && itemHalo));
+      if (useHalo) {
+        c.beginPath();
+        c.moveTo(screenPts[0].x, screenPts[0].y);
+        for (let i = 1; i < screenPts.length; i++) c.lineTo(screenPts[i].x, screenPts[i].y);
+        c.strokeStyle = paperHex;
+        c.lineWidth = lw * 2.6;
+        c.lineCap = "round";
+        c.lineJoin = "round";
+        c.setLineDash([]);
+        c.stroke();
       }
+      c.beginPath();
+      c.moveTo(screenPts[0].x, screenPts[0].y);
+      for (let i = 1; i < screenPts.length; i++) c.lineTo(screenPts[i].x, screenPts[i].y);
       if (pl.closed) c.closePath();
-      const fill = fillOf(pl.fill);
+      const fill = fillOf(pl.fill, minX, minY, maxX, maxY);
       if (fill) {
         c.fillStyle = fill;
         c.fill();
       }
       c.strokeStyle = strokeOf(pl.stroke) || inkHex;
-      c.lineWidth = baseLw * (pl.strokeMult != null ? pl.strokeMult : 1);
-      c.lineCap = pl.style && pl.style !== "solid" ? "butt" : "round";
+      c.lineWidth = lw;
+      c.lineCap = pl.linecap || (pl.style && pl.style !== "solid" ? "butt" : "round");
       c.lineJoin = "round";
       c.setLineDash(dashFor(pl.style));
       c.stroke();
@@ -22101,7 +22560,7 @@
       const sr = cir.r * worldScale;
       c.beginPath();
       c.arc(sc.x, sc.y, sr, 0, Math.PI * 2);
-      const fill = fillOf(cir.fill);
+      const fill = fillOf(cir.fill, sc.x - sr, sc.y - sr, sc.x + sr, sc.y + sr);
       if (fill) {
         c.fillStyle = fill;
         c.fill();
@@ -22110,7 +22569,7 @@
       const st = sm > 0 ? strokeOf(cir.stroke) : null;
       if (st) {
         c.strokeStyle = st;
-        c.lineWidth = baseLw * sm;
+        c.lineWidth = effLw * sm;
         c.setLineDash(dashFor(cir.style));
         c.stroke();
       }
@@ -22118,10 +22577,21 @@
     const drawArc = (arc) => {
       const sc = toScreen(arc.cx, arc.cy);
       const sr = arc.r * worldScale;
+      const lw = effLw * (arc.strokeMult != null ? arc.strokeMult : 1);
+      const useHalo = arc.halo === true || (arc.halo !== false && itemHalo);
+      if (useHalo) {
+        c.beginPath();
+        c.arc(sc.x, sc.y, sr, arc.a0, arc.a1, !!arc.ccw);
+        c.strokeStyle = paperHex;
+        c.lineWidth = lw * 2.6;
+        c.lineCap = "round";
+        c.setLineDash([]);
+        c.stroke();
+      }
       c.beginPath();
       c.arc(sc.x, sc.y, sr, arc.a0, arc.a1, !!arc.ccw);
       c.strokeStyle = strokeOf(arc.stroke) || inkHex;
-      c.lineWidth = baseLw * (arc.strokeMult != null ? arc.strokeMult : 1);
+      c.lineWidth = lw;
       c.lineCap = "round";
       c.setLineDash(dashFor(arc.style));
       c.stroke();
@@ -22131,15 +22601,25 @@
       const sp = toScreen(tx.x, tx.y);
       const fs = (Number(tx.size) > 0 ? Number(tx.size) : 14) * (worldScale * 0.75);
       const align = tx.anchor === "start" ? "left" : tx.anchor === "end" ? "right" : "center";
+      const wantItalic =
+        tx.italic === true
+          ? true
+          : tx.italic === false
+            ? false
+            : tx.italicIfPlain === false
+              ? false
+              : PHYSICS_ENGINE.shouldItalicizePlainText
+                ? PHYSICS_ENGINE.shouldItalicizePlainText(tx.text || "")
+                : false;
       const deg = Number(tx.rotate);
       if (Number.isFinite(deg) && deg !== 0) {
         c.save();
         c.translate(sp.x, sp.y);
         c.rotate((deg * Math.PI) / 180);
-        paintMathOrPlain(c, tx.text || "", 0, 0, fs, inkHex, true, align, "middle", !!tx.bold, tx.italicIfPlain !== false);
+        paintMathOrPlain(c, tx.text || "", 0, 0, fs, inkHex, true, align, "middle", !!tx.bold, wantItalic);
         c.restore();
       } else {
-        paintMathOrPlain(c, tx.text || "", sp.x, sp.y, fs, inkHex, true, align, "middle", !!tx.bold, tx.italicIfPlain !== false);
+        paintMathOrPlain(c, tx.text || "", sp.x, sp.y, fs, inkHex, true, align, "middle", !!tx.bold, wantItalic);
       }
     };
 
@@ -22152,9 +22632,12 @@
       const queue = [];
       let seq = 0;
       for (const pg of parts.polygons || []) queue.push({ k: "pg", el: pg, z: pg.z != null ? pg.z : 0, seq: seq++ });
+      for (const cir of parts.circles || []) {
+        const defZ = cir.fill === "paper" || cir.fill === "gray" ? 1 : 4;
+        queue.push({ k: "c", el: cir, z: cir.z != null ? cir.z : defZ, seq: seq++ });
+      }
       for (const l of parts.lines || []) queue.push({ k: "l", el: l, z: l.z != null ? l.z : 2, seq: seq++ });
       for (const pl of parts.polylines || []) queue.push({ k: "pl", el: pl, z: pl.z != null ? pl.z : 3, seq: seq++ });
-      for (const cir of parts.circles || []) queue.push({ k: "c", el: cir, z: cir.z != null ? cir.z : 4, seq: seq++ });
       for (const arc of parts.arcs || []) queue.push({ k: "a", el: arc, z: arc.z != null ? arc.z : 5, seq: seq++ });
       for (const tx of parts.texts || []) queue.push({ k: "t", el: tx, z: tx.z != null ? tx.z : 100, seq: seq++ });
       queue.sort((a, b) => a.z - b.z || a.seq - b.seq);
@@ -22168,9 +22651,14 @@
       }
     } else {
       for (const pg of parts.polygons || []) drawPg(pg);
+      for (const cir of parts.circles || []) {
+        if (cir.fill === "paper" || cir.fill === "gray") drawCir(cir);
+      }
       for (const l of parts.lines || []) drawLn(l);
       for (const pl of parts.polylines || []) drawPl(pl);
-      for (const cir of parts.circles || []) drawCir(cir);
+      for (const cir of parts.circles || []) {
+        if (cir.fill !== "paper" && cir.fill !== "gray") drawCir(cir);
+      }
       for (const arc of parts.arcs || []) drawArc(arc);
       c.setLineDash([]);
       for (const tx of parts.texts || []) drawTx(tx);
@@ -22206,11 +22694,18 @@
     if (!item || !solutionShown(item)) return "";
     const parts = physicsPartsOf(item);
     const inkHex = paperInk(item);
-    const baseSw = LINE_WIDTH * scale * 0.75;
+    const weightMul = PHYSICS_ENGINE.weightMultiplier ? PHYSICS_ENGINE.weightMultiplier(item.weight, 1) : 1;
+    const baseSw = LINE_WIDTH * scale * 0.75 * weightMul;
+    const itemHalo = item.halo === true;
+    const grads = PHYSICS_ENGINE.STANDARD_SVG_GRADIENTS || {};
     const fillOf = (fk) => {
       if (fk === "ink") return inkHex;
       if (fk === "paper") return "#ffffff";
       if (fk === "gray") return "rgba(102,102,102,0.2)";
+      if (typeof fk === "string" && fk.startsWith("grad:")) {
+        const gid = "sd-grad-" + fk.slice(5);
+        return grads[gid] ? `url(#${gid})` : "#dcdcdc";
+      }
       if (typeof fk === "string" && /^(?:#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/.test(fk)) return fk;
       return "none";
     };
@@ -22232,16 +22727,27 @@
     };
     const emitLn = (l) => {
       const a = toS(l.x1, l.y1), b = toS(l.x2, l.y2);
-      const sw = (baseSw * (l.strokeMult != null ? l.strokeMult : 1)).toFixed(2);
+      const swNum = baseSw * (l.strokeMult != null ? l.strokeMult : 1);
+      const sw = swNum.toFixed(2);
       const cap = l.cap || (l.style && l.style !== "solid" ? "butt" : "round");
-      return `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${strokeOf(l.stroke)}" stroke-width="${sw}" stroke-linecap="${cap}"${dashAttr(l.style)} />\n`;
+      const useHalo = l.halo === true || (l.halo !== false && itemHalo && (!l.style || l.style === "solid"));
+      const haloEl = useHalo
+        ? `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="#ffffff" stroke-width="${(swNum * 2.6).toFixed(2)}" stroke-linecap="round" />\n`
+        : "";
+      return `${haloEl}<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${strokeOf(l.stroke)}" stroke-width="${sw}" stroke-linecap="${cap}"${dashAttr(l.style)} />\n`;
     };
     const emitPl = (pl) => {
       const pts = (pl.points || []).map((p) => { const s = toS(p.x, p.y); return `${s.x.toFixed(2)},${s.y.toFixed(2)}`; });
       if (pts.length < 2) return "";
-      const sw = (baseSw * (pl.strokeMult != null ? pl.strokeMult : 1)).toFixed(2);
+      const swNum = baseSw * (pl.strokeMult != null ? pl.strokeMult : 1);
+      const sw = swNum.toFixed(2);
+      const cap = pl.linecap || (pl.style && pl.style !== "solid" ? "butt" : "round");
       const tag = pl.closed ? "polygon" : "polyline";
-      return `<${tag} points="${pts.join(" ")}" fill="${fillOf(pl.fill)}" stroke="${strokeOf(pl.stroke)}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${dashAttr(pl.style)} />\n`;
+      const useHalo = !pl.closed && (pl.halo === true || (pl.halo !== false && itemHalo));
+      const haloEl = useHalo
+        ? `<polyline points="${pts.join(" ")}" fill="none" stroke="#ffffff" stroke-width="${(swNum * 2.6).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" />\n`
+        : "";
+      return `${haloEl}<${tag} points="${pts.join(" ")}" fill="${fillOf(pl.fill)}" stroke="${strokeOf(pl.stroke)}" stroke-width="${sw}" stroke-linecap="${cap}" stroke-linejoin="round"${dashAttr(pl.style)} />\n`;
     };
     const emitCir = (cir) => {
       const sc = toS(cir.cx, cir.cy);
@@ -22262,8 +22768,14 @@
       while (sweepSpan > Math.PI * 2 + 1e-6) sweepSpan -= Math.PI * 2;
       const large = sweepSpan > Math.PI ? 1 : 0;
       const sweep = arc.ccw ? 0 : 1;
-      const sw = (baseSw * (arc.strokeMult != null ? arc.strokeMult : 1)).toFixed(2);
-      return `<path d="M${p0x.toFixed(2)},${p0y.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${p1x.toFixed(2)},${p1y.toFixed(2)}" fill="none" stroke="${strokeOf(arc.stroke)}" stroke-width="${sw}" stroke-linecap="round"${dashAttr(arc.style)} />\n`;
+      const swNum = baseSw * (arc.strokeMult != null ? arc.strokeMult : 1);
+      const sw = swNum.toFixed(2);
+      const dStr = `M${p0x.toFixed(2)},${p0y.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${p1x.toFixed(2)},${p1y.toFixed(2)}`;
+      const useHalo = arc.halo === true || (arc.halo !== false && itemHalo);
+      const haloEl = useHalo
+        ? `<path d="${dStr}" fill="none" stroke="#ffffff" stroke-width="${(swNum * 2.6).toFixed(2)}" stroke-linecap="round" />\n`
+        : "";
+      return `${haloEl}<path d="${dStr}" fill="none" stroke="${strokeOf(arc.stroke)}" stroke-width="${sw}" stroke-linecap="round"${dashAttr(arc.style)} />\n`;
     };
     const emitTx = (tx) => {
       const sp = toS(tx.x, tx.y);
@@ -22273,7 +22785,17 @@
       const rot = Number.isFinite(deg) && deg !== 0 ? `transform="rotate(${formatRotateDeg(deg)}, ${sp.x.toFixed(2)}, ${sp.y.toFixed(2)})" ` : "";
       const bold = tx.bold ? 'font-weight="bold" ' : "";
       const attrs = `${rot}${bold}fill="${inkHex}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill"`;
-      return svgMathTextTag(tx.text || "", sp.x, sp.y, fs.toFixed(1), attrs, tx.anchor || "middle", "middle", tx.italicIfPlain !== false);
+      const wantItalic =
+        tx.italic === true
+          ? true
+          : tx.italic === false
+            ? false
+            : tx.italicIfPlain === false
+              ? false
+              : PHYSICS_ENGINE.shouldItalicizePlainText
+                ? PHYSICS_ENGINE.shouldItalicizePlainText(tx.text || "")
+                : false;
+      return svgMathTextTag(tx.text || "", sp.x, sp.y, fs.toFixed(1), attrs, tx.anchor || "middle", "middle", wantItalic);
     };
 
     const hasZ = ["polygons", "lines", "polylines", "circles", "arcs", "texts"].some((k) =>
@@ -22284,9 +22806,12 @@
       const queue = [];
       let seq = 0;
       for (const pg of parts.polygons || []) queue.push({ k: "pg", el: pg, z: pg.z != null ? pg.z : 0, seq: seq++ });
+      for (const cir of parts.circles || []) {
+        const defZ = cir.fill === "paper" || cir.fill === "gray" ? 1 : 4;
+        queue.push({ k: "c", el: cir, z: cir.z != null ? cir.z : defZ, seq: seq++ });
+      }
       for (const l of parts.lines || []) queue.push({ k: "l", el: l, z: l.z != null ? l.z : 2, seq: seq++ });
       for (const pl of parts.polylines || []) queue.push({ k: "pl", el: pl, z: pl.z != null ? pl.z : 3, seq: seq++ });
-      for (const cir of parts.circles || []) queue.push({ k: "c", el: cir, z: cir.z != null ? cir.z : 4, seq: seq++ });
       for (const arc of parts.arcs || []) queue.push({ k: "a", el: arc, z: arc.z != null ? arc.z : 5, seq: seq++ });
       for (const tx of parts.texts || []) queue.push({ k: "t", el: tx, z: tx.z != null ? tx.z : 100, seq: seq++ });
       queue.sort((a, b) => a.z - b.z || a.seq - b.seq);
@@ -22300,9 +22825,14 @@
       }
     } else {
       for (const pg of parts.polygons || []) out += emitPg(pg);
+      for (const cir of parts.circles || []) {
+        if (cir.fill === "paper" || cir.fill === "gray") out += emitCir(cir);
+      }
       for (const l of parts.lines || []) out += emitLn(l);
       for (const pl of parts.polylines || []) out += emitPl(pl);
-      for (const cir of parts.circles || []) out += emitCir(cir);
+      for (const cir of parts.circles || []) {
+        if (cir.fill !== "paper" && cir.fill !== "gray") out += emitCir(cir);
+      }
       for (const arc of parts.arcs || []) out += emitArc(arc);
       for (const tx of parts.texts || []) out += emitTx(tx);
     }
@@ -22345,12 +22875,13 @@
     for (const sec of sectors) {
       drawSector(sec, isSelected("sector", sec.id));
     }
-    for (const ph of physics) {
-      if (ph && PHYSICS_BG_KINDS.has(ph.kind)) drawPhysicsItem(ph, isSelected("physics", ph.id));
+    const { bg: bgPhysics, fg: fgPhysics } = sortedPhysicsLayers();
+    for (const { ph } of bgPhysics) {
+      drawPhysicsItem(ph, isSelected("physics", ph.id));
     }
     drawDedupedSegments();
-    for (const ph of physics) {
-      if (ph && !PHYSICS_BG_KINDS.has(ph.kind)) drawPhysicsItem(ph, isSelected("physics", ph.id));
+    for (const { ph } of fgPhysics) {
+      drawPhysicsItem(ph, isSelected("physics", ph.id));
     }
     if (layers.helpersShow) {
       for (const mt of midTicks) drawMidTick(mt);
@@ -22397,9 +22928,12 @@
     }
 
     drawGuides();
+    if (typeof drawStudioOverlays === "function") drawStudioOverlays();
     drawExportCropOverlay();
     drawSnapHalo();
     ctx.restore();
+    const zoomBtn = document.getElementById("btnZoomReset");
+    if (zoomBtn) zoomBtn.textContent = Math.round(view.scale * 100) + "%";
   }
 
   // ——— Interaction ———
@@ -22522,6 +23056,10 @@
 
     if (e.button !== 0) return;
 
+    if (typeof handleStudioPointerDown === "function" && handleStudioPointerDown(e, world)) {
+      return;
+    }
+
     if (tool === "exportCrop") {
       draft = {
         kind: "exportCrop",
@@ -22601,7 +23139,15 @@
         // Multi-drag points / geometry. Labels & marks are helpers-layer:
         // when unlocked, drag their own offsets/sides — do not drag host points.
         const pointIds = new Set();
+        const physIds = new Set();
+        const bwIds = new Set();
+        const bcIds = new Set();
+        const textIds = new Set();
         for (const s of selection) {
+          if (s.type === "physics") { physIds.add(s.id); continue; }
+          if (s.type === "boxWhisker") { bwIds.add(s.id); continue; }
+          if (s.type === "barChart") { bcIds.add(s.id); continue; }
+          if (s.type === "text") { textIds.add(s.id); continue; }
           if (isHelpersLayerItem(s.type)) continue;
           if (s.type === "point") pointIds.add(s.id);
           else if (s.type === "segment") {
@@ -22631,17 +23177,45 @@
             }
           }
         }
-        if (pointIds.size) {
+        if (pointIds.size || (physIds.size && (bwIds.size || bcIds.size || textIds.size)) || bwIds.size || bcIds.size) {
           const origins = {};
           for (const id of pointIds) {
             const p = pointById(id);
             if (p) origins[id] = { x: p.x, y: p.y };
           }
+          const physOrigins = [...physIds]
+            .map((id) => {
+              const ph = physics.find((x) => x.id === id);
+              return ph ? { id, orig: structuredClone(ph) } : null;
+            })
+            .filter(Boolean);
+          const bwOrigins = [...bwIds]
+            .map((id) => {
+              const bw = boxWhiskers.find((x) => x.id === id);
+              return bw ? { id, orig: structuredClone(bw) } : null;
+            })
+            .filter(Boolean);
+          const bcOrigins = [...bcIds]
+            .map((id) => {
+              const bc = barCharts.find((x) => x.id === id);
+              return bc ? { id, orig: structuredClone(bc) } : null;
+            })
+            .filter(Boolean);
+          const textOrigins = [...textIds]
+            .map((id) => {
+              const tx = texts.find((x) => x.id === id);
+              return tx ? { id, x0: tx.x, y0: tx.y } : null;
+            })
+            .filter(Boolean);
           drag = {
             kind: "multi",
             startWx: world.x,
             startWy: world.y,
             origins,
+            physOrigins,
+            bwOrigins,
+            bcOrigins,
+            textOrigins,
             moved: false,
           };
         } else if (hit.type === "label") {
@@ -23070,7 +23644,7 @@
           extendLines: true,
         };
       }
-      history[histIndex] = snapshot();
+      commitLiveHistory();
       setSelection([{ type: "point", id: pt.id }]);
       openLabelPrompt(pt.id, nextLetter);
       updateStatus();
@@ -23130,7 +23704,7 @@
       footPt.construction = { kind: "foot", from: from.id, a: a.id, b: b.id };
     }
     const altitude = addSegment(from.id, footPt.id, style, true);
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     const sel = [{ type: "point", id: footPt.id }];
     if (altitude) sel.unshift({ type: "segment", id: altitude.id });
     setSelection(sel);
@@ -23201,7 +23775,7 @@
     }
     if (!endId) endId = addPoint(end.x, from.y, true).id;
     const seg = addSegment(from.id, endId, "solid", true);
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection(
       seg ? [{ type: "segment", id: seg.id }] : [{ type: "point", id: endId }]
     );
@@ -23260,7 +23834,7 @@
     if (aPt && !aPt.construction) aPt.construction = { ...tangentRec, end: "a" };
     if (bPt && !bPt.construction) bPt.construction = { ...tangentRec, end: "b" };
     const seg = addSegment(aId, bId, style, true);
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection(seg ? [{ type: "segment", id: seg.id }] : [{ type: "point", id: aId }]);
     updateStatus();
     draw();
@@ -23572,7 +24146,7 @@
       });
     }
     if (spec.nextLetter) nextLetter = spec.nextLetter;
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     selectCreatedSince(before);
     updateStatus();
     draw();
@@ -23621,7 +24195,7 @@
       const cir = { id: uid(), centerId: cId, throughId: tId, style };
       stampDrawRole(cir);
       circles.push(cir);
-      history[histIndex] = snapshot();
+      commitLiveHistory();
       setSelection([{ type: "circle", id: cir.id }]);
       updateStatus();
       draw();
@@ -23642,7 +24216,7 @@
       };
       stampDrawRole(sec);
       sectors.push(sec);
-      history[histIndex] = snapshot();
+      commitLiveHistory();
       const sel = [{ type: "sector", id: sec.id }];
       if (seg) sel.push({ type: "segment", id: seg.id });
       setSelection(sel);
@@ -23662,7 +24236,7 @@
       const seg = addSegment(a, b, edgeStyle, true);
       if (seg) newSegs.push({ type: "segment", id: seg.id });
     }
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection(newSegs.length ? newSegs : ids.map((id) => ({ type: "point", id })));
     updateStatus();
     draw();
@@ -23729,7 +24303,7 @@
         bId = addPoint(endTouch.x, endTouch.y, true, null, true).id;
       }
       const seg = addSegment(aId, bId, style, true);
-      history[histIndex] = snapshot();
+      commitLiveHistory();
       setSelection(seg ? [{ type: "segment", id: seg.id }] : [{ type: "point", id: aId }]);
       updateStatus();
       draw();
@@ -23753,7 +24327,7 @@
       const aId = addPoint(a.x, a.y, true, null, true).id;
       const bId = addPoint(b.x, b.y, true, null, true).id;
       const seg = addSegment(aId, bId, style, true);
-      history[histIndex] = snapshot();
+      commitLiveHistory();
       setSelection(seg ? [{ type: "segment", id: seg.id }] : [{ type: "point", id: aId }]);
       updateStatus();
       draw();
@@ -23785,7 +24359,7 @@
       rId = addPoint(rim.x, rim.y, true, null, true).id;
     }
     const seg = addSegment(cId, rId, style, true);
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection(seg ? [{ type: "segment", id: seg.id }] : [{ type: "point", id: rId }]);
     updateStatus();
     draw();
@@ -23960,7 +24534,7 @@
       footId = addPoint(from.x, foot.y, true).id;
     }
     const seg = addSegment(from.id, footId, "dotted", true);
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection(
       seg ? [{ type: "segment", id: seg.id }] : [{ type: "point", id: footId }]
     );
@@ -24045,6 +24619,24 @@
         hits.push({ type: "physics", id: ph.id });
       }
     }
+    for (const bw of boxWhiskers) {
+      if (!bw || !solutionShown(bw)) continue;
+      const bb = boxWhiskerBounds(bw);
+      if (!bb) continue;
+      const mx = (bb.minX + bb.maxX) / 2, my = (bb.minY + bb.maxY) / 2;
+      if (mx >= x0 && mx <= x1 && my >= y0 && my <= y1) {
+        hits.push({ type: "boxWhisker", id: bw.id });
+      }
+    }
+    for (const bc of barCharts) {
+      if (!bc || !solutionShown(bc)) continue;
+      const bb = barChartBounds(bc);
+      if (!bb) continue;
+      const mx = (bb.minX + bb.maxX) / 2, my = (bb.minY + bb.maxY) / 2;
+      if (mx >= x0 && mx <= x1 && my >= y0 && my <= y1) {
+        hits.push({ type: "barChart", id: bc.id });
+      }
+    }
     if (additive) {
       const map = new Map(selection.map((s) => [s.type + ":" + s.id, s]));
       for (const h of hits) map.set(h.type + ":" + h.id, h);
@@ -24070,6 +24662,10 @@
 
     updateHoverSnap(world.x, world.y);
 
+    if (typeof handleStudioPointerMove === "function" && handleStudioPointerMove(e, world)) {
+      return;
+    }
+
     if (drag && drag.kind === "multi") {
       if (!drag.moved) {
         pushHistory();
@@ -24081,7 +24677,7 @@
         dx = Math.round(dx / GRID_SIZE) * GRID_SIZE;
         dy = Math.round(dy / GRID_SIZE) * GRID_SIZE;
       }
-      const ids = Object.keys(drag.origins);
+      const ids = Object.keys(drag.origins || {});
       for (const id of ids) {
         const p = pointById(id);
         const o = drag.origins[id];
@@ -24091,14 +24687,15 @@
         }
       }
       // Alignment guides from primary selected point
+      let adx = 0, ady = 0;
       const primaryId =
         (selected && selected.type === "point" && selected.id) ||
         ids[0];
-      const primary = pointById(primaryId);
+      const primary = primaryId ? pointById(primaryId) : null;
       if (primary) {
         const snapped = updateAlignGuidesForPoint(primary.x, primary.y, new Set(ids));
-        const adx = snapped.x - primary.x;
-        const ady = snapped.y - primary.y;
+        adx = snapped.x - primary.x;
+        ady = snapped.y - primary.y;
         if (adx || ady) {
           for (const id of ids) {
             const p = pointById(id);
@@ -24109,7 +24706,26 @@
           }
         }
       }
-      if (diagramMod && typeof diagramMod.recomputeConstructions === "function") {
+      for (const entry of drag.physOrigins || []) {
+        const idx = physics.findIndex((x) => x.id === entry.id);
+        if (idx >= 0) physics[idx] = translatePhysicsRecord(entry.orig, dx + adx, dy + ady);
+      }
+      for (const entry of drag.bwOrigins || []) {
+        const idx = boxWhiskers.findIndex((x) => x.id === entry.id);
+        if (idx >= 0) boxWhiskers[idx] = translateBoxWhiskerRecord(entry.orig, dx + adx, dy + ady);
+      }
+      for (const entry of drag.bcOrigins || []) {
+        const idx = barCharts.findIndex((x) => x.id === entry.id);
+        if (idx >= 0) barCharts[idx] = translateBarChartRecord(entry.orig, dx + adx, dy + ady);
+      }
+      for (const item of drag.textOrigins || []) {
+        const tx = texts.find((x) => x.id === item.id);
+        if (tx) {
+          tx.x = item.x0 + dx + adx;
+          tx.y = item.y0 + dy + ady;
+        }
+      }
+      if (ids.length && diagramMod && typeof diagramMod.recomputeConstructions === "function") {
         diagramMod.recomputeConstructions(buildProjectData(), ids);
       }
       draw();
@@ -24466,6 +25082,9 @@
         if (tool === "hand" || spaceDown) canvas.classList.add("space-pan");
       }
     }
+    if (typeof handleStudioPointerUp === "function" && handleStudioPointerUp(e)) {
+      return;
+    }
     if (draft && draft.kind === "perpendicular") {
       if (e) {
         if (draft.pointerId != null && e.pointerId !== draft.pointerId) return;
@@ -24514,7 +25133,7 @@
       finishExportCrop();
       return;
     }
-    if (drag && drag.moved) history[histIndex] = snapshot();
+    if (drag && drag.moved) commitLiveHistory();
     drag = null;
     clearAlignGuides();
     draw();
@@ -25495,8 +26114,9 @@
         body += `<path d="${d}" fill="${hexToRgba(paint.color, paint.opacity)}" stroke="none" />\n`;
       }
     }
-    for (const ph of physics) {
-      if (ph && PHYSICS_BG_KINDS.has(ph.kind)) body += svgPhysicsFallback(ph, toS, scale);
+    const { bg: bgPhysSvg, fg: fgPhysSvg } = sortedPhysicsLayers();
+    for (const { ph } of bgPhysSvg) {
+      body += svgPhysicsFallback(ph, toS, scale);
     }
     for (const seg of segments) {
       if (!solutionShown(seg) || seg.hidden === true) continue;
@@ -25669,8 +26289,8 @@
     for (const bc of barCharts) {
       body += svgBarChart(bc, toS, scale);
     }
-    for (const ph of physics) {
-      if (ph && !PHYSICS_BG_KINDS.has(ph.kind)) body += svgPhysicsFallback(ph, toS, scale);
+    for (const { ph } of fgPhysSvg) {
+      body += svgPhysicsFallback(ph, toS, scale);
     }
 
     for (const cir of circles) {
@@ -25802,9 +26422,15 @@
       }
     }
 
+    const gradDefs = Object.entries(PHYSICS_ENGINE.STANDARD_SVG_GRADIENTS || {})
+      .filter(([gid]) => body.includes(`url(#${gid})`))
+      .map(([, markup]) => markup)
+      .join("\n");
+    const defsBlock = gradDefs ? `<defs>\n${gradDefs}\n</defs>\n` : "";
+
     const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${w.toFixed(0)}" height="${h.toFixed(0)}" viewBox="0 0 ${w.toFixed(2)} ${h.toFixed(2)}">
-<rect width="100%" height="100%" fill="#ffffff"/>
+${defsBlock}<rect width="100%" height="100%" fill="#ffffff"/>
 ${body}</svg>`;
 
     const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
@@ -26171,7 +26797,7 @@ ${body}</svg>`;
     pendingRatioSeg = null;
     pendingArcLabelId = null;
     pendingLengthSeg = null;
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     syncSectorModeUI();
     syncFillPresetUI();
     syncFillModeUI();
@@ -26714,6 +27340,7 @@ ${body}</svg>`;
       midTick: midTicks,
       boxWhisker: boxWhiskers,
       barChart: barCharts,
+      physics: physics,
     };
     const out = [];
     for (const sel of selection) {
@@ -27538,7 +28165,7 @@ ${body}</svg>`;
 
   function finishTemplateInsert(before, letterAfter) {
     if (letterAfter) nextLetter = letterAfter;
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     selectCreatedSince(before);
     setTool("select");
     draw();
@@ -29202,6 +29829,16 @@ ${body}</svg>`;
     refreshCustomTemplateMenu();
     templateMenu.removeAttribute("hidden");
     btnTemplateMenu.setAttribute("aria-expanded", "true");
+    // Clamp templateMenu inside viewport so it is never clipped on left or right
+    try {
+      templateMenu.style.left = "0px";
+      templateMenu.style.right = "auto";
+      const r = templateMenu.getBoundingClientRect();
+      if (r.right > window.innerWidth - 10) {
+        const shift = r.right - (window.innerWidth - 10);
+        templateMenu.style.left = Math.max(-r.left + 10, -shift) + "px";
+      }
+    } catch (_) {}
     const search = document.getElementById("dseSearch");
     loadDiagramModule()
       .then(() => {
@@ -29250,6 +29887,10 @@ ${body}</svg>`;
     const btnRecent = document.getElementById("btnRecentMenu");
     if (recentMenuEl) recentMenuEl.setAttribute("hidden", "");
     if (btnRecent) btnRecent.setAttribute("aria-expanded", "false");
+    const layersMenuEl = document.getElementById("layersMenu");
+    const btnLayers = document.getElementById("btnLayersMenu");
+    if (layersMenuEl) layersMenuEl.setAttribute("hidden", "");
+    if (btnLayers) btnLayers.setAttribute("aria-expanded", "false");
     exportMenu.removeAttribute("hidden");
     btnExportMenu.setAttribute("aria-expanded", "true");
   }
@@ -29723,6 +30364,10 @@ ${body}</svg>`;
     const sectorIds = new Set();
     const fillIds = new Set();
     const physicsIds = new Set();
+    const textIds = new Set();
+    const bwIds = new Set();
+    const bcIds = new Set();
+    const cpIds = new Set();
     for (const s of selection) {
       if (s.type === "point") pointIds.add(s.id);
       else if (s.type === "segment") {
@@ -29760,10 +30405,18 @@ ${body}</svg>`;
         if (lab) pointIds.add(lab.pointId);
       } else if (s.type === "physics") {
         physicsIds.add(s.id);
+      } else if (s.type === "text") {
+        textIds.add(s.id);
+      } else if (s.type === "boxWhisker") {
+        bwIds.add(s.id);
+      } else if (s.type === "barChart") {
+        bcIds.add(s.id);
+      } else if (s.type === "coordPlot") {
+        cpIds.add(s.id);
       }
     }
-    if (!pointIds.size && !segIds.size && !circleIds.size && !ellipseIds.size && !sectorIds.size && !fillIds.size && !physicsIds.size) {
-      statusHint.textContent = "目前選取無法複製（請選點／線／圓／橢圓／弧／填色）";
+    if (!pointIds.size && !segIds.size && !circleIds.size && !ellipseIds.size && !sectorIds.size && !fillIds.size && !physicsIds.size && !textIds.size && !bwIds.size && !bcIds.size && !cpIds.size) {
+      statusHint.textContent = uiLang === "en" ? "Nothing selected to duplicate" : "目前選取無法複製";
       return;
     }
     pushHistory();
@@ -29801,6 +30454,8 @@ ${body}</svg>`;
         throughId: t,
         style: cir.style || "solid",
       };
+      if (cir.role === "solution" || cir.role === "question") nc.role = cir.role;
+      if (cir.color) nc.color = cir.color;
       circles.push(nc);
       newSel.push({ type: "circle", id: nc.id });
     }
@@ -29819,6 +30474,8 @@ ${body}</svg>`;
         style: el.style || "solid",
         backDashed: !!el.backDashed,
       };
+      if (el.role === "solution" || el.role === "question") ne.role = el.role;
+      if (el.color) ne.color = el.color;
       ellipses.push(ne);
       newSel.push({ type: "ellipse", id: ne.id });
     }
@@ -29837,6 +30494,8 @@ ${body}</svg>`;
         style: sec.style || "solid",
         mode: sec.mode === "sector" ? "sector" : "arc",
       };
+      if (sec.role === "solution" || sec.role === "question") ns.role = sec.role;
+      if (sec.color) ns.color = sec.color;
       sectors.push(ns);
       newSel.push({ type: "sector", id: ns.id });
     }
@@ -29884,6 +30543,9 @@ ${body}</svg>`;
           opacity: Number.isFinite(Number(f.opacity)) ? Number(f.opacity) : 0.2,
         };
       }
+      if (f.role === "solution" || f.role === "question") nf.role = f.role;
+      if (f.pattern && f.pattern !== "solid") nf.pattern = f.pattern;
+      if (f.hatchSpacing != null) nf.hatchSpacing = f.hatchSpacing;
       fills.push(nf);
       newSel.push({ type: "fill", id: nf.id });
     }
@@ -29902,7 +30564,40 @@ ${body}</svg>`;
       physics.push(cloned);
       newSel.push({ type: "physics", id: cloned.id });
     }
-    history[histIndex] = snapshot();
+    for (const id of textIds) {
+      const tx = texts.find((x) => x.id === id);
+      if (!tx) continue;
+      const nt = { ...structuredClone(tx), id: uid(), x: tx.x + offset, y: tx.y + offset };
+      texts.push(nt);
+      newSel.push({ type: "text", id: nt.id });
+    }
+    for (const id of bwIds) {
+      const bw = boxWhiskers.find((x) => x.id === id);
+      if (!bw) continue;
+      const nb = translateBoxWhiskerRecord(bw, offset, offset);
+      nb.id = uid();
+      boxWhiskers.push(nb);
+      newSel.push({ type: "boxWhisker", id: nb.id });
+    }
+    for (const id of bcIds) {
+      const bc = barCharts.find((x) => x.id === id);
+      if (!bc) continue;
+      const nc = translateBarChartRecord(bc, offset, offset);
+      nc.id = uid();
+      barCharts.push(nc);
+      newSel.push({ type: "barChart", id: nc.id });
+    }
+    for (const id of cpIds) {
+      const cp = coordPlots.find((x) => x.id === id);
+      if (!cp) continue;
+      const nc = structuredClone(cp);
+      nc.id = uid();
+      nc.ox = (nc.ox || 0) + offset;
+      nc.oy = (nc.oy || 0) + offset;
+      coordPlots.push(nc);
+      newSel.push({ type: "coordPlot", id: nc.id });
+    }
+    commitLiveHistory();
     suspendDrawRole = false;
     setSelection(newSel);
     updateStatus();
@@ -30082,6 +30777,10 @@ ${body}</svg>`;
       }
     }
     if (e.key === "Enter") {
+      if (typeof commitStudioSplineDraft === "function" && commitStudioSplineDraft()) {
+        e.preventDefault();
+        return;
+      }
       if (commitBearingNorthOnly()) {
         e.preventDefault();
         return;
@@ -30164,6 +30863,11 @@ ${body}</svg>`;
     }
     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
       let k = e.key.length === 1 ? e.key.toLowerCase() : "";
+      if (k === "k") {
+        e.preventDefault();
+        if (typeof openStudioQuickSearch === "function") openStudioQuickSearch();
+        return;
+      }
       if (e.key === "?" || (e.shiftKey && e.key === "/")) k = "?";
       if (!k) return;
       for (const [id, key] of Object.entries(shortcuts)) {
@@ -30219,13 +30923,14 @@ ${body}</svg>`;
       btn.addEventListener("click", () => activateToolButton(btn));
     });
   }
-  document.querySelectorAll(".mark-group-btn").forEach((btn) => {
+  document.querySelectorAll("[data-sector-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (btn.dataset.sectorMode) {
-        setSectorMode(btn.dataset.sectorMode);
-        if (tool !== "sector") setTool("sector");
-        return;
-      }
+      setSectorMode(btn.dataset.sectorMode);
+      if (tool !== "sector") setTool("sector");
+    });
+  });
+  document.querySelectorAll("[data-mark-group]").forEach((btn) => {
+    btn.addEventListener("click", () => {
       setActiveMarkGroup(Number(btn.dataset.markGroup) || 0);
     });
   });
@@ -30601,6 +31306,10 @@ ${body}</svg>`;
     if (typeof closeExportMenu === "function") closeExportMenu();
     if (typeof closeJsonMenu === "function") closeJsonMenu();
     closeTemplateMenu();
+    const layersMenuEl = document.getElementById("layersMenu");
+    const btnLayers = document.getElementById("btnLayersMenu");
+    if (layersMenuEl) layersMenuEl.setAttribute("hidden", "");
+    if (btnLayers) btnLayers.setAttribute("aria-expanded", "false");
     renderRecentMenu();
     if (recentMenu) recentMenu.hidden = false;
     if (btnRecentMenu) btnRecentMenu.setAttribute("aria-expanded", "true");
@@ -30695,7 +31404,7 @@ ${body}</svg>`;
             stroke: lengthMarkStyle === "arcs" ? lengthMarkStroke : undefined,
           }))
         );
-      history[histIndex] = snapshot();
+      commitLiveHistory();
       const ll = lengthLabels.find((l) => l.segmentId === segId);
       if (ll) setSelection([{ type: "lengthLabel", id: ll.id }]);
       draw();
@@ -30818,7 +31527,7 @@ ${body}</svg>`;
       nextLetter = labText;
       bumpLetter();
     }
-    history[histIndex] = snapshot();
+    commitLiveHistory();
     setSelection([{ type: "point", id: pt.id }]);
     draw();
   });
@@ -30891,6 +31600,10 @@ ${body}</svg>`;
     if (hit && hit.type === "coordPlot") {
       setSelection([hit]);
       openCoordDialog(hit.id);
+      e.preventDefault();
+      return;
+    }
+    if (typeof handleStudioDblClick === "function" && handleStudioDblClick(hit)) {
       e.preventDefault();
     }
   });
@@ -30971,6 +31684,1448 @@ ${body}</svg>`;
       if (coordDialog) coordDialog.close();
       draw();
     });
+  }
+
+  // ——— v14.0 Studio UI: Searchable 56-Kind Physics/Stamps/3D Catalog, Port Routing & Property Inspector ———
+  const LS_ASSET_RECENT = "simple-diagram-asset-recent-v14";
+  const LS_INSPECTOR_OPEN = "simple-diagram-inspector-open-v14";
+
+  const STUDIO_CATEGORIES = [
+    { id: "all", zh: "全部", en: "All", tab: "both" },
+    { id: "circuits", zh: "電路", en: "Circuits", tab: "physics" },
+    { id: "mechanics", zh: "力學與熱", en: "Mech/Heat", tab: "physics" },
+    { id: "optics", zh: "光波聲", en: "Optics/Wave", tab: "physics" },
+    { id: "em", zh: "電磁原子", en: "EM/Atomic", tab: "physics" },
+    { id: "lab", zh: "實驗醫學", en: "Lab/Med", tab: "physics" },
+    { id: "stamps", zh: "圖章(16)", en: "Stamps", tab: "studio" },
+    { id: "iso3d", zh: "3D軸測", en: "3D Iso", tab: "studio" },
+    { id: "annotations", zh: "標註網格", en: "Annot/Grid", tab: "studio" },
+  ];
+
+  const ASSET_CATALOG = [
+    // --- Circuits (22 IEC circuit components + double-wall tube + meter3D + knifeSwitch) ---
+    { id: "cc_cell", cat: "circuits", zh: "乾電池", en: "Cell", tags: "battery dc power 電源", place: "twoPoint", sample: { kind: "circuitComponent", component: "cell", x1: -32, y1: 0, x2: 32, y2: 0, polarity: true } },
+    { id: "cc_battery", cat: "circuits", zh: "電池組", en: "Battery", tags: "cell dc power 電源", place: "twoPoint", sample: { kind: "circuitComponent", component: "battery", x1: -36, y1: 0, x2: 36, y2: 0, cells: 3, polarity: true } },
+    { id: "cc_ac", cat: "circuits", zh: "交流電源", en: "AC Supply", tags: "ac mains sine 交流", place: "twoPoint", sample: { kind: "circuitComponent", component: "ac", x1: -32, y1: 0, x2: 32, y2: 0 } },
+    { id: "cc_resistor", cat: "circuits", zh: "電阻器", en: "Resistor", tags: "ohm iec R 電阻", place: "twoPoint", sample: { kind: "circuitComponent", component: "resistor", x1: -34, y1: 0, x2: 34, y2: 0, label: "R" } },
+    { id: "cc_varResistor", cat: "circuits", zh: "可變電阻", en: "Var Resistor", tags: "variable rheostat 變阻", place: "twoPoint", sample: { kind: "circuitComponent", component: "varResistor", x1: -34, y1: 0, x2: 34, y2: 0 } },
+    { id: "cc_rheostat", cat: "circuits", zh: "滑動變阻器", en: "Rheostat", tags: "potentiometer wiper 分壓", place: "twoPoint", sample: { kind: "circuitComponent", component: "rheostat", x1: -36, y1: 0, x2: 36, y2: 0, wiperPos: 0.5 } },
+    { id: "cc_thermistor", cat: "circuits", zh: "熱敏電阻", en: "Thermistor", tags: "ntc temp 溫度", place: "twoPoint", sample: { kind: "circuitComponent", component: "thermistor", x1: -34, y1: 0, x2: 34, y2: 0 } },
+    { id: "cc_bulb", cat: "circuits", zh: "燈泡", en: "Bulb / Lamp", tags: "lamp light filament 燈", place: "twoPoint", sample: { kind: "circuitComponent", component: "bulb", x1: -32, y1: 0, x2: 32, y2: 0 } },
+    { id: "cc_switch", cat: "circuits", zh: "開關", en: "Switch", tags: "spst spdt key 電鍵", place: "twoPoint", sample: { kind: "circuitComponent", component: "switch", x1: -32, y1: 0, x2: 32, y2: 0, closed: false } },
+    { id: "cc_ammeter", cat: "circuits", zh: "電流表", en: "Ammeter", tags: "current meter A 安培", place: "twoPoint", sample: { kind: "circuitComponent", component: "ammeter", x1: -32, y1: 0, x2: 32, y2: 0 } },
+    { id: "cc_voltmeter", cat: "circuits", zh: "電壓表", en: "Voltmeter", tags: "voltage meter V 伏特", place: "twoPoint", sample: { kind: "circuitComponent", component: "voltmeter", x1: -32, y1: 0, x2: 32, y2: 0 } },
+    { id: "cc_galvanometer", cat: "circuits", zh: "檢流計", en: "Galvanometer", tags: "meter G 靈敏電流計", place: "twoPoint", sample: { kind: "circuitComponent", component: "galvanometer", x1: -32, y1: 0, x2: 32, y2: 0 } },
+    { id: "cc_capacitor", cat: "circuits", zh: "電容器", en: "Capacitor", tags: "cap C 電容", place: "twoPoint", sample: { kind: "circuitComponent", component: "capacitor", x1: -30, y1: 0, x2: 30, y2: 0 } },
+    { id: "cc_diode", cat: "circuits", zh: "二極體", en: "Diode", tags: "led rectifier 半導體", place: "twoPoint", sample: { kind: "circuitComponent", component: "diode", x1: -32, y1: 0, x2: 32, y2: 0 } },
+    { id: "cc_fuse", cat: "circuits", zh: "保險絲", en: "Fuse", tags: "safety melt 熔斷絲", place: "twoPoint", sample: { kind: "circuitComponent", component: "fuse", x1: -32, y1: 0, x2: 32, y2: 0 } },
+    { id: "cc_transformer", cat: "circuits", zh: "變壓器", en: "Transformer", tags: "coil core step up down", place: "twoPoint", sample: { kind: "circuitComponent", component: "transformer", x1: -38, y1: 0, x2: 38, y2: 0 } },
+    { id: "cc_photocell", cat: "circuits", zh: "光電管", en: "Photocell", tags: "photoelectric phototube cathode anode 光電效應", place: "twoPoint", sample: { kind: "circuitComponent", component: "photocell", x1: -38, y1: 0, x2: 38, y2: 0 } },
+    { id: "cc_xrayTube", cat: "circuits", zh: "X 光管", en: "X-ray Tube", tags: "xray target filament anode cathode 醫療", place: "twoPoint", sample: { kind: "circuitComponent", component: "xrayTube", x1: -44, y1: 0, x2: 44, y2: 0 } },
+    { id: "cc_ground", cat: "circuits", zh: "接地", en: "Ground / Earth", tags: "gnd earth 地線", place: "point", sample: { kind: "circuitComponent", component: "ground", x: 0, y: 0 } },
+    { id: "cc_terminal", cat: "circuits", zh: "接線柱", en: "Terminal", tags: "pin port 端子", place: "point", sample: { kind: "circuitComponent", component: "terminal", x: 0, y: 0 } },
+    { id: "cc_junction", cat: "circuits", zh: "導線節點", en: "Junction", tags: "node dot 節點", place: "point", sample: { kind: "circuitComponent", component: "junction", x: 0, y: 0 } },
+    { id: "cc_box", cat: "circuits", zh: "黑盒元件", en: "Box Component", tags: "blackbox placeholder 方框", place: "twoPoint", sample: { kind: "circuitComponent", component: "box", x1: -34, y1: 0, x2: 34, y2: 0, label: "X" } },
+    { id: "wire_double", cat: "circuits", zh: "雙壁管／導管", en: "Double-Wall Tube", tags: "doubleWall pipe tube wire 玻璃管", place: "twoPoint", sample: { kind: "wire", x1: -40, y1: 12, x2: 40, y2: -12, route: "hv", doubleWall: true, tubeWidth: 5 } },
+    { id: "ph_meter3D", cat: "circuits", zh: "3D 儀表", en: "3D Meter", tags: "meter3D ammeter voltmeter dial 錶頭", place: "point", sample: { kind: "meter3D", x: 0, y: 0, label: "A" } },
+    { id: "ph_knifeSwitch", cat: "circuits", zh: "閘刀開關", en: "Knife Switch", tags: "knifeSwitch switch lever 刀閘", place: "point", sample: { kind: "knifeSwitch", x: 0, y: 0, closed: false } },
+
+    // --- Mechanics & Thermal ---
+    { id: "ph_block", cat: "mechanics", zh: "物塊／木塊", en: "Block / Mass", tags: "mass box m 方塊 滑塊", place: "point", sample: { kind: "block", x: 0, y: 0, w: 48, h: 32, label: "m" } },
+    { id: "ph_surface", cat: "mechanics", zh: "地面／斜面", en: "Surface / Ground", tags: "ground wall incline hatch 平面 牆", place: "twoPoint", sample: { kind: "surface", x1: -48, y1: 0, x2: 48, y2: 0 } },
+    { id: "ph_vector", cat: "mechanics", zh: "力／速度向量", en: "Force Vector", tags: "force velocity arrow F v 箭頭", place: "twoPoint", sample: { kind: "vector", x: -28, y: 12, x2: 34, y2: -16, label: "F" } },
+    { id: "ph_pulley", cat: "mechanics", zh: "滑輪", en: "Pulley", tags: "wheel rope 定滑輪 動滑輪", place: "point", sample: { kind: "pulley", x: 0, y: 0, r: 18 } },
+    { id: "ph_spring", cat: "mechanics", zh: "彈簧", en: "Spring", tags: "coil hooke k 螺旋彈簧", place: "twoPoint", sample: { kind: "spring", x1: -38, y1: 0, x2: 38, y2: 0, coils: 6 } },
+    { id: "ph_pivot", cat: "mechanics", zh: "支點／鉸鏈", en: "Pivot / Fulcrum", tags: "fulcrum hinge triangle 槓桿", place: "point", sample: { kind: "pivot", x: 0, y: 0 } },
+    { id: "ph_springBalance", cat: "mechanics", zh: "彈簧秤", en: "Spring Balance", tags: "newtonMeter force scale 牛頓計", place: "twoPoint", sample: { kind: "springBalance", x1: 0, y1: -38, x2: 0, y2: 38, reading: 0.5 } },
+    { id: "ph_ruler", cat: "mechanics", zh: "直尺／米尺", en: "Ruler / Scale", tags: "meter rule scale ticks 刻度尺", place: "twoPoint", sample: { kind: "ruler", x1: -48, y1: 0, x2: 48, y2: 0 } },
+    { id: "ph_hollowArrow", cat: "mechanics", zh: "空心大箭頭", en: "Hollow Arrow", tags: "motion direction 方向箭頭", place: "twoPoint", sample: { kind: "hollowArrow", x1: -34, y1: 0, x2: 34, y2: 0 } },
+    { id: "ph_thermometer", cat: "mechanics", zh: "溫度計", en: "Thermometer", tags: "heat temp mercury 測溫", place: "point", sample: { kind: "thermometer", x: 0, y: 0, level: 0.65 } },
+    { id: "ph_beaker", cat: "mechanics", zh: "燒杯", en: "Beaker", tags: "water liquid flask 容器 液體", place: "point", sample: { kind: "beaker", x: 0, y: 0, liquidLevel: 0.6 } },
+    { id: "ph_pistonCylinder", cat: "mechanics", zh: "活塞氣缸／針筒", en: "Piston / Syringe", tags: "syringe gas boyle pressure 氣體", place: "point", sample: { kind: "pistonCylinder", x: 0, y: 0, pistonPos: 0.55 } },
+    { id: "ph_serpentineCoil", cat: "mechanics", zh: "蛇形冷凝管", en: "Serpentine Coil", tags: "heat exchanger cooling pipe 盤管", place: "point", sample: { kind: "serpentineCoil", x: 0, y: 0 } },
+
+    // --- Optics, Waves & Sound ---
+    { id: "ph_lens", cat: "optics", zh: "透鏡／面鏡", en: "Lens / Mirror", tags: "convex concave mirror 凸透鏡 凹透鏡", place: "point", sample: { kind: "lens", x: 0, y: 0, height: 74, lensType: "convex", showAxis: true } },
+    { id: "ph_lens3D", cat: "optics", zh: "3D 立體透鏡", en: "3D Lens", tags: "lens3D biconvex glass 立體透鏡", place: "point", sample: { kind: "lens3D", x: 0, y: 0 } },
+    { id: "ph_ray", cat: "optics", zh: "光線", en: "Light Ray", tags: "beam optics arrow 折射 反射", place: "twoPoint", sample: { kind: "ray", x1: -44, y1: 0, x2: 44, y2: 0 } },
+    { id: "ph_wave", cat: "optics", zh: "正弦波", en: "Sine Wave", tags: "transverse standing wave 橫波 駐波", place: "point", sample: { kind: "wave", x: 0, y: 0, length: 92, amp: 15, cycles: 2, showAxis: true } },
+    { id: "ph_slits", cat: "optics", zh: "狹縫／光柵", en: "Slits / Grating", tags: "double slit diffraction young 雙縫 繞射", place: "point", sample: { kind: "slits", x: 0, y: 0, height: 74, slitType: "double" } },
+    { id: "ph_eye", cat: "optics", zh: "觀察者眼睛", en: "Observer Eye", tags: "view look optics 視線", place: "point", sample: { kind: "eye", x: 0, y: 0, deg: 180 } },
+    { id: "ph_eyeCrossSection", cat: "optics", zh: "有機眼球剖面", en: "Eye Cross-Section", tags: "retina cornea lens optic nerve 視網膜 晶狀體", place: "point", sample: { kind: "eyeCrossSection", x: 0, y: 0, r: 34 } },
+    { id: "ph_spectrumStrip", cat: "optics", zh: "光譜／干涉條紋", en: "Spectrum / Fringes", tags: "fringes interference 條紋", place: "point", sample: { kind: "spectrumStrip", x: 0, y: 0, width: 92, height: 24 } },
+    { id: "ph_wavefront", cat: "optics", zh: "波前", en: "Wavefront", tags: "plane circular ripple 水波", place: "point", sample: { kind: "wavefront", x: 0, y: 0, count: 4, spacing: 14 } },
+    { id: "ph_particleWave", cat: "optics", zh: "縱波質點", en: "Longitudinal Wave", tags: "compression rarefaction 疏密波", place: "point", sample: { kind: "particleWave", x: 0, y: 0, length: 92, count: 9 } },
+    { id: "ph_acoustic", cat: "optics", zh: "聲學器材", en: "Acoustic Device", tags: "loudspeaker microphone vibrator 揚聲器 咪", place: "point", sample: { kind: "acoustic", device: "loudspeaker", x: 0, y: 0 } },
+
+    // --- Electromagnetism & Atomic ---
+    { id: "ph_fieldRegion", cat: "em", zh: "磁場區域", en: "Field Region", tags: "magnetic B crosses dots 勻強磁場", place: "point", sample: { kind: "fieldRegion", x: 0, y: 0, w: 84, h: 58, fieldType: "into" } },
+    { id: "ph_parallelPlates", cat: "em", zh: "平行電極板", en: "Parallel Plates", tags: "electric field E capacitor 電場", place: "point", sample: { kind: "parallelPlates", x: 0, y: 0, length: 76, gap: 40, showFieldLines: true } },
+    { id: "ph_coil", cat: "em", zh: "螺線管（2D）", en: "Coil / Solenoid", tags: "inductor solenoid wire 線圈", place: "twoPoint", sample: { kind: "coil", x1: -40, y1: 0, x2: 40, y2: 0, turns: 5 } },
+    { id: "ph_solenoid3D", cat: "em", zh: "3D 螺線管", en: "3D Solenoid", tags: "solenoid3D electromagnet core 鐵芯線圈", place: "point", sample: { kind: "solenoid3D", x: 0, y: 0 } },
+    { id: "ph_commutator3D", cat: "em", zh: "3D 換向器／滑環", en: "3D Commutator", tags: "commutator3D motor generator slip ring 馬達", place: "point", sample: { kind: "commutator3D", x: 0, y: 0 } },
+    { id: "ph_magnet", cat: "em", zh: "條形／馬蹄磁鐵", en: "Magnet", tags: "bar horseshoe N S 磁鐵", place: "point", sample: { kind: "magnet", x: 0, y: 0, width: 82, height: 24 } },
+    { id: "ph_rotationArrow", cat: "em", zh: "旋轉箭頭", en: "Rotation Arrow", tags: "torque spin cw ccw 轉動", place: "point", sample: { kind: "rotationArrow", x: 0, y: 0, r: 20 } },
+    { id: "ph_particle", cat: "em", zh: "帶電粒子／導線截面", en: "Charge / Wire X", tags: "charge electron proton dot cross 電荷", place: "point", sample: { kind: "particle", x: 0, y: 0, symbol: "+" } },
+    { id: "ph_energyLevels", cat: "em", zh: "能級圖", en: "Energy Levels", tags: "atomic bohr transition photon 原子能級", place: "point", sample: { kind: "energyLevels", x: 0, y: 0, width: 76, height: 64, levels: [{ y: 24, label: "n=1" }, { y: -2, label: "n=2" }, { y: -24, label: "n=3" }] } },
+    { id: "ph_cro", cat: "em", zh: "陰極射線示波器", en: "CRO / Oscilloscope", tags: "oscilloscope screen trace 示波器", place: "point", sample: { kind: "cro", x: 0, y: 0, width: 78, height: 58 } },
+
+    // --- Lab, Medical & Space ---
+    { id: "ph_retortStand", cat: "lab", zh: "鐵架台（2D）", en: "Retort Stand", tags: "clamp stand lab 實驗架", place: "point", sample: { kind: "retortStand", x: 0, y: 0 } },
+    { id: "ph_labStand3D", cat: "lab", zh: "3D 實驗架台", en: "3D Lab Stand", tags: "labStand3D retort clamp ring 立體鐵架台", place: "point", sample: { kind: "labStand3D", x: 0, y: 0 } },
+    { id: "ph_ultrasoundProbe", cat: "lab", zh: "超聲波探頭", en: "Ultrasound Probe", tags: "transducer medical gel 超聲波", place: "point", sample: { kind: "ultrasoundProbe", x: 0, y: 0 } },
+    { id: "ph_ultrasoundSetup", cat: "lab", zh: "超聲波掃描裝置", en: "Ultrasound Setup", tags: "medical imaging tissue 醫學物理", place: "point", sample: { kind: "ultrasoundSetup", x: 0, y: 0 } },
+    { id: "ph_aScanPlot", cat: "lab", zh: "A 型超聲波圖", en: "A-Scan Plot", tags: "echo pulse medical 超聲波脈衝", place: "point", sample: { kind: "aScanPlot", x: 0, y: 0 } },
+    { id: "ph_humanSilhouette", cat: "lab", zh: "人體輪廓", en: "Human Silhouette", tags: "person standing side front 人物", place: "point", sample: { kind: "humanSilhouette", x: 0, y: 0 } },
+    { id: "ph_analogClock", cat: "lab", zh: "指針時鐘／秒錶", en: "Analog Clock", tags: "stopwatch time timer 秒錶 時鐘", place: "point", sample: { kind: "analogClock", x: 0, y: 0 } },
+    { id: "ph_celestial", cat: "lab", zh: "天體（太陽／行星）", en: "Celestial Body", tags: "sun star planet earth orbit 天文", place: "point", sample: { kind: "celestial", body: "sun", x: 0, y: 0 } },
+
+    // --- 16 Technical Vector Stamps ---
+    { id: "st_eyeSide", cat: "stamps", zh: "側視眼睛", en: "Eye (Side)", tags: "stamp optics 觀察", place: "point", sample: { kind: "stamp", name: "eyeSide", x: 0, y: 0 } },
+    { id: "st_loudspeaker", cat: "stamps", zh: "揚聲器圖章", en: "Loudspeaker", tags: "stamp sound speaker 喇叭", place: "point", sample: { kind: "stamp", name: "loudspeaker", x: 0, y: 0 } },
+    { id: "st_microphone", cat: "stamps", zh: "麥克風圖章", en: "Microphone", tags: "stamp sound mic 收音咪", place: "point", sample: { kind: "stamp", name: "microphone", x: 0, y: 0 } },
+    { id: "st_car", cat: "stamps", zh: "汽車", en: "Car", tags: "stamp motion vehicle 車", place: "point", sample: { kind: "stamp", name: "car", x: 0, y: 0 } },
+    { id: "st_trolley", cat: "stamps", zh: "實驗小車", en: "Lab Trolley", tags: "stamp dynamics cart 小車", place: "point", sample: { kind: "stamp", name: "trolley", x: 0, y: 0 } },
+    { id: "st_shoppingTrolley", cat: "stamps", zh: "手推車", en: "Shopping Trolley", tags: "stamp cart force 推車", place: "point", sample: { kind: "stamp", name: "shoppingTrolley", x: 0, y: 0 } },
+    { id: "st_drone", cat: "stamps", zh: "無人機", en: "Drone", tags: "stamp quadcopter lift 航拍機", place: "point", sample: { kind: "stamp", name: "drone", x: 0, y: 0 } },
+    { id: "st_house", cat: "stamps", zh: "房屋", en: "House", tags: "stamp building energy 住宅", place: "point", sample: { kind: "stamp", name: "house", x: 0, y: 0 } },
+    { id: "st_solarPanel", cat: "stamps", zh: "太陽能板", en: "Solar Panel", tags: "stamp renewable energy 光伏", place: "point", sample: { kind: "stamp", name: "solarPanel", x: 0, y: 0 } },
+    { id: "st_windTurbine", cat: "stamps", zh: "風力發電機", en: "Wind Turbine", tags: "stamp renewable energy 風車", place: "point", sample: { kind: "stamp", name: "windTurbine", x: 0, y: 0 } },
+    { id: "st_pylon", cat: "stamps", zh: "高壓電塔", en: "Power Pylon", tags: "stamp grid transmission 輸電塔", place: "point", sample: { kind: "stamp", name: "pylon", x: 0, y: 0 } },
+    { id: "st_cloud", cat: "stamps", zh: "雲層", en: "Cloud", tags: "stamp weather sky 雲", place: "point", sample: { kind: "stamp", name: "cloud", x: 0, y: 0 } },
+    { id: "st_lightning", cat: "stamps", zh: "閃電", en: "Lightning", tags: "stamp discharge bolt 雷電", place: "point", sample: { kind: "stamp", name: "lightning", x: 0, y: 0 } },
+    { id: "st_sun", cat: "stamps", zh: "太陽圖章", en: "Sun", tags: "stamp solar light 太陽", place: "point", sample: { kind: "stamp", name: "sun", x: 0, y: 0 } },
+    { id: "st_bunsenBurner", cat: "stamps", zh: "本生燈", en: "Bunsen Burner", tags: "stamp heat flame lab 酒精燈", place: "point", sample: { kind: "stamp", name: "bunsenBurner", x: 0, y: 0 } },
+    { id: "st_ferry", cat: "stamps", zh: "渡輪／船隻", en: "Ferry / Ship", tags: "stamp boat water wave 船", place: "point", sample: { kind: "stamp", name: "ferry", x: 0, y: 0 } },
+
+    // --- 3D Isometric Suite ---
+    { id: "iso_box", cat: "iso3d", zh: "3D 軸測長方體", en: "Iso Box", tags: "isoBox cuboid 3d slab 立方塊", place: "point", sample: { kind: "isoBox", x: 0, y: 0, width: 64, height: 38, depth: 36, hiddenEdges: true } },
+    { id: "iso_cylinder", cat: "iso3d", zh: "3D 軸測圓柱", en: "Iso Cylinder", tags: "isoCylinder drum tube 圓柱 圓筒", place: "point", sample: { kind: "isoCylinder", x: 0, y: 0, rx: 32, ry: 11, height: 68, gradient: true } },
+    { id: "iso_helix", cat: "iso3d", zh: "3D 螺旋線圈", en: "Iso Helix", tags: "isoHelix coil induction 螺旋", place: "point", sample: { kind: "isoHelix", x: 0, y: 0, rx: 44, ry: 14, height: 28, turns: 3 } },
+    { id: "iso_fiber", cat: "iso3d", zh: "3D 光纖束", en: "Iso Fiber Bundle", tags: "isoFiberBundle optical endoscope 光纖", place: "point", sample: { kind: "isoFiberBundle", x: 0, y: 0, bendDeg: 90 } },
+
+    // --- Annotations, Curves & PixelGrid ---
+    { id: "an_callout", cat: "annotations", zh: "拉線箭頭標註", en: "Callout", tags: "callout label pointer arrow 標註", place: "twoPoint", sample: { kind: "callout", tx: -28, ty: 10, x: 28, y: -14, text: "Label", elbow: true } },
+    { id: "an_zoomCallout", cat: "annotations", zh: "局部放大框", en: "Zoom Callout", tags: "zoomCallout inset magnify 放大", place: "twoPoint", sample: { kind: "zoomCallout", sx: -34, sy: 0, sw: 24, sh: 20, dx: 26, dy: 0, dw: 58, dh: 46, label: "Zoom" } },
+    { id: "an_subfigure", cat: "annotations", zh: "子圖框與圖說", en: "Subfigure", tags: "subfigure panel frame caption 子圖", place: "point", sample: { kind: "subfigure", x: 0, y: 0, width: 150, height: 105, caption: "Figure (a)" } },
+    { id: "an_pixelGrid", cat: "annotations", zh: "像素矩陣", en: "Pixel Grid", tags: "pixelGrid sensor ccd matrix 像素", place: "point", sample: { kind: "pixelGrid", x: 0, y: 0, mode: "pixels", rows: 5, cols: 5, cellSize: 16, cells: [[0,1,1,1,0],[1,0,0,0,1],[1,0,1,0,1],[1,0,0,0,1],[0,1,1,1,0]], dimX: "d", dimY: "d" } },
+    { id: "an_atomGrid", cat: "annotations", zh: "HCP 原子點陣", en: "HCP Atom Array", tags: "pixelGrid atoms stm crystal 原子", place: "point", sample: { kind: "pixelGrid", x: 0, y: 0, mode: "atoms", rows: 4, cols: 6, cellSize: 14, packing: "hcp" } },
+    { id: "an_spline", cat: "annotations", zh: "平滑曲線 Spline", en: "Smooth Spline", tags: "spline curve catmull bezier 曲線", place: "multiPoint", sample: { kind: "spline", points: [[-38, 14], [-12, -18], [14, 14], [38, -14]], arrowEnd: true } },
+  ];
+
+  const STUDIO_GRADIENTS = [
+    { token: "", label: "預設", css: "#f2f2f2" },
+    { token: "paper", label: "白底", css: "#ffffff" },
+    { token: "grad:cylinderH", label: "柱橫漸層", css: "linear-gradient(90deg,#c8c8c8,#f7f7f7 28%,#e0e0e0 65%,#b4b4b4)" },
+    { token: "grad:cylinderV", label: "柱縱漸層", css: "linear-gradient(180deg,#c8c8c8,#f7f7f7 28%,#e0e0e0 65%,#b4b4b4)" },
+    { token: "grad:sphere", label: "球面漸層", css: "radial-gradient(circle at 35% 32%,#fff,#dcdcdc 52%,#9e9e9e)" },
+    { token: "grad:metal", label: "金屬", css: "linear-gradient(135deg,#f2f2f2,#d4d4d4 48%,#b2b2b2)" },
+    { token: "grad:glass", label: "玻璃", css: "linear-gradient(90deg,#e6eef4,#ffffff 50%,#dce7f0)" },
+    { token: "grad:water", label: "水色", css: "linear-gradient(180deg,#eef4f8,#d4e2ec)" },
+    { token: "grad:fadeRight", label: "右漸淡", css: "linear-gradient(90deg,rgba(102,102,102,.7),rgba(102,102,102,.04))" },
+    { token: "grad:fadeLeft", label: "左漸淡", css: "linear-gradient(270deg,rgba(102,102,102,.7),rgba(102,102,102,.04))" },
+  ];
+
+  const CIRCUIT_COMP_LIST = Array.from(PHYSICS_ENGINE.CIRCUIT_COMPONENTS || []);
+  const STAMP_NAME_LIST = Array.from(PHYSICS_ENGINE.STAMP_NAMES || []);
+
+  // Declarative inspector schema covering all 56 physics kinds
+  const PHYSICS_INSPECTOR_SCHEMA = {
+    circuitComponent: [
+      { key: "component", label: "元件類型", type: "select", options: CIRCUIT_COMP_LIST },
+      { key: "label", label: "標籤", type: "text" },
+      { key: "labelSide", label: "標籤側", type: "select", options: ["", "above", "below", "left", "right"] },
+      { key: "cells", label: "電池節數", type: "number", min: 2, max: 6, step: 1, showIf: (it) => it.component === "battery" },
+      { key: "polarity", label: "顯示 +/-", type: "bool", showIf: (it) => ["cell", "battery", "ammeter", "voltmeter", "galvanometer"].includes(it.component) },
+      { key: "reverse", label: "反極性", type: "bool", showIf: (it) => ["cell", "battery", "ammeter", "voltmeter", "galvanometer"].includes(it.component) },
+      { key: "closed", label: "閉合開關", type: "bool", showIf: (it) => it.component === "switch" },
+      { key: "bulbStyle", label: "燈泡樣式", type: "select", options: ["filament", "cross"], showIf: (it) => it.component === "bulb" },
+      { key: "wiperPos", label: "滑動位置", type: "number", min: 0.15, max: 0.85, step: 0.05, showIf: (it) => it.component === "rheostat" },
+      { key: "meterLabel", label: "錶面字母", type: "text", showIf: (it) => ["ammeter", "voltmeter", "galvanometer"].includes(it.component) },
+    ],
+    wire: [
+      { key: "style", label: "線型", type: "select", options: ["solid", "dashed", "dotted", "dashdot"] },
+      { key: "doubleWall", label: "雙壁管", type: "bool" },
+      { key: "tubeWidth", label: "管寬", type: "number", min: 2.5, max: 14, step: 0.5, showIf: (it) => !!it.doubleWall },
+      { key: "startDot", label: "起點圓點", type: "bool" },
+      { key: "endDot", label: "終點圓點", type: "bool" },
+    ],
+    vector: [
+      { key: "label", label: "標籤", type: "text" },
+      { key: "style", label: "線型", type: "select", options: ["solid", "dashed", "dotted"] },
+      { key: "headStyle", label: "箭頭", type: "select", options: ["filled", "open"] },
+    ],
+    surface: [
+      { key: "hatchSide", label: "斜線側", type: "select", options: ["auto", "below", "above", "left", "right"] },
+      { key: "hatchSpacing", label: "間距", type: "number", min: 4, max: 24, step: 1 },
+      { key: "hatchLen", label: "線長", type: "number", min: 4, max: 24, step: 1 },
+    ],
+    block: [
+      { key: "label", label: "標籤", type: "text" },
+      { key: "w", label: "寬 w", type: "number", min: 10, max: 260, step: 2 },
+      { key: "h", label: "高 h", type: "number", min: 10, max: 260, step: 2 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 5 },
+      { key: "fill", label: "填色", type: "gradient" },
+    ],
+    pulley: [
+      { key: "r", label: "半徑 r", type: "number", min: 6, max: 80, step: 1 },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    spring: [
+      { key: "coils", label: "圈數", type: "number", min: 2, max: 20, step: 1 },
+      { key: "amplitude", label: "振幅", type: "number", min: 3, max: 24, step: 1 },
+    ],
+    lens: [
+      { key: "lensType", label: "類型", type: "select", options: ["convex", "concave", "planeMirror", "concaveMirror", "convexMirror"] },
+      { key: "height", label: "高度", type: "number", min: 24, max: 240, step: 4 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 5 },
+      { key: "showAxis", label: "主光軸", type: "bool" },
+    ],
+    lens3D: [
+      { key: "shape", label: "形狀", type: "select", options: ["biconvex", "biconcave", "planoconvex"] },
+      { key: "width", label: "寬度", type: "number", min: 16, max: 140, step: 2 },
+      { key: "height", label: "高度", type: "number", min: 24, max: 200, step: 4 },
+      { key: "tiltDeg", label: "傾角°", type: "number", min: -60, max: 60, step: 5 },
+      { key: "glassFill", label: "鏡面填色", type: "gradient" },
+    ],
+    ray: [
+      { key: "style", label: "線型", type: "select", options: ["solid", "dashed", "dotted"] },
+      { key: "showArrow", label: "顯示箭頭", type: "bool" },
+      { key: "arrowCount", label: "箭頭數", type: "number", min: 1, max: 3, step: 1 },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    wave: [
+      { key: "length", label: "長度", type: "number", min: 24, max: 400, step: 4 },
+      { key: "amplitude", label: "振幅", type: "number", min: 2, max: 80, step: 1 },
+      { key: "cycles", label: "週期數", type: "number", min: 0.5, max: 10, step: 0.25 },
+      { key: "phaseDeg", label: "相位°", type: "number", min: -360, max: 360, step: 15 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 5 },
+      { key: "mode", label: "模式", type: "select", options: ["sin", "standing", "pulse"] },
+      { key: "showAxis", label: "平衡線", type: "bool" },
+      { key: "style", label: "線型", type: "select", options: ["solid", "dashed", "dotted"] },
+    ],
+    slits: [
+      { key: "slitType", label: "類型", type: "select", options: ["double", "single", "grating"] },
+      { key: "height", label: "高度", type: "number", min: 24, max: 240, step: 4 },
+      { key: "slitWidth", label: "縫寬", type: "number", min: 2, max: 30, step: 1 },
+      { key: "slitGap", label: "縫距", type: "number", min: 4, max: 60, step: 2 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 5 },
+    ],
+    eye: [
+      { key: "deg", label: "朝向°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "scale", label: "縮放", type: "number", min: 0.4, max: 3, step: 0.1 },
+    ],
+    eyeCrossSection: [
+      { key: "r", label: "半徑 r", type: "number", min: 16, max: 120, step: 2 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "showLens", label: "晶狀體", type: "bool" },
+      { key: "showAxis", label: "光軸", type: "bool" },
+      { key: "showRetina", label: "視網膜", type: "bool" },
+      { key: "showOpticNerve", label: "視神經", type: "bool" },
+    ],
+    spectrumStrip: [
+      { key: "width", label: "寬度", type: "number", min: 30, max: 300, step: 4 },
+      { key: "height", label: "高度", type: "number", min: 10, max: 100, step: 2 },
+      { key: "mode", label: "模式", type: "select", options: ["fringes", "absorption", "emission"] },
+    ],
+    wavefront: [
+      { key: "mode", label: "形狀", type: "select", options: ["plane", "circular"] },
+      { key: "width", label: "寬度", type: "number", min: 16, max: 220, step: 4 },
+      { key: "count", label: "數量", type: "number", min: 1, max: 12, step: 1 },
+      { key: "spacing", label: "間距", type: "number", min: 6, max: 40, step: 2 },
+      { key: "deg", label: "方向°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "showArrow", label: "傳播箭頭", type: "bool" },
+    ],
+    particleWave: [
+      { key: "width", label: "寬度", type: "number", min: 40, max: 360, step: 4 },
+      { key: "count", label: "質點數", type: "number", min: 4, max: 25, step: 1 },
+      { key: "amplitude", label: "振幅", type: "number", min: 2, max: 24, step: 1 },
+      { key: "showEquilibrium", label: "顯示平衡排", type: "bool" },
+    ],
+    acoustic: [
+      { key: "device", label: "器材", type: "select", options: ["loudspeaker", "microphone", "vibrator"] },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "scale", label: "縮放", type: "number", min: 0.4, max: 3, step: 0.1 },
+    ],
+    fieldRegion: [
+      { key: "fieldType", label: "磁場方向", type: "select", options: ["into", "out", "right", "left", "up", "down"] },
+      { key: "w", label: "寬 w", type: "number", min: 24, max: 360, step: 4 },
+      { key: "h", label: "高 h", type: "number", min: 24, max: 360, step: 4 },
+      { key: "border", label: "邊框", type: "select", options: ["dashed", "solid", "none"] },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    parallelPlates: [
+      { key: "length", label: "板長", type: "number", min: 24, max: 260, step: 4 },
+      { key: "gap", label: "板距", type: "number", min: 16, max: 180, step: 4 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "showFieldLines", label: "電場線", type: "bool" },
+      { key: "fieldLines", label: "線數", type: "number", min: 2, max: 10, step: 1 },
+    ],
+    coil: [
+      { key: "turns", label: "圈數", type: "number", min: 2, max: 16, step: 1 },
+      { key: "radius", label: "半徑", type: "number", min: 6, max: 36, step: 1 },
+      { key: "core", label: "鐵芯", type: "bool" },
+    ],
+    solenoid3D: [
+      { key: "length", label: "長度", type: "number", min: 30, max: 240, step: 4 },
+      { key: "coreRadius", label: "鐵芯半徑", type: "number", min: 8, max: 48, step: 2 },
+      { key: "turns", label: "圈數", type: "number", min: 2, max: 16, step: 1 },
+      { key: "orientation", label: "方向", type: "select", options: ["horizontal", "vertical"] },
+      { key: "coreFill", label: "鐵芯填色", type: "gradient" },
+    ],
+    commutator3D: [
+      { key: "mode", label: "類型", type: "select", options: ["splitRing", "slipRings"] },
+      { key: "radius", label: "半徑", type: "number", min: 10, max: 60, step: 2 },
+      { key: "angle", label: "轉角°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "showBrushes", label: "電刷", type: "bool" },
+      { key: "showAxis", label: "轉軸", type: "bool" },
+    ],
+    magnet: [
+      { key: "style", label: "類型", type: "select", options: ["bar", "horseshoe", "slab"] },
+      { key: "width", label: "寬度", type: "number", min: 24, max: 220, step: 4 },
+      { key: "height", label: "高度", type: "number", min: 12, max: 120, step: 2 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 15 },
+    ],
+    rotationArrow: [
+      { key: "r", label: "半徑 r", type: "number", min: 8, max: 80, step: 2 },
+      { key: "dir", label: "方向", type: "select", options: ["cw", "ccw"] },
+      { key: "sweepDeg", label: "弧角°", type: "number", min: 40, max: 320, step: 15 },
+      { key: "tilt3d", label: "3D 壓扁", type: "number", min: 0.2, max: 1, step: 0.1 },
+    ],
+    particle: [
+      { key: "symbol", label: "符號", type: "select", options: ["+", "-", "0", "x", "dot", "e-", "p+", "n"] },
+      { key: "r", label: "半徑 r", type: "number", min: 4, max: 36, step: 1 },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    energyLevels: [
+      { key: "width", label: "寬度", type: "number", min: 36, max: 240, step: 4 },
+      { key: "height", label: "高度", type: "number", min: 36, max: 240, step: 4 },
+      { key: "showAxis", label: "能量軸", type: "bool" },
+    ],
+    cro: [
+      { key: "width", label: "寬度", type: "number", min: 40, max: 220, step: 4 },
+      { key: "height", label: "高度", type: "number", min: 30, max: 180, step: 4 },
+      { key: "cols", label: "格欄", type: "number", min: 4, max: 12, step: 1 },
+      { key: "rows", label: "格列", type: "number", min: 4, max: 10, step: 1 },
+    ],
+    pivot: [
+      { key: "style", label: "樣式", type: "select", options: ["triangle", "hinge", "roller"] },
+      { key: "size", label: "大小", type: "number", min: 8, max: 48, step: 2 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "showBase", label: "底座", type: "bool" },
+    ],
+    springBalance: [
+      { key: "reading", label: "讀數 0-1", type: "number", min: 0, max: 1, step: 0.05 },
+      { key: "width", label: "寬度", type: "number", min: 10, max: 40, step: 2 },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    ruler: [
+      { key: "width", label: "尺寬", type: "number", min: 8, max: 36, step: 2 },
+      { key: "ticks", label: "主刻度", type: "number", min: 2, max: 20, step: 1 },
+      { key: "showNumbers", label: "顯示數字", type: "bool" },
+    ],
+    retortStand: [
+      { key: "height", label: "高度", type: "number", min: 60, max: 280, step: 6 },
+      { key: "baseWidth", label: "底座寬", type: "number", min: 30, max: 160, step: 4 },
+      { key: "showClamp", label: "顯示鐵夾", type: "bool" },
+      { key: "clampSide", label: "夾子方向", type: "select", options: ["right", "left"] },
+    ],
+    labStand3D: [
+      { key: "height", label: "高度", type: "number", min: 60, max: 280, step: 6 },
+      { key: "clampType", label: "夾具類型", type: "select", options: ["bosshead", "ring", "prong"] },
+      { key: "clampSide", label: "方向", type: "select", options: ["right", "left"] },
+      { key: "showClamp", label: "顯示夾具", type: "bool" },
+    ],
+    hollowArrow: [
+      { key: "shaftWidth", label: "箭桿寬", type: "number", min: 4, max: 32, step: 1 },
+      { key: "headWidth", label: "箭頭寬", type: "number", min: 8, max: 52, step: 2 },
+      { key: "fill", label: "填色", type: "gradient" },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    thermometer: [
+      { key: "length", label: "長度", type: "number", min: 40, max: 220, step: 4 },
+      { key: "level", label: "液柱 0-1", type: "number", min: 0.05, max: 0.95, step: 0.05 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 15 },
+    ],
+    beaker: [
+      { key: "width", label: "寬度", type: "number", min: 24, max: 180, step: 4 },
+      { key: "height", label: "高度", type: "number", min: 24, max: 180, step: 4 },
+      { key: "liquidLevel", label: "液位 0-1", type: "number", min: 0, max: 0.95, step: 0.05 },
+      { key: "liquidFill", label: "液體填色", type: "gradient" },
+      { key: "spout", label: "倒口", type: "bool" },
+    ],
+    pistonCylinder: [
+      { key: "width", label: "寬度", type: "number", min: 36, max: 220, step: 4 },
+      { key: "height", label: "高度", type: "number", min: 20, max: 140, step: 4 },
+      { key: "pistonPos", label: "活塞 0-1", type: "number", min: 0.1, max: 0.9, step: 0.05 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "showRod", label: "推桿", type: "bool" },
+    ],
+    serpentineCoil: [
+      { key: "width", label: "寬度", type: "number", min: 24, max: 180, step: 4 },
+      { key: "height", label: "高度", type: "number", min: 24, max: 180, step: 4 },
+      { key: "loops", label: "彎折數", type: "number", min: 2, max: 10, step: 1 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 15 },
+    ],
+    ultrasoundProbe: [
+      { key: "deg", label: "角度°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "scale", label: "縮放", type: "number", min: 0.5, max: 2.5, step: 0.1 },
+      { key: "showGel", label: "耦合劑", type: "bool" },
+    ],
+    ultrasoundSetup: [
+      { key: "scale", label: "縮放", type: "number", min: 0.5, max: 2.5, step: 0.1 },
+      { key: "showGel", label: "耦合劑", type: "bool" },
+      { key: "showCable", label: "導線", type: "bool" },
+    ],
+    aScanPlot: [
+      { key: "width", label: "寬度", type: "number", min: 80, max: 320, step: 8 },
+      { key: "height", label: "高度", type: "number", min: 50, max: 220, step: 6 },
+      { key: "bipolar", label: "雙極脈衝", type: "bool" },
+      { key: "showGrid", label: "網格", type: "bool" },
+      { key: "xLabel", label: "X 軸標", type: "text" },
+      { key: "yLabel", label: "Y 軸標", type: "text" },
+    ],
+    meter3D: [
+      { key: "label", label: "錶面字", type: "text" },
+      { key: "width", label: "寬度", type: "number", min: 36, max: 140, step: 4 },
+      { key: "height", label: "高度", type: "number", min: 28, max: 120, step: 4 },
+      { key: "needleDeg", label: "指針°", type: "number", min: -55, max: 55, step: 5 },
+      { key: "showScale", label: "顯示刻度", type: "bool" },
+    ],
+    knifeSwitch: [
+      { key: "closed", label: "閉合", type: "bool" },
+      { key: "openDeg", label: "張角°", type: "number", min: 15, max: 75, step: 5 },
+      { key: "flipX", label: "水平翻轉", type: "bool" },
+      { key: "scale", label: "縮放", type: "number", min: 0.5, max: 2.5, step: 0.1 },
+    ],
+    humanSilhouette: [
+      { key: "height", label: "身高", type: "number", min: 36, max: 220, step: 6 },
+      { key: "pose", label: "姿勢", type: "select", options: ["standing", "walking", "sitting"] },
+      { key: "facing", label: "朝向", type: "select", options: ["front", "right", "left"] },
+      { key: "fill", label: "填色", type: "gradient" },
+    ],
+    analogClock: [
+      { key: "mode", label: "模式", type: "select", options: ["clock", "stopwatch"] },
+      { key: "radius", label: "半徑", type: "number", min: 16, max: 90, step: 2 },
+      { key: "hour", label: "時", type: "number", min: 0, max: 12, step: 1 },
+      { key: "minute", label: "分", type: "number", min: 0, max: 59, step: 1 },
+      { key: "second", label: "秒", type: "number", min: 0, max: 59, step: 1 },
+      { key: "showSecondHand", label: "秒針", type: "bool" },
+      { key: "showNumerals", label: "數字", type: "bool" },
+    ],
+    celestial: [
+      { key: "body", label: "天體", type: "select", options: ["sun", "earth", "moon", "star", "planet"] },
+      { key: "r", label: "半徑 r", type: "number", min: 8, max: 90, step: 2 },
+      { key: "rays", label: "光芒數", type: "number", min: 0, max: 16, step: 2 },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    stamp: [
+      { key: "name", label: "圖章種類", type: "select", options: STAMP_NAME_LIST },
+      { key: "scale", label: "縮放", type: "number", min: 0.3, max: 4, step: 0.1 },
+      { key: "deg", label: "旋轉°", type: "number", min: -180, max: 180, step: 15 },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    isoBox: [
+      { key: "width", label: "寬 W", type: "number", min: 12, max: 240, step: 4 },
+      { key: "height", label: "高 H", type: "number", min: 12, max: 240, step: 4 },
+      { key: "depth", label: "深 D", type: "number", min: 8, max: 200, step: 4 },
+      { key: "depthDeg", label: "軸測角°", type: "number", min: -85, max: 85, step: 5 },
+      { key: "hiddenEdges", label: "隱藏虛線", type: "bool" },
+      { key: "fillFront", label: "正面填色", type: "gradient" },
+      { key: "label", label: "正面標籤", type: "text" },
+      { key: "topLabel", label: "頂面標籤", type: "text" },
+    ],
+    isoCylinder: [
+      { key: "orientation", label: "方向", type: "select", options: ["vertical", "horizontal"] },
+      { key: "rx", label: "半徑 rx", type: "number", min: 8, max: 120, step: 2 },
+      { key: "ry", label: "壓扁 ry", type: "number", min: 4, max: 60, step: 1 },
+      { key: "height", label: "高度/長", type: "number", min: 16, max: 240, step: 4 },
+      { key: "hollow", label: "中空圓筒", type: "bool" },
+      { key: "showHiddenBack", label: "背面虛線", type: "bool" },
+      { key: "gradient", label: "立體漸層", type: "bool" },
+      { key: "fill", label: "自訂填色", type: "gradient" },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    isoHelix: [
+      { key: "rx", label: "寬半徑", type: "number", min: 12, max: 120, step: 2 },
+      { key: "ry", label: "深半徑", type: "number", min: 5, max: 50, step: 1 },
+      { key: "height", label: "高度", type: "number", min: 8, max: 180, step: 4 },
+      { key: "turns", label: "圈數", type: "number", min: 1, max: 12, step: 0.5 },
+      { key: "winding", label: "繞向", type: "select", options: ["cw", "ccw"] },
+      { key: "leadDir", label: "引線方向", type: "select", options: ["down", "up"] },
+      { key: "currentArrow", label: "電流箭頭", type: "bool" },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    isoFiberBundle: [
+      { key: "size", label: "截面大小", type: "number", min: 16, max: 90, step: 2 },
+      { key: "length", label: "長度", type: "number", min: 30, max: 220, step: 4 },
+      { key: "rows", label: "光纖列數", type: "number", min: 2, max: 6, step: 1 },
+      { key: "cols", label: "光纖欄數", type: "number", min: 2, max: 6, step: 1 },
+      { key: "bendDeg", label: "彎角°", type: "number", min: 0, max: 90, step: 15 },
+    ],
+    spline: [
+      { key: "tension", label: "張力", type: "number", min: 0, max: 1, step: 0.1 },
+      { key: "style", label: "線型", type: "select", options: ["solid", "dashed", "dotted"] },
+      { key: "closed", label: "封閉曲線", type: "bool" },
+      { key: "arrowStart", label: "起點箭頭", type: "bool" },
+      { key: "arrowEnd", label: "終點箭頭", type: "bool" },
+      { key: "midArrow", label: "中段箭頭", type: "bool" },
+      { key: "fill", label: "封閉填色", type: "gradient", showIf: (it) => !!it.closed },
+      { key: "label", label: "標籤", type: "text" },
+    ],
+    pixelGrid: [
+      { key: "mode", label: "模式", type: "select", options: ["pixels", "atoms"] },
+      { key: "rows", label: "列數", type: "number", min: 1, max: 12, step: 1 },
+      { key: "cols", label: "欄數", type: "number", min: 1, max: 12, step: 1 },
+      { key: "cellSize", label: "格大小", type: "number", min: 6, max: 36, step: 1 },
+      { key: "packing", label: "排列", type: "select", options: ["hcp", "square"], showIf: (it) => it.mode === "atoms" },
+      { key: "outerBorder", label: "外框", type: "bool", showIf: (it) => it.mode !== "atoms" },
+      { key: "dimX", label: "橫向尺寸", type: "text", showIf: (it) => it.mode !== "atoms" },
+      { key: "dimY", label: "縱向尺寸", type: "text", showIf: (it) => it.mode !== "atoms" },
+      { key: "label", label: "圖說", type: "text" },
+    ],
+    callout: [
+      { key: "text", label: "標註文字", type: "text" },
+      { key: "size", label: "字級", type: "number", min: 9, max: 32, step: 1 },
+      { key: "elbow", label: "水平折線", type: "bool" },
+      { key: "arrow", label: "箭頭", type: "bool" },
+      { key: "dot", label: "端點圓點", type: "bool" },
+      { key: "style", label: "線型", type: "select", options: ["solid", "dashed", "dotted"] },
+    ],
+    subfigure: [
+      { key: "caption", label: "圖說", type: "text" },
+      { key: "captionPos", label: "圖說位置", type: "select", options: ["bottom", "top"] },
+      { key: "width", label: "框寬", type: "number", min: 40, max: 460, step: 8 },
+      { key: "height", label: "框高", type: "number", min: 40, max: 400, step: 8 },
+      { key: "frame", label: "顯示外框", type: "bool" },
+      { key: "style", label: "框線型", type: "select", options: ["solid", "dashed", "dotted"] },
+    ],
+    zoomCallout: [
+      { key: "label", label: "標籤", type: "text" },
+      { key: "sw", label: "取樣寬", type: "number", min: 10, max: 140, step: 2 },
+      { key: "sh", label: "取樣高", type: "number", min: 10, max: 140, step: 2 },
+      { key: "dw", label: "放大框寬", type: "number", min: 28, max: 260, step: 4 },
+      { key: "dh", label: "放大框高", type: "number", min: 28, max: 260, step: 4 },
+      { key: "dstFrame", label: "顯示放大框", type: "bool" },
+      { key: "style", label: "連線樣式", type: "select", options: ["dashed", "solid", "dotted"] },
+    ],
+  };
+
+  let studioRailMode = "geo"; // "geo" | "physics" | "studio"
+  let studioActiveCat = "all";
+  let studioActiveAsset = null; // entry from ASSET_CATALOG when tool === "placePhysics"
+  let studioHoverWorld = null;
+  let studioHoverPort = null; // { itemId, portName, x, y }
+  let studioSplinePts = [];
+  const assetThumbSvgCache = new Map();
+
+  function loadRecentAssets() {
+    try {
+      const raw = lsGet(LS_ASSET_RECENT);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.slice(0, 6) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function pushRecentAsset(assetId) {
+    const list = [assetId, ...loadRecentAssets().filter((x) => x !== assetId)].slice(0, 6);
+    lsSet(LS_ASSET_RECENT, JSON.stringify(list));
+    renderStudioRecent();
+  }
+
+  function renderPhysicsThumbSvg(asset) {
+    if (assetThumbSvgCache.has(asset.id)) return assetThumbSvgCache.get(asset.id);
+    try {
+      const norm = normalizePhysicsRecord(asset.sample);
+      const bb = physicsBoundsOf(norm);
+      if (!bb) return "";
+      const pad = 8;
+      const w = Math.max(24, bb.maxX - bb.minX + pad * 2);
+      const h = Math.max(24, bb.maxY - bb.minY + pad * 2);
+      const cx = (bb.minX + bb.maxX) / 2;
+      const cy = (bb.minY + bb.maxY) / 2;
+      const vbX = cx - w / 2;
+      const vbY = cy - h / 2;
+      const body = svgPhysicsFallback(norm, (x, y) => ({ x, y }), 1.25);
+      const defs = Object.entries(PHYSICS_ENGINE.STANDARD_SVG_GRADIENTS || {})
+        .filter(([gid]) => body.includes(`url(#${gid})`))
+        .map(([, m]) => m)
+        .join("");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(1)} ${vbY.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet">${defs ? `<defs>${defs}</defs>` : ""}${body}</svg>`;
+      assetThumbSvgCache.set(asset.id, svg);
+      return svg;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function setRailMode(mode) {
+    studioRailMode = mode === "physics" || mode === "studio" ? mode : "geo";
+    const rail = document.getElementById("toolRail");
+    const geoPane = document.getElementById("railGeoPane");
+    const catPane = document.getElementById("railCatalogPane");
+    document.querySelectorAll("[data-rail-mode]").forEach((btn) => {
+      const on = btn.dataset.railMode === studioRailMode;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    const inCatalog = studioRailMode !== "geo";
+    if (geoPane) geoPane.hidden = inCatalog;
+    if (catPane) catPane.hidden = !inCatalog;
+    if (rail) {
+      rail.classList.toggle("is-catalog-mode", inCatalog);
+      if (inCatalog) rail.style.width = "";
+    }
+    if (studioRailMode === "studio" && !["stamps", "iso3d", "annotations"].includes(studioActiveCat)) {
+      studioActiveCat = "stamps";
+    } else if (studioRailMode === "physics" && ["stamps", "iso3d", "annotations"].includes(studioActiveCat)) {
+      studioActiveCat = "all";
+    }
+    renderStudioCategories();
+    renderStudioCatalog();
+    resize();
+  }
+
+  function openStudioQuickSearch() {
+    if (studioRailMode === "geo") setRailMode("physics");
+    studioActiveCat = "all";
+    renderStudioCategories();
+    renderStudioCatalog();
+    const inp = document.getElementById("assetSearchInput");
+    if (inp) {
+      inp.focus();
+      inp.select();
+    }
+  }
+
+  function setInspectorOpen(open) {
+    const rail = document.getElementById("inspectorRail");
+    const btn = document.getElementById("btnToggleInspector");
+    if (!rail) return;
+    rail.classList.toggle("is-collapsed", !open);
+    if (btn) {
+      btn.classList.toggle("active", !!open);
+      btn.setAttribute("aria-pressed", open ? "true" : "false");
+    }
+    lsSet(LS_INSPECTOR_OPEN, open ? "1" : "0");
+    resize();
+  }
+
+  function renderStudioCategories() {
+    const bar = document.getElementById("assetCatPills");
+    if (!bar) return;
+    bar.innerHTML = "";
+    const cats = STUDIO_CATEGORIES.filter((c) =>
+      studioRailMode === "studio"
+        ? c.id === "all" || c.tab === "studio"
+        : c.id === "all" || c.tab === "physics" || studioRailMode === "physics"
+    );
+    for (const c of cats) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cat-pill" + (studioActiveCat === c.id ? " active" : "");
+      btn.textContent = uiLang === "en" ? c.en : c.zh;
+      btn.addEventListener("click", () => {
+        studioActiveCat = c.id;
+        renderStudioCategories();
+        renderStudioCatalog();
+      });
+      bar.appendChild(btn);
+    }
+  }
+
+  function renderStudioRecent() {
+    const wrap = document.getElementById("assetRecentWrap");
+    const listEl = document.getElementById("assetRecentList");
+    if (!wrap || !listEl) return;
+    const ids = loadRecentAssets();
+    const items = ids.map((id) => ASSET_CATALOG.find((a) => a.id === id)).filter(Boolean);
+    wrap.hidden = items.length === 0;
+    listEl.innerHTML = "";
+    for (const asset of items) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "recent-chip";
+      btn.textContent = uiLang === "en" ? asset.en : asset.zh;
+      btn.addEventListener("click", () => startAssetPlacement(asset));
+      listEl.appendChild(btn);
+    }
+  }
+
+  function buildPhysicsItemAt(asset, wx, wy, endWorld) {
+    const raw = structuredClone(asset.sample);
+    if (endWorld && asset.place === "twoPoint" && Math.hypot(endWorld.x - wx, endWorld.y - wy) >= 12) {
+      if (raw.kind === "callout") {
+        raw.tx = wx; raw.ty = wy; raw.x = endWorld.x; raw.y = endWorld.y;
+      } else if (raw.kind === "zoomCallout") {
+        raw.sx = wx; raw.sy = wy; raw.dx = endWorld.x; raw.dy = endWorld.y;
+      } else if (raw.kind === "vector") {
+        raw.x = wx; raw.y = wy; raw.x2 = endWorld.x; raw.y2 = endWorld.y;
+      } else {
+        raw.x1 = wx; raw.y1 = wy; raw.x2 = endWorld.x; raw.y2 = endWorld.y;
+      }
+      const norm = normalizePhysicsRecord(raw);
+      norm.id = uid();
+      stampDrawRole(norm);
+      return norm;
+    }
+    const base = normalizePhysicsRecord(raw);
+    const placed = translatePhysicsRecord(base, wx, wy);
+    placed.id = uid();
+    stampDrawRole(placed);
+    return placed;
+  }
+
+  function insertAssetAtCenter(asset) {
+    const c = viewCenterWorld();
+    const snapped = applyGrid(c.x, c.y);
+    const item = buildPhysicsItemAt(asset, snapped.x, snapped.y, null);
+    pushHistory();
+    physics.push(item);
+    commitLiveHistory();
+    pushRecentAsset(asset.id);
+    setSelection([{ type: "physics", id: item.id }]);
+    setTool("select");
+    setInspectorOpen(true);
+    statusHint.textContent = (uiLang === "en" ? "Inserted " : "已插入 ") + (uiLang === "en" ? asset.en : asset.zh);
+    draw();
+  }
+
+  function startAssetPlacement(asset) {
+    studioActiveAsset = asset;
+    studioSplinePts = [];
+    setTool("placePhysics");
+    pushRecentAsset(asset.id);
+    renderStudioCatalog();
+    statusHint.textContent =
+      (uiLang === "en" ? "Place " + asset.en + ": " : "放置「" + asset.zh + "」：") +
+      (asset.place === "multiPoint"
+        ? (uiLang === "en" ? "click points, Enter/dblclick to finish" : "依序點選控制點，雙擊或 Enter 完成")
+        : asset.place === "twoPoint"
+          ? (uiLang === "en" ? "click or drag start → end (RMB = Select)" : "點擊放置或拖曳起點→終點（右鍵＝選取）")
+          : (uiLang === "en" ? "click on canvas to place (RMB = Select)" : "點擊畫布放置（右鍵＝選取）"));
+    draw();
+  }
+
+  function renderStudioCatalog() {
+    const grid = document.getElementById("assetCatalogGrid");
+    const empty = document.getElementById("assetCatalogEmpty");
+    const searchEl = document.getElementById("assetSearchInput");
+    if (!grid) return;
+    const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    const hits = ASSET_CATALOG.filter((a) => {
+      if (!tokens.length && studioActiveCat !== "all" && a.cat !== studioActiveCat) return false;
+      if (tokens.length) {
+        const hay = `${a.zh} ${a.en} ${a.tags} ${a.sample.kind} ${a.sample.component || ""} ${a.sample.name || ""}`.toLowerCase();
+        const hayCompact = hay.replace(/\s+/g, "");
+        return tokens.every((tok) => hay.includes(tok) || hayCompact.includes(tok));
+      }
+      return true;
+    });
+    grid.innerHTML = "";
+    if (empty) empty.hidden = hits.length > 0;
+    for (const asset of hits) {
+      const card = document.createElement("div");
+      card.className = "asset-card" + (tool === "placePhysics" && studioActiveAsset && studioActiveAsset.id === asset.id ? " active" : "");
+      card.dataset.assetId = asset.id;
+      card.title = `${asset.zh} (${asset.en})`;
+
+      const thumb = document.createElement("div");
+      thumb.className = "asset-card-thumb";
+      thumb.innerHTML = renderPhysicsThumbSvg(asset);
+
+      const meta = document.createElement("div");
+      meta.className = "asset-card-meta";
+      const nm = document.createElement("span");
+      nm.className = "asset-card-name";
+      nm.textContent = uiLang === "en" ? asset.en : asset.zh;
+      const sub = document.createElement("span");
+      sub.className = "asset-card-sub";
+      sub.textContent = uiLang === "en" ? asset.sample.kind : asset.en;
+      meta.appendChild(nm);
+      meta.appendChild(sub);
+
+      const qbtn = document.createElement("button");
+      qbtn.type = "button";
+      qbtn.className = "asset-card-quick";
+      qbtn.textContent = "+";
+      qbtn.title = uiLang === "en" ? "Insert at center" : "直接置中插入";
+      qbtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        insertAssetAtCenter(asset);
+      });
+
+      card.addEventListener("click", () => startAssetPlacement(asset));
+      card.appendChild(thumb);
+      card.appendChild(meta);
+      card.appendChild(qbtn);
+      grid.appendChild(card);
+    }
+  }
+
+  // --- Port Snapping & Auto-Route Wire/Vector ---
+  function allVisiblePhysicsPorts() {
+    const out = [];
+    for (const ph of physics) {
+      if (!ph || !solutionShown(ph)) continue;
+      const ports = physicsPortsOf(ph);
+      for (const [portName, pt] of Object.entries(ports || {})) {
+        if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
+        out.push({ itemId: ph.id, kind: ph.kind, portName, x: pt.x, y: pt.y });
+      }
+    }
+    return out;
+  }
+
+  function nearestPhysicsPort(wx, wy) {
+    const thresh = 14 / view.scale;
+    let best = null;
+    let bestD = thresh;
+    for (const p of allVisiblePhysicsPorts()) {
+      const d = Math.hypot(p.x - wx, p.y - wy);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  function buildRoutedWireRecord(x1, y1, x2, y2) {
+    const route = (document.getElementById("wireRouteSelect") && document.getElementById("wireRouteSelect").value) || "hv";
+    const doubleWall = !!(document.getElementById("wireDoubleWall") && document.getElementById("wireDoubleWall").checked);
+    const halo = !!(document.getElementById("wireHalo") && document.getElementById("wireHalo").checked);
+    const startDot = !!(document.getElementById("wireStartDot") && document.getElementById("wireStartDot").checked);
+    const endDot = !!(document.getElementById("wireEndDot") && document.getElementById("wireEndDot").checked);
+    const wantArrow = !!(document.getElementById("wireCurrentArrow") && document.getElementById("wireCurrentArrow").checked);
+    const curLabel = (document.getElementById("wireCurrentLabel") && document.getElementById("wireCurrentLabel").value || "").trim();
+    const raw = {
+      kind: "wire",
+      x1,
+      y1,
+      x2,
+      y2,
+      route,
+      style: lineStyle || "solid",
+      doubleWall,
+      halo,
+      startDot,
+      endDot,
+    };
+    if (wantArrow) {
+      raw.currentArrow = { segment: 0, t: 0.5, dir: 1, label: curLabel || "I" };
+    }
+    const norm = normalizePhysicsRecord(raw);
+    norm.id = uid();
+    stampDrawRole(norm);
+    return norm;
+  }
+
+  function commitStudioSplineDraft() {
+    if (!studioSplinePts || studioSplinePts.length < 2) return false;
+    const norm = normalizePhysicsRecord({
+      kind: "spline",
+      points: studioSplinePts.map((p) => [p.x, p.y]),
+      style: lineStyle || "solid",
+      arrowEnd: true,
+    });
+    norm.id = uid();
+    stampDrawRole(norm);
+    pushHistory();
+    physics.push(norm);
+    commitLiveHistory();
+    studioSplinePts = [];
+    setSelection([{ type: "physics", id: norm.id }]);
+    draw();
+    return true;
+  }
+
+  function handleStudioPointerDown(e, world) {
+    if (tool === "placePhysics" && studioActiveAsset) {
+      const g = applyGrid(world.x, world.y);
+      if (studioActiveAsset.place === "multiPoint") {
+        studioSplinePts.push({ x: g.x, y: g.y });
+        draw();
+        return true;
+      }
+      if (studioActiveAsset.place === "twoPoint") {
+        draft = { kind: "placePhysicsDrag", asset: studioActiveAsset, x0: g.x, y0: g.y, x1: g.x, y1: g.y };
+        draw();
+        return true;
+      }
+      const item = buildPhysicsItemAt(studioActiveAsset, g.x, g.y, null);
+      pushHistory();
+      physics.push(item);
+      commitLiveHistory();
+      setSelection([{ type: "physics", id: item.id }]);
+      draw();
+      return true;
+    }
+
+    if (tool === "portWire") {
+      const port = nearestPhysicsPort(world.x, world.y);
+      const pt = port ? { x: port.x, y: port.y } : applyGrid(world.x, world.y);
+      draft = { kind: "portWireDrag", x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y, fromPort: port };
+      draw();
+      return true;
+    }
+
+    if (tool === "portVector") {
+      const port = nearestPhysicsPort(world.x, world.y);
+      const pt = port ? { x: port.x, y: port.y } : applyGrid(world.x, world.y);
+      draft = { kind: "portVectorDrag", x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y, fromPort: port };
+      draw();
+      return true;
+    }
+
+    if (tool === "calloutTool") {
+      const port = nearestPhysicsPort(world.x, world.y);
+      const pt = port ? { x: port.x, y: port.y } : applyGrid(world.x, world.y);
+      draft = { kind: "calloutDrag", x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
+      draw();
+      return true;
+    }
+
+    return false;
+  }
+
+  function handleStudioPointerMove(e, world) {
+    studioHoverWorld = applyGrid(world.x, world.y);
+    if (tool === "portWire" || tool === "portVector" || tool === "calloutTool") {
+      studioHoverPort = nearestPhysicsPort(world.x, world.y);
+      if (studioHoverPort) {
+        statusSnap.textContent = (uiLang === "en" ? "Port: " : "端口：") + studioHoverPort.portName;
+      }
+    } else {
+      studioHoverPort = null;
+    }
+
+    if (draft && (draft.kind === "placePhysicsDrag" || draft.kind === "portWireDrag" || draft.kind === "portVectorDrag" || draft.kind === "calloutDrag")) {
+      const p = (draft.kind === "portWireDrag" || draft.kind === "portVectorDrag") && studioHoverPort
+        ? { x: studioHoverPort.x, y: studioHoverPort.y }
+        : applyGrid(world.x, world.y);
+      draft.x1 = p.x;
+      draft.y1 = p.y;
+      draw();
+      return true;
+    }
+    if (tool === "placePhysics" || tool === "portWire" || tool === "portVector" || tool === "calloutTool") {
+      draw();
+    }
+    return false;
+  }
+
+  function handleStudioPointerUp() {
+    if (!draft) return false;
+    if (draft.kind === "placePhysicsDrag") {
+      const { asset, x0, y0, x1, y1 } = draft;
+      draft = null;
+      const item = buildPhysicsItemAt(asset, x0, y0, { x: x1, y: y1 });
+      pushHistory();
+      physics.push(item);
+      commitLiveHistory();
+      setSelection([{ type: "physics", id: item.id }]);
+      draw();
+      return true;
+    }
+    if (draft.kind === "portWireDrag") {
+      const { x0, y0, x1, y1 } = draft;
+      draft = null;
+      if (Math.hypot(x1 - x0, y1 - y0) < 6) { draw(); return true; }
+      const item = buildRoutedWireRecord(x0, y0, x1, y1);
+      pushHistory();
+      physics.push(item);
+      commitLiveHistory();
+      setSelection([{ type: "physics", id: item.id }]);
+      draw();
+      return true;
+    }
+    if (draft.kind === "portVectorDrag") {
+      const { x0, y0, x1, y1 } = draft;
+      draft = null;
+      if (Math.hypot(x1 - x0, y1 - y0) < 8) { draw(); return true; }
+      const item = normalizePhysicsRecord({ kind: "vector", x: x0, y: y0, x2: x1, y2: y1, label: "F", style: lineStyle || "solid" });
+      item.id = uid();
+      stampDrawRole(item);
+      pushHistory();
+      physics.push(item);
+      commitLiveHistory();
+      setSelection([{ type: "physics", id: item.id }]);
+      draw();
+      return true;
+    }
+    if (draft.kind === "calloutDrag") {
+      const { x0, y0, x1, y1 } = draft;
+      draft = null;
+      const distDrag = Math.hypot(x1 - x0, y1 - y0);
+      const lx = distDrag < 10 ? x0 + 56 : x1;
+      const ly = distDrag < 10 ? y0 - 28 : y1;
+      const item = normalizePhysicsRecord({ kind: "callout", tx: x0, ty: y0, x: lx, y: ly, text: "Label", elbow: true });
+      item.id = uid();
+      stampDrawRole(item);
+      pushHistory();
+      physics.push(item);
+      commitLiveHistory();
+      setSelection([{ type: "physics", id: item.id }]);
+      setTool("select");
+      setInspectorOpen(true);
+      draw();
+      return true;
+    }
+    return false;
+  }
+
+  function handleStudioDblClick(hit) {
+    if (tool === "placePhysics" && studioActiveAsset && studioActiveAsset.place === "multiPoint" && studioSplinePts.length >= 2) {
+      commitStudioSplineDraft();
+      return true;
+    }
+    if (!hit) return false;
+    if (hit.type === "physics" || hit.type === "label" || hit.type === "text" || hit.type === "lengthLabel") {
+      setSelection([hit]);
+      setInspectorOpen(true);
+      const textInput = document.getElementById("textInspInput");
+      if (hit.type !== "physics" && textInput && !document.getElementById("textInspectorCard").hidden) {
+        textInput.focus();
+        textInput.select();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function drawStudioOverlays() {
+    // 1. Port anchor dots when Wire / Vector / Callout tool active
+    if (tool === "portWire" || tool === "portVector" || tool === "calloutTool") {
+      const ports = allVisiblePhysicsPorts();
+      ctx.save();
+      for (const p of ports) {
+        const s = worldToScreen(p.x, p.y);
+        const isHover = studioHoverPort && studioHoverPort.itemId === p.itemId && studioHoverPort.portName === p.portName;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, isHover ? 5.5 : 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = isHover ? "#0284c7" : "rgba(14, 165, 233, 0.25)";
+        ctx.fill();
+        ctx.strokeStyle = isHover ? "#ffffff" : "#0284c7";
+        ctx.lineWidth = isHover ? 2 : 1.2;
+        ctx.stroke();
+      }
+      if (studioHoverPort) {
+        const s = worldToScreen(studioHoverPort.x, studioHoverPort.y);
+        const tag = `${studioHoverPort.portName}`;
+        ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily;
+        const tw = ctx.measureText(tag).width + 10;
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(s.x + 8, s.y - 20, tw, 18);
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tag, s.x + 13, s.y - 11);
+      }
+      ctx.restore();
+    }
+
+    // 2. Live Ghost Preview for placement / wire / vector / callout / spline
+    let previewItem = null;
+    if (draft && draft.kind === "placePhysicsDrag") {
+      previewItem = buildPhysicsItemAt(draft.asset, draft.x0, draft.y0, { x: draft.x1, y: draft.y1 });
+    } else if (draft && draft.kind === "portWireDrag" && Math.hypot(draft.x1 - draft.x0, draft.y1 - draft.y0) >= 4) {
+      previewItem = buildRoutedWireRecord(draft.x0, draft.y0, draft.x1, draft.y1);
+    } else if (draft && draft.kind === "portVectorDrag" && Math.hypot(draft.x1 - draft.x0, draft.y1 - draft.y0) >= 6) {
+      previewItem = normalizePhysicsRecord({ kind: "vector", x: draft.x0, y: draft.y0, x2: draft.x1, y2: draft.y1, label: "F", style: lineStyle || "solid" });
+    } else if (draft && draft.kind === "calloutDrag" && Math.hypot(draft.x1 - draft.x0, draft.y1 - draft.y0) >= 6) {
+      previewItem = normalizePhysicsRecord({ kind: "callout", tx: draft.x0, ty: draft.y0, x: draft.x1, y: draft.y1, text: "Label", elbow: true });
+    } else if (tool === "placePhysics" && studioActiveAsset && studioHoverWorld) {
+      if (studioActiveAsset.place === "multiPoint") {
+        const pts = [...studioSplinePts, studioHoverWorld];
+        if (pts.length >= 2) {
+          previewItem = normalizePhysicsRecord({ kind: "spline", points: pts.map((p) => [p.x, p.y]), style: lineStyle || "solid", arrowEnd: true });
+        }
+      } else {
+        previewItem = buildPhysicsItemAt(studioActiveAsset, studioHoverWorld.x, studioHoverWorld.y, null);
+      }
+    }
+    if (previewItem) {
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      paintPhysicsItem(ctx, previewItem, worldToScreen, LINE_WIDTH, view.scale, darkCanvas ? "#7ec8f0" : "#1a4a6e", edPaper(), false);
+      ctx.restore();
+    }
+  }
+
+  // --- Right Property Inspector (Physics 56-Kind Schema + PixelGrid Matrix + Inline Text) ---
+  let studioInspectorSyncing = false;
+
+  function mutateSelectedPhysics(mutator) {
+    if (selection.length !== 1 || selection[0].type !== "physics") return;
+    const idx = physics.findIndex((x) => x.id === selection[0].id);
+    if (idx < 0) return;
+    const cur = structuredClone(physics[idx]);
+    mutator(cur);
+    try {
+      const normalized = normalizePhysicsRecord(cur);
+      normalized.id = cur.id;
+      pushHistory();
+      physics[idx] = normalized;
+      commitLiveHistory();
+      draw();
+      syncStudioInspector();
+    } catch (err) {
+      statusHint.textContent = err && err.message ? err.message : String(err);
+    }
+  }
+
+  function renderPixelMatrixEditor(container, item) {
+    const rows = Math.max(1, Math.min(12, Number(item.rows) || 4));
+    const cols = Math.max(1, Math.min(12, Number(item.cols) || 4));
+    const isAtoms = item.mode === "atoms";
+    const cells = Array.from({ length: rows }, (_, r) =>
+      Array.from({ length: cols }, (_, c) => {
+        if (!Array.isArray(item.cells)) return isAtoms ? 1 : 0;
+        return item.cells[r] && item.cells[r][c] ? 1 : 0;
+      })
+    );
+    const wrap = document.createElement("div");
+    wrap.className = "pixel-matrix-wrap";
+    const head = document.createElement("span");
+    head.className = "catalog-subhead";
+    head.textContent = isAtoms
+      ? (uiLang === "en" ? "Click to toggle atoms" : "點擊切換原子顯示")
+      : (uiLang === "en" ? "Click cells to paint pixels" : "點擊格子畫出像素圖案");
+    wrap.appendChild(head);
+
+    const grid = document.createElement("div");
+    grid.className = "pixel-matrix-grid";
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pixel-cell-btn" + (isAtoms ? " is-atom" : "") + (cells[r][c] ? " is-on" : "");
+        b.addEventListener("click", () => {
+          cells[r][c] = cells[r][c] ? 0 : 1;
+          mutateSelectedPhysics((draftItem) => {
+            draftItem.cells = cells;
+          });
+        });
+        grid.appendChild(b);
+      }
+    }
+    wrap.appendChild(grid);
+    container.appendChild(wrap);
+  }
+
+  function syncStudioInspector() {
+    studioInspectorSyncing = true;
+    try {
+      const textCard = document.getElementById("textInspectorCard");
+      const physCard = document.getElementById("physicsInspectorCard");
+      const single = tool === "select" && selection.length === 1 ? selection[0] : null;
+
+      // 1. Inline Text / Label / AngleArc / LengthLabel editor
+      if (textCard) {
+        const isEditableText =
+          single &&
+          (single.type === "label" || single.type === "text" || single.type === "angleArc" || single.type === "lengthLabel");
+        textCard.hidden = !isEditableText;
+        if (isEditableText) {
+          const inp = document.getElementById("textInspInput");
+          const sizeInp = document.getElementById("textInspSize");
+          const sizeRow = document.getElementById("textInspSizeRow");
+          const rotInp = document.getElementById("textInspRotate");
+          const rotRow = document.getElementById("textInspRotateRow");
+          const boldInp = document.getElementById("textInspBold");
+          const boldRow = document.getElementById("textInspBoldRow");
+          const titleEl = document.getElementById("textInspTitle");
+          let obj = null;
+          if (single.type === "label") obj = labels.find((x) => x.id === single.id);
+          else if (single.type === "text") obj = texts.find((x) => x.id === single.id);
+          else if (single.type === "angleArc") obj = angleArcs.find((x) => x.id === single.id);
+          else if (single.type === "lengthLabel") obj = lengthLabels.find((x) => x.id === single.id);
+          if (obj) {
+            if (titleEl) {
+              titleEl.textContent =
+                single.type === "label" ? "頂點標籤" : single.type === "text" ? "文字" : single.type === "angleArc" ? "角弧文字" : "長度數值";
+            }
+            if (inp && document.activeElement !== inp) inp.value = obj.text || "";
+            if (sizeRow) sizeRow.hidden = single.type === "angleArc";
+            if (sizeInp && document.activeElement !== sizeInp) sizeInp.value = String(obj.size || DEFAULT_LABEL_SIZE);
+            if (rotRow) rotRow.hidden = single.type !== "text";
+            if (rotInp && document.activeElement !== rotInp) rotInp.value = String(obj.rotate || 0);
+            if (boldRow) boldRow.hidden = single.type !== "text";
+            if (boldInp) boldInp.checked = !!obj.bold;
+          }
+        }
+      }
+
+      // 2. Dynamic 56-Kind Physics Inspector
+      if (physCard) {
+        const isPhys = single && single.type === "physics";
+        const item = isPhys ? physics.find((x) => x.id === single.id) : null;
+        physCard.hidden = !item;
+        if (item) {
+          const titleEl = document.getElementById("physInspKindTitle");
+          const idBadge = document.getElementById("physInspIdBadge");
+          const zInp = document.getElementById("physInspZIndex");
+          const wSel = document.getElementById("physInspWeight");
+          const hChk = document.getElementById("physInspHalo");
+          const fieldsEl = document.getElementById("physInspFields");
+          const jsonArea = document.getElementById("physInspJsonArea");
+          const jsonErr = document.getElementById("physInspJsonErr");
+
+          const catEntry = ASSET_CATALOG.find(
+            (a) => a.sample.kind === item.kind && (!a.sample.component || a.sample.component === item.component) && (!a.sample.name || a.sample.name === item.name)
+          );
+          if (titleEl) titleEl.textContent = catEntry ? (uiLang === "en" ? catEntry.en : catEntry.zh) : item.kind;
+          if (idBadge) idBadge.textContent = item.id || "";
+          if (zInp) zInp.value = String(Number.isFinite(Number(item.zIndex)) ? Number(item.zIndex) : 0);
+          if (wSel) wSel.value = item.weight || "";
+          if (hChk) hChk.checked = item.halo === true;
+          if (jsonArea && document.activeElement !== jsonArea) jsonArea.value = JSON.stringify(item, null, 2);
+          if (jsonErr) { jsonErr.hidden = true; jsonErr.textContent = ""; }
+
+          if (fieldsEl) {
+            fieldsEl.innerHTML = "";
+            const schema = PHYSICS_INSPECTOR_SCHEMA[item.kind] || [];
+            for (const f of schema) {
+              if (f.showIf && !f.showIf(item)) continue;
+              if (f.type === "bool") {
+                const lab = document.createElement("label");
+                lab.className = "check-opt";
+                const cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.checked = !!item[f.key];
+                cb.addEventListener("change", () => {
+                  mutateSelectedPhysics((d) => { d[f.key] = !!cb.checked; });
+                });
+                const sp = document.createElement("span");
+                sp.textContent = f.label;
+                lab.appendChild(cb);
+                lab.appendChild(sp);
+                fieldsEl.appendChild(lab);
+              } else if (f.type === "gradient") {
+                const wrap = document.createElement("div");
+                wrap.className = "coord-field";
+                const lab = document.createElement("label");
+                lab.textContent = f.label;
+                const sw = document.createElement("div");
+                sw.className = "grad-swatches";
+                for (const g of STUDIO_GRADIENTS) {
+                  const btn = document.createElement("button");
+                  btn.type = "button";
+                  btn.className = "grad-swatch-btn" + ((item[f.key] || "") === g.token ? " active" : "");
+                  btn.title = `${g.label} (${g.token || "default"})`;
+                  btn.style.background = g.css;
+                  btn.addEventListener("click", () => {
+                    mutateSelectedPhysics((d) => {
+                      if (!g.token) delete d[f.key];
+                      else d[f.key] = g.token;
+                    });
+                  });
+                  sw.appendChild(btn);
+                }
+                wrap.appendChild(lab);
+                wrap.appendChild(sw);
+                fieldsEl.appendChild(wrap);
+              } else {
+                const row = document.createElement("div");
+                row.className = "insp-row";
+                const lab = document.createElement("label");
+                lab.textContent = f.label;
+                row.appendChild(lab);
+                if (f.type === "select") {
+                  const sel = document.createElement("select");
+                  for (const opt of f.options || []) {
+                    const o = document.createElement("option");
+                    o.value = opt;
+                    o.textContent = opt || "auto";
+                    if (String(item[f.key] ?? "") === String(opt)) o.selected = true;
+                    sel.appendChild(o);
+                  }
+                  sel.addEventListener("change", () => {
+                    mutateSelectedPhysics((d) => {
+                      if (sel.value === "") delete d[f.key];
+                      else d[f.key] = sel.value;
+                    });
+                  });
+                  row.appendChild(sel);
+                } else {
+                  const inp = document.createElement("input");
+                  inp.type = f.type === "number" ? "number" : "text";
+                  if (f.min != null) inp.min = String(f.min);
+                  if (f.max != null) inp.max = String(f.max);
+                  if (f.step != null) inp.step = String(f.step);
+                  inp.value = item[f.key] != null ? String(item[f.key]) : "";
+                  inp.addEventListener("change", () => {
+                    mutateSelectedPhysics((d) => {
+                      if (f.type === "number") {
+                        const n = Number(inp.value);
+                        if (Number.isFinite(n)) d[f.key] = n;
+                      } else {
+                        d[f.key] = inp.value;
+                      }
+                    });
+                  });
+                  row.appendChild(inp);
+                }
+                fieldsEl.appendChild(row);
+              }
+            }
+            if (item.kind === "pixelGrid") {
+              renderPixelMatrixEditor(fieldsEl, item);
+            }
+          }
+        }
+      }
+    } finally {
+      studioInspectorSyncing = false;
+    }
+  }
+
+  function initStudioUI() {
+    // Mode switcher tabs
+    document.querySelectorAll("[data-rail-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => setRailMode(btn.dataset.railMode));
+    });
+    const quickSearchBtn = document.getElementById("btnQuickSearch");
+    if (quickSearchBtn) quickSearchBtn.addEventListener("click", openStudioQuickSearch);
+    const searchEl = document.getElementById("assetSearchInput");
+    if (searchEl) searchEl.addEventListener("input", () => renderStudioCatalog());
+
+    // Right inspector open/close toggle
+    const toggleBtn = document.getElementById("btnToggleInspector");
+    const closeBtn = document.getElementById("btnCloseInspector");
+    const savedOpen = lsGet(LS_INSPECTOR_OPEN);
+    if (savedOpen === "0" || (savedOpen == null && window.innerWidth <= 960)) {
+      setInspectorOpen(false);
+    }
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        const rail = document.getElementById("inspectorRail");
+        setInspectorOpen(rail ? rail.classList.contains("is-collapsed") : true);
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener("click", () => setInspectorOpen(false));
+
+    // Empty inspector quick actions
+    const bPhys = document.getElementById("btnInspOpenPhysics");
+    const bStud = document.getElementById("btnInspOpenStudio");
+    const bWire = document.getElementById("btnInspPortWire");
+    const bFit = document.getElementById("btnInspFitView");
+    if (bPhys) bPhys.addEventListener("click", () => setRailMode("physics"));
+    if (bStud) bStud.addEventListener("click", () => setRailMode("studio"));
+    if (bWire) bWire.addEventListener("click", () => { setRailMode("physics"); setTool("portWire"); });
+    if (bFit) bFit.addEventListener("click", () => { if (documentIsEmpty()) fitEmptyView(); else fitViewToContent(); draw(); });
+
+    // Bottom zoom bar
+    const zOut = document.getElementById("btnZoomOut");
+    const zIn = document.getElementById("btnZoomIn");
+    const zReset = document.getElementById("btnZoomReset");
+    const zoomBy = (factor) => {
+      const cx = canvas.clientWidth / 2;
+      const cy = canvas.clientHeight / 2;
+      const before = screenToWorld(cx, cy);
+      view.scale = Math.min(8, Math.max(0.15, view.scale * factor));
+      view.x = cx - before.x * view.scale;
+      view.y = cy - before.y * view.scale;
+      draw();
+    };
+    if (zOut) zOut.addEventListener("click", () => zoomBy(1 / 1.2));
+    if (zIn) zIn.addEventListener("click", () => zoomBy(1.2));
+    if (zReset) zReset.addEventListener("click", () => { if (documentIsEmpty()) fitEmptyView(); else fitViewToContent(); draw(); });
+
+    // Fill pattern selector
+    const fillPatSel = document.getElementById("fillPatternSelect");
+    if (fillPatSel) {
+      fillPatSel.addEventListener("change", () => {
+        const pat = normalizeFillPatternLocal(fillPatSel.value);
+        const targets = selection.filter((s) => s.type === "fill");
+        if (!targets.length) return;
+        pushHistory();
+        for (const sel of targets) {
+          const f = fills.find((x) => x.id === sel.id);
+          if (f) {
+            if (pat === "solid") delete f.pattern;
+            else f.pattern = pat;
+          }
+        }
+        commitLiveHistory();
+        draw();
+      });
+    }
+
+    // Inline text/label/length/angleArc editor events
+    const textInp = document.getElementById("textInspInput");
+    const textSize = document.getElementById("textInspSize");
+    const textRot = document.getElementById("textInspRotate");
+    const textBold = document.getElementById("textInspBold");
+    const updateSingleTextObj = (fn) => {
+      if (studioInspectorSyncing || selection.length !== 1) return;
+      const s = selection[0];
+      let obj = null;
+      if (s.type === "label") obj = labels.find((x) => x.id === s.id);
+      else if (s.type === "text") obj = texts.find((x) => x.id === s.id);
+      else if (s.type === "angleArc") obj = angleArcs.find((x) => x.id === s.id);
+      else if (s.type === "lengthLabel") obj = lengthLabels.find((x) => x.id === s.id);
+      if (!obj) return;
+      pushHistory();
+      fn(obj, s.type);
+      commitLiveHistory();
+      draw();
+    };
+    if (textInp) textInp.addEventListener("input", () => updateSingleTextObj((o) => { o.text = textInp.value; }));
+    if (textSize) textSize.addEventListener("change", () => updateSingleTextObj((o) => { o.size = clampLabelSize(textSize.value); }));
+    if (textRot) textRot.addEventListener("change", () => updateSingleTextObj((o) => {
+      const deg = Number(textRot.value);
+      if (Number.isFinite(deg) && deg !== 0) o.rotate = deg;
+      else delete o.rotate;
+    }));
+    if (textBold) textBold.addEventListener("change", () => updateSingleTextObj((o) => { o.bold = !!textBold.checked; }));
+
+    // Physics common controls
+    const zInp = document.getElementById("physInspZIndex");
+    const zDown = document.getElementById("btnPhysZDown");
+    const zUp = document.getElementById("btnPhysZUp");
+    const wSel = document.getElementById("physInspWeight");
+    const hChk = document.getElementById("physInspHalo");
+    const btnJson = document.getElementById("btnPhysApplyJson");
+    if (zInp) zInp.addEventListener("change", () => mutateSelectedPhysics((d) => { d.zIndex = Math.round(Number(zInp.value) || 0); }));
+    if (zDown) zDown.addEventListener("click", () => mutateSelectedPhysics((d) => { d.zIndex = (Number(d.zIndex) || 0) - 1; }));
+    if (zUp) zUp.addEventListener("click", () => mutateSelectedPhysics((d) => { d.zIndex = (Number(d.zIndex) || 0) + 1; }));
+    if (wSel) wSel.addEventListener("change", () => mutateSelectedPhysics((d) => { if (wSel.value) d.weight = wSel.value; else delete d.weight; }));
+    if (hChk) hChk.addEventListener("change", () => mutateSelectedPhysics((d) => { d.halo = !!hChk.checked; }));
+    if (btnJson) {
+      btnJson.addEventListener("click", () => {
+        const area = document.getElementById("physInspJsonArea");
+        const errEl = document.getElementById("physInspJsonErr");
+        if (!area || selection.length !== 1 || selection[0].type !== "physics") return;
+        try {
+          const parsed = JSON.parse(area.value);
+          const idx = physics.findIndex((x) => x.id === selection[0].id);
+          if (idx < 0) return;
+          const norm = normalizePhysicsRecord(parsed);
+          norm.id = selection[0].id;
+          pushHistory();
+          physics[idx] = norm;
+          commitLiveHistory();
+          if (errEl) errEl.hidden = true;
+          draw();
+          syncStudioInspector();
+        } catch (err) {
+          if (errEl) {
+            errEl.hidden = false;
+            errEl.textContent = err && err.message ? err.message : String(err);
+          }
+        }
+      });
+    }
+
+    renderStudioCategories();
+    renderStudioRecent();
+    renderStudioCatalog();
   }
 
   // ——— Boot ———
@@ -31067,6 +33222,7 @@ ${body}</svg>`;
   applyDarkCanvasClass();
   applyChromeLang();
   initRailResize();
+  initStudioUI();
   updateStatus();
   draw();
   loadDiagramModule().then(() => draw()).catch(() => {});
@@ -31089,7 +33245,11 @@ ${body}</svg>`;
     const hasGeom =
       (bak.data.points && bak.data.points.length) ||
       (bak.data.segments && bak.data.segments.length) ||
-      (bak.data.circles && bak.data.circles.length);
+      (bak.data.circles && bak.data.circles.length) ||
+      (bak.data.physics && bak.data.physics.length) ||
+      (bak.data.coordPlots && bak.data.coordPlots.length) ||
+      (bak.data.boxWhiskers && bak.data.boxWhiskers.length) ||
+      (bak.data.barCharts && bak.data.barCharts.length);
     if (!hasGeom) return;
     if (backupRestoreNote) {
       const when = bak.savedAt ? new Date(bak.savedAt).toLocaleString() : "";
@@ -31122,5 +33282,12 @@ ${body}</svg>`;
     getGrid: () => ({ gridSnap, gridMode }),
     getPoints: () => points.map((p) => ({ id: p.id, x: p.x, y: p.y })),
     getCircles: () => circles.map((c) => ({ ...c })),
+    getPhysics: () => structuredClone(physics),
+    getAssetCatalog: () => ASSET_CATALOG.map((a) => ({ id: a.id, cat: a.cat, kind: a.sample.kind, zh: a.zh, en: a.en })),
+    setRailMode: (m) => setRailMode(m),
+    insertAssetById: (id) => {
+      const a = ASSET_CATALOG.find((x) => x.id === id);
+      if (a) insertAssetAtCenter(a);
+    },
   };
 })();

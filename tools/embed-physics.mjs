@@ -46,6 +46,91 @@ export function buildPhysicsEmbedBody() {
   });
 
   const dispatcher = `
+    const STANDARD_SVG_GRADIENTS = {
+      "sd-grad-cylinderH": '<linearGradient id="sd-grad-cylinderH" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#c8c8c8"/><stop offset="28%" stop-color="#f7f7f7"/><stop offset="65%" stop-color="#e0e0e0"/><stop offset="100%" stop-color="#b4b4b4"/></linearGradient>',
+      "sd-grad-cylinderV": '<linearGradient id="sd-grad-cylinderV" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#c8c8c8"/><stop offset="28%" stop-color="#f7f7f7"/><stop offset="65%" stop-color="#e0e0e0"/><stop offset="100%" stop-color="#b4b4b4"/></linearGradient>',
+      "sd-grad-sphere": '<radialGradient id="sd-grad-sphere" cx="35%" cy="32%" r="68%"><stop offset="0%" stop-color="#ffffff"/><stop offset="52%" stop-color="#dcdcdc"/><stop offset="100%" stop-color="#9e9e9e"/></radialGradient>',
+      "sd-grad-metal": '<linearGradient id="sd-grad-metal" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f2f2f2"/><stop offset="48%" stop-color="#d4d4d4"/><stop offset="100%" stop-color="#b2b2b2"/></linearGradient>',
+      "sd-grad-glass": '<linearGradient id="sd-grad-glass" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#e6eef4"/><stop offset="50%" stop-color="#ffffff"/><stop offset="100%" stop-color="#dce7f0"/></linearGradient>',
+      "sd-grad-water": '<linearGradient id="sd-grad-water" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#eef4f8"/><stop offset="100%" stop-color="#d4e2ec"/></linearGradient>',
+      "sd-grad-fadeRight": '<linearGradient id="sd-grad-fadeRight" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#666666" stop-opacity="0.72"/><stop offset="100%" stop-color="#666666" stop-opacity="0.02"/></linearGradient>',
+      "sd-grad-fadeLeft": '<linearGradient id="sd-grad-fadeLeft" x1="100%" y1="0%" x2="0%" y2="0%"><stop offset="0%" stop-color="#666666" stop-opacity="0.72"/><stop offset="100%" stop-color="#666666" stop-opacity="0.02"/></linearGradient>',
+    };
+    const PHYSICS_KINDS = new Set([
+      "circuitComponent", "wire", "vector", "surface", "block", "pulley", "spring",
+      "lens", "ray", "wave", "slits", "eye", "spectrumStrip", "wavefront",
+      "particleWave", "acoustic", "fieldRegion", "parallelPlates", "coil", "magnet",
+      "rotationArrow", "particle", "energyLevels", "cro", "pivot", "springBalance",
+      "ruler", "retortStand", "hollowArrow", "thermometer", "beaker", "pistonCylinder",
+      "serpentineCoil", "eyeCrossSection", "ultrasoundProbe", "celestial", "solenoid3D",
+      "commutator3D", "lens3D", "ultrasoundSetup", "aScanPlot", "labStand3D", "meter3D",
+      "knifeSwitch", "humanSilhouette", "analogClock", "stamp", "isoBox", "isoCylinder",
+      "isoHelix", "isoFiberBundle", "spline", "pixelGrid", "callout", "subfigure", "zoomCallout",
+    ]);
+    function normalizePhysicsItem(raw) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        throw new Error("physics item must be an object");
+      }
+      switch (String(raw.kind || "")) {
+        case "circuitComponent": return normalizeCircuitComponent(raw);
+        case "wire": return normalizeWire(raw);
+        case "vector": return normalizeVector(raw);
+        case "surface": return normalizeSurface(raw);
+        case "block": return normalizeBlock(raw);
+        case "pulley": return normalizePulley(raw);
+        case "spring": return normalizeSpring(raw);
+        case "lens": return normalizeLens(raw);
+        case "ray": return normalizeRay(raw);
+        case "wave": return normalizeWave(raw);
+        case "slits": return normalizeSlits(raw);
+        case "eye": return normalizeEye(raw);
+        case "spectrumStrip": return normalizeSpectrumStrip(raw);
+        case "wavefront": return normalizeWavefront(raw);
+        case "particleWave": return normalizeParticleWave(raw);
+        case "acoustic": return normalizeAcoustic(raw);
+        case "fieldRegion": return normalizeFieldRegion(raw);
+        case "parallelPlates": return normalizeParallelPlates(raw);
+        case "coil": return normalizeCoil(raw);
+        case "magnet": return normalizeMagnet(raw);
+        case "rotationArrow": return normalizeRotationArrow(raw);
+        case "particle": return normalizeParticle(raw);
+        case "energyLevels": return normalizeEnergyLevels(raw);
+        case "cro": return normalizeCRO(raw);
+        case "pivot": return normalizePivot(raw);
+        case "springBalance": return normalizeSpringBalance(raw);
+        case "ruler": return normalizeRuler(raw);
+        case "retortStand": return normalizeRetortStand(raw);
+        case "hollowArrow": return normalizeHollowArrow(raw);
+        case "thermometer": return normalizeThermometer(raw);
+        case "beaker": return normalizeBeaker(raw);
+        case "pistonCylinder": return normalizePistonCylinder(raw);
+        case "serpentineCoil": return normalizeSerpentineCoil(raw);
+        case "eyeCrossSection": return normalizeEyeCrossSection(raw);
+        case "ultrasoundProbe": return normalizeUltrasoundProbe(raw);
+        case "celestial": return normalizeCelestial(raw);
+        case "solenoid3D": return normalizeSolenoid3D(raw);
+        case "commutator3D": return normalizeCommutator3D(raw);
+        case "lens3D": return normalizeLens3D(raw);
+        case "ultrasoundSetup": return normalizeUltrasoundSetup(raw);
+        case "aScanPlot": return normalizeAScanPlot(raw);
+        case "labStand3D": return normalizeLabStand3D(raw);
+        case "meter3D": return normalizeMeter3D(raw);
+        case "knifeSwitch": return normalizeKnifeSwitch(raw);
+        case "humanSilhouette": return normalizeHumanSilhouette(raw);
+        case "analogClock": return normalizeAnalogClock(raw);
+        case "stamp": return normalizeStamp(raw);
+        case "isoBox": return normalizeIsoBox(raw);
+        case "isoCylinder": return normalizeIsoCylinder(raw);
+        case "isoHelix": return normalizeIsoHelix(raw);
+        case "isoFiberBundle": return normalizeIsoFiberBundle(raw);
+        case "spline": return normalizeSpline(raw);
+        case "pixelGrid": return normalizePixelGrid(raw);
+        case "callout": return normalizeCallout(raw);
+        case "subfigure": return normalizeSubfigure(raw);
+        case "zoomCallout": return normalizeZoomCallout(raw);
+        default: throw new Error("physics: unknown kind " + String(raw.kind || ""));
+      }
+    }
     function physicsItemParts(item) {
       if (!item || typeof item !== "object") return emptyParts();
       switch (item.kind) {
@@ -182,7 +267,23 @@ export function buildPhysicsEmbedBody() {
       }
       return out;
     }
-    return { physicsItemParts, physicsItemBounds, translatePhysicsItem };`;
+    return {
+      physicsItemParts,
+      physicsItemBounds,
+      translatePhysicsItem,
+      normalizePhysicsItem,
+      getPhysicsPorts,
+      resolvePortRef,
+      CIRCUIT_COMPONENTS,
+      STAMP_NAMES,
+      PHYSICS_KINDS,
+      STANDARD_SVG_GRADIENTS,
+      STROKE_WEIGHTS,
+      canonicalComponentType,
+      canonicalStampName,
+      weightMultiplier,
+      shouldItalicizePlainText,
+    };`;
 
   return `  const PHYSICS_ENGINE = (() => {\n${chunks.join("\n\n")}\n${dispatcher}\n  })();`;
 }
