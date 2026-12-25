@@ -509,6 +509,46 @@ export const OP_CATALOG = {
     args: "x, y, radius?, hour?, minute?, second?, showSecondHand?, showNumerals?, showMinuteDots?, bezelWidth?, bezelFill?, mode?:clock|stopwatch, marker?:{hand?,t?,size?,fill?,label?}, scale?, label?",
     note: "Publication-grade analog wall clock or stopwatch (top crown + 0–60 dial) with shaded bezel, 60 minute dots/ticks, numerals, distinct hands & optional hand-attached marker (e.g. plasticine lump)",
   },
+  addStamp: {
+    args: "name, x, y, scale?, deg?, flipX?, style?:solid|dashed, fill?, zIndex?, weight?, label?, labelSide?",
+    note: "Curated HKDSE technical vector stamp library (16 crisp Bezier icons: eyeSide, loudspeaker, microphone, car, trolley, shoppingTrolley, drone, house, solarPanel, windTurbine, pylon, cloud, lightning, sun, bunsenBurner, ferry)",
+  },
+  addIsoBox: {
+    args: "x, y, width?, height?, depth?, depthDeg?, depthRatio?, hiddenEdges?, fillFront?, fillTop?, fillSide?, label?, topLabel?, sideLabel?, zIndex?",
+    note: "3D shaded oblique/isometric cuboid or slab with consistent perspective and optional dashed hidden back edges",
+  },
+  addIsoCylinder: {
+    args: "x, y, rx?, ry?, height?, orientation?:vertical|horizontal, hollow?, showHiddenBack?, gradient?, fill?, label?, zIndex?",
+    note: "3D shaded cylinder or hollow drum with optional gradient shading and dashed back rim",
+  },
+  addIsoHelix: {
+    args: "x, y, rx?, ry?, height?, turns?, winding?:cw|ccw, leadDir?:down|up, leadLength?, terminals?, currentArrow?, currentLabel?, halo?, label?, zIndex?",
+    note: "Continuous 3D parametric helical coil with front/back depth sorting, white-halo over-under entry lead & current arrows",
+  },
+  addIsoFiberBundle: {
+    args: "x, y, size?, length?, rows?, cols?, depthDeg?, depthRatio?, label?, zIndex?",
+    note: "3D coherent optical fiber bundle with front grid face, extruded strand lines & dashed hidden edges",
+  },
+  addSpline: {
+    args: "points:[[x,y],...], tension?, closed?, style?, fill?, weight?, halo?, arrowStart?, arrowEnd?, midArrow?, arrowStyle?:filled|open, label?, zIndex?",
+    note: "Standalone world-space smooth Catmull-Rom curve passing through control points with optional halo, fill & arrowheads",
+  },
+  addPixelGrid: {
+    args: "x, y, rows?, cols?, cellSize?, mode?:pixels|atoms, cells?:[[0|1,...]], gridStyle?, outerBorder?, fillColor?, dimX?, dimY?, label?, zIndex?",
+    note: "Exact pixel matrix (optical resolution / display panel) or STM atomic sphere array (mode:'atoms')",
+  },
+  addCallout: {
+    args: "target:[tx,ty]|'id.port', x, y, text, arrow?, dot?, elbow?, style?, size?, align?, halo?, zIndex?",
+    note: "Exam-grade leader line annotation with optional elbow bend, arrowhead/dot & haloed label (supports port references)",
+  },
+  addSubfigure: {
+    args: "x, y, width?, height?, frame?, style?, caption?, captionPos?:bottom|top, zIndex?",
+    note: "Multi-panel subfigure frame with auto-centered caption (e.g. 'Figure 4.1(a)')",
+  },
+  addZoomCallout: {
+    args: "src:{x,y,w,h}, dst:{x,y,w,h}, dstFrame?, style?, label?, zIndex?",
+    note: "Dashed zoom selection box connected to a magnified inset panel by matching corner rays",
+  },
 };
 
 /** Category grouping for MCP list_ops / agent discovery. */
@@ -651,6 +691,16 @@ export const OP_CATEGORIES = {
     "addKnifeSwitch",
     "addHumanSilhouette",
     "addAnalogClock",
+    "addStamp",
+    "addIsoBox",
+    "addIsoCylinder",
+    "addIsoHelix",
+    "addIsoFiberBundle",
+    "addSpline",
+    "addPixelGrid",
+    "addCallout",
+    "addSubfigure",
+    "addZoomCallout",
   ],
   meta: [
     "alignPoints",

@@ -11,6 +11,7 @@
 
 /** @param {unknown} s */
 export function normalizeLengthStyle(s) {
+  if (s === "exam-dim" || s === "examDim" || s === "exam" || s === 5 || s === "5") return "exam-dim";
   if (s === "dim" || s === 2 || s === "2") return "dim";
   if (s === "arcs" || s === 3 || s === "3") return "arcs";
   if (s === "ends" || s === "endArcs" || s === 4 || s === "4") return "ends";
@@ -148,6 +149,33 @@ export function dimMarkParts(frame, fontPx, text, scale = 1) {
     tick1,
     lineA: { x0: along0.x, y0: along0.y, x1: g0.x, y1: g0.y },
     lineB: { x0: g1.x, y0: g1.y, x1: along1.x, y1: along1.y },
+    arrow0: { tip: p0, dir: { x: -dx, y: -dy }, size: arrow },
+    arrow1: { tip: p1, dir: { x: dx, y: dy }, size: arrow },
+    label: { x: mx, y: my },
+    gap,
+  };
+}
+
+/**
+ * HKEAA Exam-style dimension mark: fine extension ticks, slender open chevrons,
+ * clean mid-gap for upright horizontal value.
+ */
+export function examDimMarkParts(frame, fontPx, text, scale = 1) {
+  const tick = Math.max(4.5, 6.0 * scale);
+  const arrow = Math.max(5.5, 7.2 * scale);
+  const pad = Math.max(4.5, fontPx * 0.42);
+  const gap = approxTextWidth(text, fontPx) + pad * 2;
+  const halfGap = Math.min(frame.len * 0.42, gap / 2);
+  const { p0, p1, dx, dy, mx, my } = frame;
+  const g0 = { x: mx - dx * halfGap, y: my - dy * halfGap };
+  const g1 = { x: mx + dx * halfGap, y: my + dy * halfGap };
+  const px = -dy;
+  const py = dx;
+  return {
+    tick0: { x0: p0.x - px * tick, y0: p0.y - py * tick, x1: p0.x + px * tick, y1: p0.y + py * tick },
+    tick1: { x0: p1.x - px * tick, y0: p1.y - py * tick, x1: p1.x + px * tick, y1: p1.y + py * tick },
+    lineA: { x0: p0.x + dx * arrow * 0.8, y0: p0.y + dy * arrow * 0.8, x1: g0.x, y1: g0.y },
+    lineB: { x0: g1.x, y0: g1.y, x1: p1.x - dx * arrow * 0.8, y1: p1.y - dy * arrow * 0.8 },
     arrow0: { tip: p0, dir: { x: -dx, y: -dy }, size: arrow },
     arrow1: { tip: p1, dir: { x: dx, y: dy }, size: arrow },
     label: { x: mx, y: my },

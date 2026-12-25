@@ -118,8 +118,53 @@ import {
   ultrasoundProbeParts,
   ultrasoundSetupParts,
 } from "./lab-medical.mjs";
+import { shouldItalicizePlainText, weightMultiplier } from "./core.mjs";
+import { STAMP_NAMES, canonicalStampName, normalizeStamp, stampParts } from "./stamps.mjs";
+import {
+  isoBoxParts,
+  isoCylinderParts,
+  isoFiberBundleParts,
+  isoHelixParts,
+  normalizeIsoBox,
+  normalizeIsoCylinder,
+  normalizeIsoFiberBundle,
+  normalizeIsoHelix,
+} from "./iso3d.mjs";
+import {
+  calloutParts,
+  normalizeCallout,
+  normalizePixelGrid,
+  normalizeSpline,
+  normalizeSubfigure,
+  normalizeZoomCallout,
+  pixelGridParts,
+  splineParts,
+  subfigureParts,
+  zoomCalloutParts,
+} from "./annotations.mjs";
+import { getPhysicsPorts, resolvePortRef } from "./ports.mjs";
 
-export { CIRCUIT_COMPONENTS, canonicalComponentType };
+export { CIRCUIT_COMPONENTS, canonicalComponentType, STAMP_NAMES, canonicalStampName, getPhysicsPorts, resolvePortRef };
+
+/** Built-in grayscale & technical SVG gradients referenced via fill: "grad:<name>". */
+export const STANDARD_SVG_GRADIENTS = {
+  "sd-grad-cylinderH":
+    `<linearGradient id="sd-grad-cylinderH" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#c8c8c8"/><stop offset="28%" stop-color="#f7f7f7"/><stop offset="65%" stop-color="#e0e0e0"/><stop offset="100%" stop-color="#b4b4b4"/></linearGradient>`,
+  "sd-grad-cylinderV":
+    `<linearGradient id="sd-grad-cylinderV" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#c8c8c8"/><stop offset="28%" stop-color="#f7f7f7"/><stop offset="65%" stop-color="#e0e0e0"/><stop offset="100%" stop-color="#b4b4b4"/></linearGradient>`,
+  "sd-grad-sphere":
+    `<radialGradient id="sd-grad-sphere" cx="35%" cy="32%" r="68%"><stop offset="0%" stop-color="#ffffff"/><stop offset="52%" stop-color="#dcdcdc"/><stop offset="100%" stop-color="#9e9e9e"/></radialGradient>`,
+  "sd-grad-metal":
+    `<linearGradient id="sd-grad-metal" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f2f2f2"/><stop offset="48%" stop-color="#d4d4d4"/><stop offset="100%" stop-color="#b2b2b2"/></linearGradient>`,
+  "sd-grad-glass":
+    `<linearGradient id="sd-grad-glass" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#e6eef4"/><stop offset="50%" stop-color="#ffffff"/><stop offset="100%" stop-color="#dce7f0"/></linearGradient>`,
+  "sd-grad-water":
+    `<linearGradient id="sd-grad-water" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#eef4f8"/><stop offset="100%" stop-color="#d4e2ec"/></linearGradient>`,
+  "sd-grad-fadeRight":
+    `<linearGradient id="sd-grad-fadeRight" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#666666" stop-opacity="0.72"/><stop offset="100%" stop-color="#666666" stop-opacity="0.02"/></linearGradient>`,
+  "sd-grad-fadeLeft":
+    `<linearGradient id="sd-grad-fadeLeft" x1="100%" y1="0%" x2="0%" y2="0%"><stop offset="0%" stop-color="#666666" stop-opacity="0.72"/><stop offset="100%" stop-color="#666666" stop-opacity="0.02"/></linearGradient>`,
+};
 
 export const PHYSICS_KINDS = new Set([
   "circuitComponent",
@@ -168,6 +213,16 @@ export const PHYSICS_KINDS = new Set([
   "knifeSwitch",
   "humanSilhouette",
   "analogClock",
+  "stamp",
+  "isoBox",
+  "isoCylinder",
+  "isoHelix",
+  "isoFiberBundle",
+  "spline",
+  "pixelGrid",
+  "callout",
+  "subfigure",
+  "zoomCallout",
 ]);
 
 export function normalizePhysicsItem(raw) {
@@ -268,6 +323,26 @@ export function normalizePhysicsItem(raw) {
       return normalizeHumanSilhouette(raw);
     case "analogClock":
       return normalizeAnalogClock(raw);
+    case "stamp":
+      return normalizeStamp(raw);
+    case "isoBox":
+      return normalizeIsoBox(raw);
+    case "isoCylinder":
+      return normalizeIsoCylinder(raw);
+    case "isoHelix":
+      return normalizeIsoHelix(raw);
+    case "isoFiberBundle":
+      return normalizeIsoFiberBundle(raw);
+    case "spline":
+      return normalizeSpline(raw);
+    case "pixelGrid":
+      return normalizePixelGrid(raw);
+    case "callout":
+      return normalizeCallout(raw);
+    case "subfigure":
+      return normalizeSubfigure(raw);
+    case "zoomCallout":
+      return normalizeZoomCallout(raw);
     default:
       throw new Error(`physics: unknown kind "${kind}"`);
   }
@@ -370,6 +445,26 @@ export function physicsItemParts(item) {
       return humanSilhouetteParts(item);
     case "analogClock":
       return analogClockParts(item);
+    case "stamp":
+      return stampParts(item);
+    case "isoBox":
+      return isoBoxParts(item);
+    case "isoCylinder":
+      return isoCylinderParts(item);
+    case "isoHelix":
+      return isoHelixParts(item);
+    case "isoFiberBundle":
+      return isoFiberBundleParts(item);
+    case "spline":
+      return splineParts(item);
+    case "pixelGrid":
+      return pixelGridParts(item);
+    case "callout":
+      return calloutParts(item);
+    case "subfigure":
+      return subfigureParts(item);
+    case "zoomCallout":
+      return zoomCalloutParts(item);
     default:
       return { lines: [], polylines: [], circles: [], arcs: [], polygons: [], texts: [] };
   }
@@ -450,6 +545,12 @@ export function translatePhysicsItem(item, dx, dy) {
   if (Number.isFinite(Number(out.y1))) out.y1 = Number(out.y1) + dy;
   if (Number.isFinite(Number(out.x2))) out.x2 = Number(out.x2) + dx;
   if (Number.isFinite(Number(out.y2))) out.y2 = Number(out.y2) + dy;
+  if (Number.isFinite(Number(out.tx))) out.tx = Number(out.tx) + dx;
+  if (Number.isFinite(Number(out.ty))) out.ty = Number(out.ty) + dy;
+  if (Number.isFinite(Number(out.sx))) out.sx = Number(out.sx) + dx;
+  if (Number.isFinite(Number(out.sy))) out.sy = Number(out.sy) + dy;
+  if (Number.isFinite(Number(out.dx))) out.dx = Number(out.dx) + dx;
+  if (Number.isFinite(Number(out.dy))) out.dy = Number(out.dy) + dy;
   if (Array.isArray(out.points)) {
     out.points = out.points.map((p) =>
       Array.isArray(p)
@@ -479,6 +580,11 @@ function resolveFill(fillKind, inkHex) {
   if (fillKind === "ink") return inkHex;
   if (fillKind === "paper") return "#ffffff";
   if (fillKind === "gray") return "rgba(102,102,102,0.2)";
+  if (typeof fillKind === "string" && fillKind.startsWith("grad:")) {
+    const gId = `sd-grad-${fillKind.slice(5)}`;
+    if (STANDARD_SVG_GRADIENTS[gId]) return `url(#${gId})`;
+    return "#dcdcdc";
+  }
   if (typeof fillKind === "string" && /^(?:#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/.test(fillKind)) {
     return fillKind;
   }
@@ -515,7 +621,8 @@ function hasExplicitZ(parts) {
 export function svgPhysicsItem(item, toS, ink, scale = 2) {
   const parts = physicsItemParts(item);
   const inkHex = elementStroke(item, { fallback: "#111" });
-  const baseSw = Number(ink.stroke) || 1.5;
+  const baseSw = (Number(ink.stroke) || 1.5) * weightMultiplier(item.weight, 1);
+  const itemHalo = item.halo === true;
 
   const renderPolygon = (pg) => {
     const pts = (pg.points || []).map((p) => {
@@ -544,11 +651,16 @@ export function svgPhysicsItem(item, toS, ink, scale = 2) {
   const renderLine = (l) => {
     const a = toS(l.x1, l.y1);
     const b = toS(l.x2, l.y2);
-    const sw = (baseSw * (l.strokeMult != null ? l.strokeMult : 1)).toFixed(3);
+    const swNum = baseSw * (l.strokeMult != null ? l.strokeMult : 1);
+    const sw = swNum.toFixed(3);
     const cap = l.cap || (l.style && l.style !== "solid" ? "butt" : "round");
     const da = dashAttrFor(l.style, ink);
     const stroke = resolveStroke(l.stroke, inkHex);
-    return `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="${cap}"${da} />\n`;
+    const useHalo = l.halo === true || (l.halo !== false && itemHalo && l.style === "solid");
+    const haloEl = useHalo
+      ? `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="#ffffff" stroke-width="${(swNum * 2.6).toFixed(3)}" stroke-linecap="round" />\n`
+      : "";
+    return `${haloEl}<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="${cap}"${da} />\n`;
   };
 
   const renderPolyline = (pl) => {
@@ -557,13 +669,18 @@ export function svgPhysicsItem(item, toS, ink, scale = 2) {
       return `${s.x.toFixed(2)},${s.y.toFixed(2)}`;
     });
     if (pts.length < 2) return "";
-    const sw = (baseSw * (pl.strokeMult != null ? pl.strokeMult : 1)).toFixed(3);
-    const cap = pl.style && pl.style !== "solid" ? "butt" : "round";
+    const swNum = baseSw * (pl.strokeMult != null ? pl.strokeMult : 1);
+    const sw = swNum.toFixed(3);
+    const cap = pl.linecap || (pl.style && pl.style !== "solid" ? "butt" : "round");
     const da = dashAttrFor(pl.style, ink);
     const tag = pl.closed ? "polygon" : "polyline";
     const fill = pl.fill ? resolveFill(pl.fill, inkHex) : "none";
     const stroke = resolveStroke(pl.stroke, inkHex);
-    return `<${tag} points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="${cap}" stroke-linejoin="round"${da} />\n`;
+    const useHalo = !pl.closed && (pl.halo === true || (pl.halo !== false && itemHalo));
+    const haloEl = useHalo
+      ? `<polyline points="${pts.join(" ")}" fill="none" stroke="#ffffff" stroke-width="${(swNum * 2.6).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round" />\n`
+      : "";
+    return `${haloEl}<${tag} points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="${cap}" stroke-linejoin="round"${da} />\n`;
   };
 
   const renderArc = (a) => {
@@ -575,10 +692,16 @@ export function svgPhysicsItem(item, toS, ink, scale = 2) {
     while (sweepMag > Math.PI * 2 + 1e-9) sweepMag -= Math.PI * 2;
     const large = sweepMag > Math.PI + 1e-9 ? 1 : 0;
     const sweep = a.ccw ? 0 : 1;
-    const sw = (baseSw * (a.strokeMult != null ? a.strokeMult : 1)).toFixed(3);
+    const swNum = baseSw * (a.strokeMult != null ? a.strokeMult : 1);
+    const sw = swNum.toFixed(3);
     const da = dashAttrFor(a.style, ink);
     const stroke = resolveStroke(a.stroke, inkHex);
-    return `<path d="M${p0.x.toFixed(2)},${p0.y.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${p1.x.toFixed(2)},${p1.y.toFixed(2)}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"${da} />\n`;
+    const dStr = `M${p0.x.toFixed(2)},${p0.y.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 ${large} ${sweep} ${p1.x.toFixed(2)},${p1.y.toFixed(2)}`;
+    const useHalo = a.halo === true || (a.halo !== false && itemHalo);
+    const haloEl = useHalo
+      ? `<path d="${dStr}" fill="none" stroke="#ffffff" stroke-width="${(swNum * 2.6).toFixed(3)}" stroke-linecap="round" />\n`
+      : "";
+    return `${haloEl}<path d="${dStr}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"${da} />\n`;
   };
 
   const renderText = (t) => {
@@ -592,12 +715,20 @@ export function svgPhysicsItem(item, toS, ink, scale = 2) {
       Number.isFinite(deg) && deg !== 0
         ? `transform="rotate(${Math.round(deg * 1000) / 1000}, ${sp.x.toFixed(2)}, ${sp.y.toFixed(2)})"`
         : "";
+    const wantItalic =
+      t.italic === true
+        ? true
+        : t.italic === false
+          ? false
+          : t.italicIfPlain === false
+            ? false
+            : shouldItalicizePlainText(t.text || "");
     return svgPaintedText({
       text: t.text || "",
       x: sp.x,
       y: sp.y,
       fontPx: fs,
-      italicIfPlain: t.italic === false ? false : t.italicIfPlain !== false,
+      italicIfPlain: wantItalic,
       bold: !!t.bold,
       anchor: t.anchor || "middle",
       baseline: t.baseline || "middle",

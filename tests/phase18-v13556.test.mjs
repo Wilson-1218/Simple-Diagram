@@ -12,7 +12,7 @@ import {
 } from "../src/diagram/index.mjs";
 
 test("APP_VERSION is 13.5.86", () => {
-  assert.equal(APP_VERSION, "13.8.0");
+  assert.equal(APP_VERSION, "14.0.0");
 });
 
 function pieBase() {

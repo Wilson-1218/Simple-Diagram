@@ -42,6 +42,7 @@ export const CIRCUIT_COMPONENTS = new Set([
   "fuse",
   "transformer",
   "photocell",
+  "xrayTube",
   "ground",
   "terminal",
   "junction",
@@ -56,6 +57,8 @@ const COMPONENT_ALIASES = {
   potdivider: "rheostat",
   phototube: "photocell",
   photoelectriccell: "photocell",
+  xray: "xrayTube",
+  xraytube: "xrayTube",
   lamp: "bulb",
   lightbulb: "bulb",
   acsource: "ac",
@@ -164,12 +167,20 @@ export function normalizeCircuitComponent(raw) {
     if (pl) item.primaryLabel = pl;
     if (sl) item.secondaryLabel = sl;
   }
-  if (comp === "photocell") {
+  if (comp === "photocell" || comp === "xrayTube") {
     if (raw.reverse === true) item.reverse = true;
     const cl = cleanStr(raw.cathodeLabel);
     const al = cleanStr(raw.anodeLabel);
     if (cl) item.cathodeLabel = cl;
     if (al) item.anodeLabel = al;
+    if (comp === "photocell") {
+      if (raw.lightArrow === true) item.lightArrow = true;
+      const ll = cleanStr(raw.lightLabel);
+      if (ll) item.lightLabel = ll;
+    }
+  }
+  if (comp === "switch" && raw.switchStyle === "exam") {
+    item.switchStyle = "exam";
   }
   if (comp === "resistor" && raw.zigzag === true) {
     item.zigzag = true;
@@ -482,7 +493,14 @@ export function circuitComponentParts(item) {
       if (ways === 1) {
         const tR = tr(bodyHalf, vShift);
         if (item.closed) {
-          parts.lines.push({ x1: tL.x, y1: tL.y, x2: tR.x, y2: tR.y, style: "solid" });
+          if (item.switchStyle === "exam") {
+            // HKEAA exam closed switch: blade rests cleanly beside the two hollow terminal circles
+            const b0 = tr(-bodyHalf, vShift - termR * 1.15);
+            const b1 = tr(bodyHalf, vShift - termR * 1.15);
+            parts.lines.push({ x1: b0.x, y1: b0.y, x2: b1.x, y2: b1.y, style: "solid", strokeMult: 1.15 });
+          } else {
+            parts.lines.push({ x1: tL.x, y1: tL.y, x2: tR.x, y2: tR.y, style: "solid" });
+          }
         } else {
           const leverEnd = tr(bodyHalf * 0.88, vShift - 11.5 * sc);
           parts.lines.push({ x1: tL.x, y1: tL.y, x2: leverEnd.x, y2: leverEnd.y, style: "solid" });
@@ -584,41 +602,169 @@ export function circuitComponentParts(item) {
       parts.texts.push({ x: lp.x, y: lp.y, text: item.secondaryLabel, size: 12.5, anchor: "start", baseline: "middle", italicIfPlain: true });
     }
   } else if (comp === "photocell") {
-    const r = 16 * sc;
+    const r = 20 * sc;
     const dir = item.reverse ? -1 : 1;
     bodyHalf = r;
-    labelClear = r + 12;
-    parts.circles.push({ cx: mx, cy: my, r, fill: "paper", strokeMult: 1 });
-    // Curved photocathode arc on -dir side
+    labelClear = r + 13;
+    parts.circles.push({ cx: mx, cy: my, r, fill: "paper", strokeMult: 1.15, z: 1 });
+    // Bold HKEAA curved photocathode arc well inside the -dir side
     const cathPts = [];
-    const cathR = r * 0.62;
-    for (let i = 0; i <= 14; i++) {
-      const ang = -Math.PI * 0.36 + (i / 14) * Math.PI * 0.72;
-      const u = -dir * Math.cos(ang) * cathR - dir * r * 0.08;
+    const cathR = r * 0.48;
+    for (let i = 0; i <= 20; i++) {
+      const ang = -Math.PI * 0.36 + (i / 20) * Math.PI * 0.72;
+      const u = -dir * Math.cos(ang) * cathR - dir * r * 0.06;
       const v = Math.sin(ang) * cathR;
       cathPts.push(tr(u, v));
     }
-    parts.polylines.push({ points: cathPts, closed: false, style: "solid", strokeMult: 1.5 });
+    parts.polylines.push({ points: cathPts, closed: false, style: "solid", strokeMult: 2.35, z: 3 });
     const cLead0 = tr(-dir * r, 0);
-    const cLead1 = tr(-dir * (cathR + r * 0.08), 0);
-    parts.lines.push({ x1: cLead0.x, y1: cLead0.y, x2: cLead1.x, y2: cLead1.y, style: "solid" });
-    // Anode rod/pin on +dir side
+    const cLead1 = tr(-dir * (cathR + r * 0.06), 0);
+    parts.lines.push({ x1: cLead0.x, y1: cLead0.y, x2: cLead1.x, y2: cLead1.y, style: "solid", strokeMult: 1.1, z: 2 });
+    // Crisp small hollow circular anode ring on +dir side (authentic HKDSE symbol)
+    const anodeU = dir * r * 0.34;
+    const anodeR = 2.8 * sc;
     const aLead0 = tr(dir * r, 0);
-    const aLead1 = tr(dir * r * 0.32, 0);
-    parts.lines.push({ x1: aLead0.x, y1: aLead0.y, x2: aLead1.x, y2: aLead1.y, style: "solid" });
-    const aBar0 = tr(dir * r * 0.32, -r * 0.32);
-    const aBar1 = tr(dir * r * 0.32, r * 0.32);
-    parts.lines.push({ x1: aBar0.x, y1: aBar0.y, x2: aBar1.x, y2: aBar1.y, style: "solid", strokeMult: 1.4 });
+    const aLead1 = tr(anodeU + dir * anodeR, 0);
+    parts.lines.push({ x1: aLead0.x, y1: aLead0.y, x2: aLead1.x, y2: aLead1.y, style: "solid", strokeMult: 1.1, z: 2 });
+    const ac = tr(anodeU, 0);
+    parts.circles.push({ cx: ac.x, cy: ac.y, r: anodeR, fill: "paper", stroke: "ink", strokeMult: 1.3, z: 4 });
+    // Interior labels C and A with ample breathing room from both glass rim and electrodes
     if (item.cathodeLabel) {
-      const cl = tr(-dir * r * 0.48, -r * 0.72);
-      parts.texts.push({ x: cl.x, y: cl.y, text: item.cathodeLabel, size: 12, anchor: "middle", baseline: "middle", italicIfPlain: true });
+      const cl = tr(-dir * r * 0.24, -r * 0.57);
+      parts.texts.push({ x: cl.x, y: cl.y, text: item.cathodeLabel, size: 11.5, anchor: "middle", baseline: "middle", italic: true, z: 10 });
     }
     if (item.anodeLabel) {
-      const al = tr(dir * r * 0.45, -r * 0.72);
-      parts.texts.push({ x: al.x, y: al.y, text: item.anodeLabel, size: 12, anchor: "middle", baseline: "middle", italicIfPlain: true });
+      const al = tr(dir * r * 0.34, r * 0.48);
+      parts.texts.push({ x: al.x, y: al.y, text: item.anodeLabel, size: 11.5, anchor: "middle", baseline: "middle", italic: true, z: 10 });
+    }
+    if (item.lightArrow) {
+      // Crisp 2-cycle wavy photon arrow terminating cleanly OUTSIDE the glass rim (never slashing labels!)
+      const wPts = [];
+      const wStartU = dir * r * 2.15;
+      const wStartV = -r * 1.45;
+      const wEndU = dir * r * 0.82;
+      const wEndV = -r * 0.78;
+      const wDx = wEndU - wStartU;
+      const wDy = wEndV - wStartV;
+      const wLen = Math.hypot(wDx, wDy) || 1;
+      const wNx = -wDy / wLen;
+      const wNy = wDx / wLen;
+      for (let i = 0; i <= 32; i++) {
+        const t = i / 32;
+        const amp = t > 0.06 && t < 0.82 ? Math.sin(((t - 0.06) / 0.76) * Math.PI * 4) * 2.6 * sc : 0;
+        wPts.push(tr(wStartU + wDx * t + wNx * amp, wStartV + wDy * t + wNy * amp));
+      }
+      parts.polylines.push({ points: wPts, closed: false, style: "solid", strokeMult: 1.15, z: 5 });
+      const wt = wPts[wPts.length - 1];
+      const wp = wPts[wPts.length - 3];
+      pushFilledArrowHead(parts, wt.x, wt.y, wt.x - wp.x, wt.y - wp.y, 7.5 * sc, 2.8 * sc);
+      if (item.lightLabel) {
+        const ll = tr(wStartU + dir * 4 * sc, wStartV - 10 * sc);
+        parts.texts.push({ x: ll.x, y: ll.y, text: item.lightLabel, size: 12, anchor: "middle", baseline: "middle", italic: false, z: 10 });
+      }
     }
     pushLead(-totalLen / 2, -bodyHalf);
     pushLead(bodyHalf, totalLen / 2);
+  } else if (comp === "xrayTube") {
+    // Authentic HKDSE X-ray tube (2012 P1A Q34 style):
+    // Rounded-rectangle (stadium) evacuated bulb, dual-wire heated cathode filament F + focusing cup,
+    // internal beveled copper anode block + distinct angled tungsten target T.
+    const hw = 31 * sc;
+    const hh = 19.5 * sc;
+    const cr = 14 * sc;
+    bodyHalf = hw;
+    labelClear = hh + 14;
+    // Stadium rounded-rectangle glass envelope
+    const envPts = [];
+    const arcPts = (cx0, cy0, r0, a0, a1, n0) => {
+      for (let i = 0; i <= n0; i++) {
+        const a = a0 + ((a1 - a0) * i) / n0;
+        envPts.push(tr(cx0 + Math.cos(a) * r0, cy0 + Math.sin(a) * r0));
+      }
+    };
+    arcPts(hw - cr, -hh + cr, cr, -Math.PI / 2, 0, 8);
+    arcPts(hw - cr, hh - cr, cr, 0, Math.PI / 2, 8);
+    arcPts(-hw + cr, hh - cr, cr, Math.PI / 2, Math.PI, 8);
+    arcPts(-hw + cr, -hh + cr, cr, Math.PI, Math.PI * 1.5, 8);
+    parts.polygons.push({ points: envPts, fill: "paper", stroke: "ink", strokeMult: 1.2, z: 1 });
+
+    // Dual parallel heater leads exiting left with crisp hollow AC terminal circles (2012 Q34 style)
+    const leadV = 4.2 * sc;
+    const cupX = -hw * 0.44;
+    const acTermR = 2.1 * sc;
+    for (const sv of [-1, 1]) {
+      const p0 = tr(-totalLen / 2 + acTermR, sv * leadV);
+      const p1 = tr(cupX - 1.5 * sc, sv * leadV);
+      parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 1.05, z: 2 });
+      const tc = tr(-totalLen / 2, sv * leadV);
+      parts.circles.push({ cx: tc.x, cy: tc.y, r: acTermR, fill: "paper", stroke: "ink", strokeMult: 1.05, z: 4 });
+    }
+    // Coiled cathode filament F bridging the two heater leads
+    const filPts = [
+      tr(cupX - 1.5 * sc, -leadV),
+      tr(cupX + 2.5 * sc, -leadV * 0.55),
+      tr(cupX - 0.5 * sc, 0),
+      tr(cupX + 2.5 * sc, leadV * 0.55),
+      tr(cupX - 1.5 * sc, leadV),
+    ];
+    parts.polylines.push({ points: filPts, closed: false, style: "solid", strokeMult: 1.1, z: 3 });
+    // Concave U-shaped focusing cup around filament
+    const cupPts = [
+      tr(cupX + 5.5 * sc, -leadV * 1.65),
+      tr(cupX - 4.0 * sc, -leadV * 1.65),
+      tr(cupX - 4.0 * sc, leadV * 1.65),
+      tr(cupX + 5.5 * sc, leadV * 1.65),
+    ];
+    parts.polylines.push({ points: cupPts, closed: false, style: "solid", strokeMult: 1.35, z: 3 });
+
+    // Internal beveled copper anode block (strictly inside glass wall) + right stem
+    const axL = hw * 0.16;
+    const axR = hw * 0.72;
+    const ah = 6.2 * sc;
+    parts.polygons.push({
+      points: [
+        tr(axL, -ah),
+        tr(axR, -ah),
+        tr(axR, ah),
+        tr(axL + 2 * ah, ah),
+      ],
+      fill: "#dcdcdc",
+      stroke: "ink",
+      strokeMult: 1.1,
+      z: 2,
+    });
+    // Recessed tungsten target slug T embedded flush along the middle 72% of the 45° bevel face (inward into copper, 0px overhang!)
+    const invS2 = Math.SQRT1_2;
+    const bLen = 2 * ah * Math.SQRT2;
+    const u0 = bLen * 0.16;
+    const u1 = bLen * 0.84;
+    const tIn = 2.4 * sc; // thickness strictly inward along (+1/√2, -1/√2)
+    const bevelPt = (sAlong, sInward) =>
+      tr(axL + (sAlong + sInward) * invS2, -ah + (sAlong - sInward) * invS2);
+    parts.polygons.push({
+      points: [
+        bevelPt(u0, 0),
+        bevelPt(u1, 0),
+        bevelPt(u1, tIn),
+        bevelPt(u0, tIn),
+      ],
+      fill: "#262626",
+      stroke: "ink",
+      strokeMult: 0.75,
+      z: 3,
+    });
+    // Anode rod extending cleanly from block center out to right terminal
+    const ar0 = tr(axR, 0), ar1 = tr(totalLen / 2, 0);
+    parts.lines.push({ x1: ar0.x, y1: ar0.y, x2: ar1.x, y2: ar1.y, style: "solid", strokeMult: 1.25, z: 2 });
+
+    if (item.cathodeLabel) {
+      const fl = tr(cupX + 1 * sc, -hh * 0.62);
+      parts.texts.push({ x: fl.x, y: fl.y, text: item.cathodeLabel, size: 12.5, anchor: "middle", baseline: "middle", italic: true, z: 10 });
+    }
+    if (item.anodeLabel) {
+      const tl = tr(axL + ah * 0.35, ah + 5.2 * sc);
+      parts.texts.push({ x: tl.x, y: tl.y, text: item.anodeLabel, size: 12.5, anchor: "middle", baseline: "middle", italic: true, z: 10 });
+    }
   } else if (comp === "capacitor") {
     bodyHalf = 3.5 * sc;
     const hh = 12 * sc;
@@ -681,10 +827,35 @@ export function normalizeWire(raw) {
     const x2 = reqNum(raw.x2, "x2", ctx);
     const y2 = reqNum(raw.y2, "y2", ctx);
     const route = String(raw.route || "direct").toLowerCase();
-    if (route === "hv" && Math.abs(x2 - x1) > 1e-6 && Math.abs(y2 - y1) > 1e-6) {
+    if (route === "outerleft" || route === "outer-left") {
+      const ox = Math.min(x1, x2) - Math.max(8, num(raw.outerOffset, 18));
+      pts = [{ x: x1, y: y1 }, { x: ox, y: y1 }, { x: ox, y: y2 }, { x: x2, y: y2 }];
+    } else if (route === "outerright" || route === "outer-right") {
+      const ox = Math.max(x1, x2) + Math.max(8, num(raw.outerOffset, 18));
+      pts = [{ x: x1, y: y1 }, { x: ox, y: y1 }, { x: ox, y: y2 }, { x: x2, y: y2 }];
+    } else if (route === "hv" && Math.abs(x2 - x1) > 1e-6 && Math.abs(y2 - y1) > 1e-6) {
       pts = [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }];
     } else if (route === "vh" && Math.abs(x2 - x1) > 1e-6 && Math.abs(y2 - y1) > 1e-6) {
       pts = [{ x: x1, y: y1 }, { x: x1, y: y2 }, { x: x2, y: y2 }];
+    } else if (route === "curved" || route === "arc") {
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const off = num(raw.curveOffset, Math.min(36, len * 0.22));
+      const cx = mx + (-dy / len) * off;
+      const cy = my + (dx / len) * off;
+      const steps = 16;
+      pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        pts.push({
+          x: mt * mt * x1 + 2 * mt * t * cx + t * t * x2,
+          y: mt * mt * y1 + 2 * mt * t * cy + t * t * y2,
+        });
+      }
     } else {
       pts = [{ x: x1, y: y1 }, { x: x2, y: y2 }];
     }
@@ -697,6 +868,10 @@ export function normalizeWire(raw) {
     points: pts,
     style: cleanStyle(raw.style, "solid"),
   };
+  if (raw.doubleWall === true) {
+    item.doubleWall = true;
+    item.tubeWidth = Math.max(2.5, num(raw.tubeWidth, 4.8));
+  }
   copyPhysicsMeta(item, raw);
   if (raw.startDot === true) item.startDot = true;
   if (raw.endDot === true) item.endDot = true;
@@ -730,11 +905,34 @@ export function wireParts(item) {
   const parts = emptyParts();
   const pts = item.points || [];
   if (pts.length < 2) return parts;
-  parts.polylines.push({
-    points: pts.map((p) => ({ x: p.x, y: p.y })),
-    closed: false,
-    style: item.style || "solid",
-  });
+  if (item.doubleWall) {
+    const tw = num(item.tubeWidth, 4.8);
+    parts.polylines.push({
+      points: pts.map((p) => ({ x: p.x, y: p.y })),
+      closed: false,
+      style: "solid",
+      stroke: "ink",
+      linecap: "butt",
+      strokeMult: Math.max(2.8, tw * 0.72),
+      z: 1,
+    });
+    parts.polylines.push({
+      points: pts.map((p) => ({ x: p.x, y: p.y })),
+      closed: false,
+      style: "solid",
+      stroke: "#ffffff",
+      linecap: "square",
+      strokeMult: Math.max(1.5, tw * 0.42),
+      z: 2,
+    });
+  } else {
+    parts.polylines.push({
+      points: pts.map((p) => ({ x: p.x, y: p.y })),
+      closed: false,
+      style: item.style || "solid",
+      halo: item.halo === true,
+    });
+  }
   const dotIdx = new Set(item.dots || []);
   if (item.startDot) dotIdx.add(0);
   if (item.endDot) dotIdx.add(pts.length - 1);

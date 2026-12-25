@@ -769,6 +769,8 @@ export function normalizeSerpentineCoil(raw) {
   const ctx = "addSerpentineCoil";
   const x = reqNum(raw.x, "x", ctx);
   const y = reqNum(raw.y, "y", ctx);
+  const rawVar = String(raw.variant || raw.style || "").trim().toLowerCase();
+  const isDouble = rawVar === "doublewall" || rawVar === "double" || rawVar === "tube";
   const item = {
     kind: "serpentineCoil",
     x,
@@ -779,6 +781,12 @@ export function normalizeSerpentineCoil(raw) {
     deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
     leads: raw.leads !== false,
   };
+  if (isDouble) {
+    item.variant = "doubleWall";
+    item.tubeWidth = Math.max(2.5, num(raw.tubeWidth, 4.8));
+  }
+  const openSide = String(raw.openSide || "").trim().toLowerCase();
+  if (openSide === "right" || raw.flipX === true) item.openSide = "right";
   const label = cleanStr(raw.label);
   if (label) item.label = label;
   return copyPhysicsMeta(item, raw);
@@ -787,12 +795,14 @@ export function normalizeSerpentineCoil(raw) {
 export function serpentineCoilParts(item) {
   const parts = emptyParts();
   const rad = num(item.deg, 0) * DEG;
-  const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+  const toWBase = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+  const flip = item.openSide === "right" ? -1 : 1;
+  const toW = (u, v) => toWBase(u * flip, v);
   const hw = num(item.width, 40) / 2;
   const hh = num(item.height, 64) / 2;
   const loops = Math.max(2, item.loops || 4);
   const dy = (2 * hh) / loops;
-  const r = Math.min(hw * 0.35, dy * 0.48);
+  const r = Math.min(hw * 0.42, dy * 0.5);
 
   const pts = [];
   if (item.leads !== false) pts.push(toW(-hw, -hh - 14));
@@ -801,28 +811,32 @@ export function serpentineCoilParts(item) {
     const y0 = -hh + i * dy;
     const y1 = y0 + dy;
     const goRight = i % 2 === 0;
-    const xEnd = goRight ? hw : -hw;
     const xCorner = goRight ? hw - r : -hw + r;
     pts.push(toW(xCorner, y0));
-    // Smooth 180° semicircular bend at end of each horizontal pass
     const cy = (y0 + y1) / 2;
-    const segs = 6;
+    const segs = 14;
     for (let k = 1; k < segs; k++) {
       const t = k / segs;
-      const ang = goRight ? -Math.PI / 2 + t * Math.PI : Math.PI / 2 - t * Math.PI;
+      const ang = goRight ? -Math.PI / 2 + t * Math.PI : -Math.PI / 2 - t * Math.PI;
       pts.push(toW(xCorner + Math.cos(ang) * r, cy + Math.sin(ang) * (dy / 2)));
     }
     pts.push(toW(xCorner, y1));
-    void xEnd;
   }
-  const endX = loops % 2 === 1 ? hw : -hw;
+  const endX = loops % 2 === 1 ? -hw : hw;
   pts.push(toW(endX, hh));
   if (item.leads !== false) pts.push(toW(endX, hh + 14));
 
-  parts.polylines.push({ points: pts, closed: false, style: "solid", strokeMult: 1.25 });
+  if (item.variant === "doubleWall") {
+    // True continuous stroke-stacked hollow pipe (butt outer cap + square inner lumen => zero seam at pipe joints!)
+    const tw = num(item.tubeWidth, 4.8);
+    parts.polylines.push({ points: pts, closed: false, style: "solid", stroke: "ink", linecap: "butt", strokeMult: Math.max(2.8, tw * 0.72), z: 1 });
+    parts.polylines.push({ points: pts, closed: false, style: "solid", stroke: "#ffffff", linecap: "square", strokeMult: Math.max(1.5, tw * 0.42), z: 2 });
+  } else {
+    parts.polylines.push({ points: pts, closed: false, style: "solid", strokeMult: 1.25 });
+  }
   if (item.label) {
-    const lp = toW(0, hh + (item.leads !== false ? 26 : 15));
-    parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });
+    const lp = toW(0, hh + (item.leads !== false ? 26 : 16));
+    parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false, z: 10 });
   }
   return parts;
 }
@@ -835,6 +849,8 @@ export function normalizeEyeCrossSection(raw) {
   const ctx = "addEyeCrossSection";
   const x = reqNum(raw.x, "x", ctx);
   const y = reqNum(raw.y, "y", ctx);
+  const rawVar = String(raw.variant || raw.style || "").trim().toLowerCase();
+  const isOrganic = rawVar === "organic" || rawVar === "anatomical";
   const item = {
     kind: "eyeCrossSection",
     x,
@@ -846,6 +862,7 @@ export function normalizeEyeCrossSection(raw) {
     showRetina: raw.showRetina !== false,
     showOpticNerve: raw.showOpticNerve !== false,
   };
+  if (isOrganic) item.variant = "organic";
   const label = cleanStr(raw.label);
   if (label) item.label = label;
   return copyPhysicsMeta(item, raw);
@@ -856,6 +873,91 @@ export function eyeCrossSectionParts(item) {
   const rad = num(item.deg, 0) * DEG;
   const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
   const R = num(item.r, 34);
+
+  if (item.variant === "organic") {
+    // Authentic HKEAA anatomical eyeball cross-section (flat crisp exam ink, smooth C1 cornea, wide pupil, no blue gradient)
+    const cSpan = 0.56;
+    const uBase = -R * Math.cos(cSpan);
+    const vMax = R * 0.96 * Math.sin(cSpan);
+    const outerPts = [];
+    // Smooth sclera arc from upper cornea clockwise around back to lower cornea
+    const scleraArc = sampleEllipseArc(0, 0, R, R * 0.96, -Math.PI + cSpan, Math.PI - cSpan, 44);
+    for (const p of scleraArc) outerPts.push(toW(p.x, p.y));
+    // C1-smooth protruding cornea dome tangent-blended smoothly into the sclera limbus (zero kink!)
+    const tLimbX = -R * Math.sin(cSpan) * 0.24;
+    const tLimbY = -R * 0.96 * Math.cos(cSpan) * 0.24;
+    const corneaDome = sampleCubicBezier(
+      { x: uBase, y: vMax },
+      { x: uBase + tLimbX, y: vMax + tLimbY },
+      { x: uBase - R * 0.30, y: vMax * 0.38 },
+      { x: uBase - R * 0.30, y: 0 },
+      16
+    );
+    const corneaTop = sampleCubicBezier(
+      { x: uBase - R * 0.30, y: 0 },
+      { x: uBase - R * 0.30, y: -vMax * 0.38 },
+      { x: uBase + tLimbX, y: -vMax - tLimbY },
+      { x: uBase, y: -vMax },
+      16
+    );
+    for (let i = 1; i < corneaDome.length; i++) outerPts.push(toW(corneaDome[i].x, corneaDome[i].y));
+    for (let i = 1; i < corneaTop.length; i++) outerPts.push(toW(corneaTop[i].x, corneaTop[i].y));
+    parts.polygons.push({ points: outerPts, fill: "paper", stroke: "ink", strokeMult: 1.35, z: 1 });
+
+    // Inner retina lining curving smoothly around posterior wall
+    if (item.showRetina !== false) {
+      const innerArc = sampleEllipseArc(0, 0, R * 0.89, R * 0.85, -1.45, 1.45, 30).map((p) => toW(p.x, p.y));
+      parts.polylines.push({ points: innerArc, closed: false, style: "solid", stroke: "#444444", strokeMult: 0.75, z: 2 });
+    }
+    // Crisp dark iris diaphragms with generous central pupil aperture (so rays pass cleanly through pupil!)
+    const irisU = uBase + R * 0.08;
+    const irisGap = vMax * 0.56;
+    parts.polygons.push({
+      points: [toW(irisU - R * 0.03, -vMax * 0.94), toW(irisU + R * 0.05, -vMax * 0.9), toW(irisU + R * 0.03, -irisGap), toW(irisU - R * 0.03, -irisGap)],
+      fill: "#d4d4d4", stroke: "ink", strokeMult: 0.9, z: 3,
+    });
+    parts.polygons.push({
+      points: [toW(irisU - R * 0.03, vMax * 0.94), toW(irisU + R * 0.05, vMax * 0.9), toW(irisU + R * 0.03, irisGap), toW(irisU - R * 0.03, irisGap)],
+      fill: "#d4d4d4", stroke: "ink", strokeMult: 0.9, z: 3,
+    });
+    // Crystalline biconvex lens (restrained HKEAA flat light gray, NO blue gradient!)
+    if (item.showLens !== false) {
+      const lensU = irisU + R * 0.19;
+      const lensH = vMax * 0.84;
+      const lensT = R * 0.15;
+      const fCurve = sampleCubicBezier(
+        { x: lensU, y: -lensH },
+        { x: lensU - lensT * 1.35, y: -lensH * 0.45 },
+        { x: lensU - lensT * 1.35, y: lensH * 0.45 },
+        { x: lensU, y: lensH },
+        16
+      );
+      const bCurve = sampleCubicBezier(
+        { x: lensU, y: lensH },
+        { x: lensU + lensT * 1.45, y: lensH * 0.45 },
+        { x: lensU + lensT * 1.45, y: -lensH * 0.45 },
+        { x: lensU, y: -lensH },
+        16
+      );
+      const lensPts = [...fCurve, ...bCurve.slice(1)].map((p) => toW(p.x, p.y));
+      parts.polygons.push({ points: lensPts, fill: "#efefef", stroke: "ink", strokeMult: 1.0, z: 4 });
+    }
+    if (item.showOpticNerve !== false) {
+      const nTop = sampleCubicBezier({ x: R * 0.96, y: R * 0.04 }, { x: R * 1.12, y: R * 0.08 }, { x: R * 1.24, y: R * 0.11 }, { x: R * 1.38, y: R * 0.14 }, 12);
+      const nBot = sampleCubicBezier({ x: R * 1.34, y: R * 0.34 }, { x: R * 1.20, y: R * 0.30 }, { x: R * 1.08, y: R * 0.27 }, { x: R * 0.91, y: R * 0.24 }, 12);
+      parts.polygons.push({ points: [...nTop, ...nBot].map((p) => toW(p.x, p.y)), fill: "paper", stroke: "ink", strokeMult: 1.15, z: 0 });
+    }
+    if (item.showAxis !== false) {
+      const a0 = toW(-R * 1.55, 0);
+      const a1 = toW(R * 1.12, 0);
+      parts.lines.push({ x1: a0.x, y1: a0.y, x2: a1.x, y2: a1.y, style: "dashed", strokeMult: 0.72, z: 5 });
+    }
+    if (item.label) {
+      const lp = toW(0, R + 16);
+      parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false, z: 10 });
+    }
+    return parts;
+  }
 
   // Main eyeball sclera arc (cornea faces -u by default so light enters from left)
   const corneaSpan = 0.42; // radians half-opening on left (-π)

@@ -20,6 +20,7 @@ import {
   lengthStrokeDash,
   lengthOffsetFrame,
   dimMarkParts,
+  examDimMarkParts,
   arcsMarkParts,
   endsMarkParts,
   readableEdgeAngle,
@@ -47,7 +48,8 @@ import { parseMathRuns, svgPaintedText } from "./math-text.mjs";
 import { arcDraw } from "./angle-arc.mjs";
 import { elementShown, elementStroke, resolveFillPaint } from "./appearance.mjs";
 import { addStatChartBounds, svgStatChart, svgDataAttrs } from "./stat-charts.mjs";
-import { addPhysicsBounds, svgPhysicsItem } from "./physics/index.mjs";
+import { addPhysicsBounds, svgPhysicsItem, STANDARD_SVG_GRADIENTS } from "./physics/index.mjs";
+import { shouldItalicizePlainText, weightMultiplier } from "./physics/core.mjs";
 import { approxTextWidth } from "./length-mark.mjs";
 
 const PHYSICS_BG_KINDS = new Set(["fieldRegion", "surface", "parallelPlates"]);
@@ -669,6 +671,35 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111", coordScale = 1)
     out += svgArrowHead(arrow1.tip.x, arrow1.tip.y, arrow1.dir.x, arrow1.dir.y, headLen, headHalf, inkHex);
     lx = parts.label.x;
     ly = parts.label.y;
+  } else if (style === "exam-dim") {
+    const parts = examDimMarkParts(frame, fontPx, ll.text || "", designSc);
+    const { tick0, tick1, lineA, lineB, arrow0, arrow1 } = parts;
+    const fineLw = (Number(ink.markStroke) * 0.85).toFixed(3);
+    const headLen = Math.max(5.5, DIM_ARROW_HEAD_LEN * 0.95 * coordScale);
+    const headHalf = Math.max(2.0, DIM_ARROW_HEAD_HALF * 0.72 * coordScale);
+    // Compact symmetric end ticks (max ~5mm total, never stilt-like)
+    const maxTick = ink.mm(2.2);
+    const clampTick = (tk) => {
+      const mx = (tk.x0 + tk.x1) / 2, my = (tk.y0 + tk.y1) / 2;
+      const hx = (tk.x1 - tk.x0) / 2, hy = (tk.y1 - tk.y0) / 2;
+      const l = Math.hypot(hx, hy) || 1;
+      const k = Math.min(1, maxTick / l);
+      return { x0: mx - hx * k, y0: my - hy * k, x1: mx + hx * k, y1: my + hy * k };
+    };
+    const t0 = clampTick(tick0);
+    const t1 = clampTick(tick1);
+    const a0StartX = arrow0.tip.x - arrow0.dir.x * (headLen * 0.85);
+    const a0StartY = arrow0.tip.y - arrow0.dir.y * (headLen * 0.85);
+    const a1EndX = arrow1.tip.x - arrow1.dir.x * (headLen * 0.85);
+    const a1EndY = arrow1.tip.y - arrow1.dir.y * (headLen * 0.85);
+    out += `<line x1="${t0.x0.toFixed(2)}" y1="${t0.y0.toFixed(2)}" x2="${t0.x1.toFixed(2)}" y2="${t0.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${fineLw}"/>\n`;
+    out += `<line x1="${t1.x0.toFixed(2)}" y1="${t1.y0.toFixed(2)}" x2="${t1.x1.toFixed(2)}" y2="${t1.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${fineLw}"/>\n`;
+    out += `<line x1="${a0StartX.toFixed(2)}" y1="${a0StartY.toFixed(2)}" x2="${lineA.x1.toFixed(2)}" y2="${lineA.y1.toFixed(2)}" stroke="${inkHex}" stroke-width="${fineLw}"/>\n`;
+    out += `<line x1="${lineB.x0.toFixed(2)}" y1="${lineB.y0.toFixed(2)}" x2="${a1EndX.toFixed(2)}" y2="${a1EndY.toFixed(2)}" stroke="${inkHex}" stroke-width="${fineLw}"/>\n`;
+    out += svgArrowHead(arrow0.tip.x, arrow0.tip.y, arrow0.dir.x, arrow0.dir.y, headLen, headHalf, inkHex);
+    out += svgArrowHead(arrow1.tip.x, arrow1.tip.y, arrow1.dir.x, arrow1.dir.y, headLen, headHalf, inkHex);
+    lx = parts.label.x;
+    ly = parts.label.y;
   } else if (style === "arcs") {
     const parts = arcsMarkParts(frame, fontPx, ll.text || "", designSc);
     const dash = lengthStrokeDash(normalizeLengthStroke(ll.stroke), designSc);
@@ -696,6 +727,7 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111", coordScale = 1)
   const deg = (ang * 180) / Math.PI;
   const halo = paperTextHalo(fontPx, ink);
   const rawText = ll.text || "";
+  const italicPlain = style === "exam-dim" ? shouldItalicizePlainText(rawText) : true;
   if (parseMathRuns(rawText)) {
     const tf = `translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${deg.toFixed(2)})`;
     out += `<g transform="${tf}">\n`;
@@ -704,7 +736,7 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111", coordScale = 1)
       x: 0,
       y: 0,
       fontPx,
-      italicIfPlain: true,
+      italicIfPlain: italicPlain,
       anchor: "middle",
       baseline: "middle",
       fill: inkHex,
@@ -715,7 +747,7 @@ function svgLengthLabel(ll, doc, pts, toS, ink, inkHex = "#111", coordScale = 1)
     const tf = `translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${deg.toFixed(2)})`;
     const common =
       `transform="${tf}" text-anchor="middle" dominant-baseline="middle" ` +
-      `font-family="STIX Two Text, Times New Roman, serif" font-style="italic" font-size="${fontPx.toFixed(1)}"`;
+      `font-family="STIX Two Text, Times New Roman, serif" font-style="${italicPlain ? "italic" : "normal"}" font-size="${fontPx.toFixed(1)}"`;
     out += `<text ${common} fill="${inkHex}" stroke="#ffffff" stroke-width="${halo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke fill">${escapeXml(rawText)}</text>\n`;
   }
   const attrs = svgDataAttrs(ll);
@@ -1283,9 +1315,19 @@ export function documentToSvg(doc, opts = {}) {
     }
   }
 
-  // Background physics elements (field regions, hatched surfaces, parallel plates) paint behind geometry
-  for (const ph of doc.physics || []) {
-    if (!ph || !shown(ph) || !PHYSICS_BG_KINDS.has(ph.kind)) continue;
+  // Background physics elements (field regions, hatched surfaces, parallel plates, or explicit negative zIndex)
+  const bgPhysics = [];
+  const fgPhysics = [];
+  (doc.physics || []).forEach((ph, idx) => {
+    if (!ph || !shown(ph)) return;
+    const isBg = ph.zIndex != null ? Number(ph.zIndex) < 0 : PHYSICS_BG_KINDS.has(ph.kind);
+    const z = ph.zIndex != null ? Number(ph.zIndex) : isBg ? -10 : 0;
+    (isBg ? bgPhysics : fgPhysics).push({ ph, z, idx });
+  });
+  bgPhysics.sort((a, b) => a.z - b.z || a.idx - b.idx);
+  fgPhysics.sort((a, b) => a.z - b.z || a.idx - b.idx);
+
+  for (const { ph } of bgPhysics) {
     try {
       body += svgPhysicsItem(ph, toS, ink, scale);
     } catch {
@@ -1320,7 +1362,13 @@ export function documentToSvg(doc, opts = {}) {
     const da = dash.length
       ? ` stroke-dasharray="${dash.map((d) => d.toFixed(2)).join(" ")}"`
       : "";
-    body += `<line x1="${sa.x.toFixed(2)}" y1="${sa.y.toFixed(2)}" x2="${sb.x.toFixed(2)}" y2="${sb.y.toFixed(2)}" stroke="${strokeOf(s.seg)}" stroke-width="${sw}" stroke-linecap="round"${da}${svgDataAttrs(s.seg)} />\n`;
+    const wMult = weightMultiplier(s.seg && s.seg.weight, 1);
+    const segSw = wMult !== 1 ? (Number(ink.stroke) * wMult).toFixed(3) : sw;
+    if (s.seg && s.seg.halo === true) {
+      const haloSw = (Number(segSw) * 2.6).toFixed(3);
+      body += `<line x1="${sa.x.toFixed(2)}" y1="${sa.y.toFixed(2)}" x2="${sb.x.toFixed(2)}" y2="${sb.y.toFixed(2)}" stroke="#ffffff" stroke-width="${haloSw}" stroke-linecap="round" />\n`;
+    }
+    body += `<line x1="${sa.x.toFixed(2)}" y1="${sa.y.toFixed(2)}" x2="${sb.x.toFixed(2)}" y2="${sb.y.toFixed(2)}" stroke="${strokeOf(s.seg)}" stroke-width="${segSw}" stroke-linecap="round"${da}${svgDataAttrs(s.seg)} />\n`;
   }
 
   for (const raw of doc.boxWhiskers || []) {
@@ -1708,9 +1756,8 @@ export function documentToSvg(doc, opts = {}) {
     }
   }
 
-  // Foreground physics elements (circuit components, wires, blocks, pulleys, springs, lenses, rays, waves, slits, vectors, coils)
-  for (const ph of doc.physics || []) {
-    if (!ph || !shown(ph) || PHYSICS_BG_KINDS.has(ph.kind)) continue;
+  // Foreground physics elements sorted stably by zIndex
+  for (const { ph } of fgPhysics) {
     try {
       body += svgPhysicsItem(ph, toS, ink, scale);
     } catch {
@@ -1768,6 +1815,13 @@ export function documentToSvg(doc, opts = {}) {
         halo,
         extra,
       });
+    }
+  }
+
+  // Inject only those built-in SVG gradients actually referenced in body
+  for (const [gId, gMarkup] of Object.entries(STANDARD_SVG_GRADIENTS)) {
+    if (body.includes(`url(#${gId})`)) {
+      defs += gMarkup + "\n";
     }
   }
 

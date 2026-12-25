@@ -25,6 +25,10 @@ const FILES = [
   "electromagnetism.mjs",
   "atomic-lab.mjs",
   "lab-medical.mjs",
+  "stamps.mjs",
+  "iso3d.mjs",
+  "annotations.mjs",
+  "ports.mjs",
 ];
 
 function stripModuleSyntax(src) {
@@ -91,6 +95,16 @@ export function buildPhysicsEmbedBody() {
         case "knifeSwitch": return knifeSwitchParts(item);
         case "humanSilhouette": return humanSilhouetteParts(item);
         case "analogClock": return analogClockParts(item);
+        case "stamp": return stampParts(item);
+        case "isoBox": return isoBoxParts(item);
+        case "isoCylinder": return isoCylinderParts(item);
+        case "isoHelix": return isoHelixParts(item);
+        case "isoFiberBundle": return isoFiberBundleParts(item);
+        case "spline": return splineParts(item);
+        case "pixelGrid": return pixelGridParts(item);
+        case "callout": return calloutParts(item);
+        case "subfigure": return subfigureParts(item);
+        case "zoomCallout": return zoomCalloutParts(item);
         default: return emptyParts();
       }
     }
@@ -138,6 +152,12 @@ export function buildPhysicsEmbedBody() {
       if (Number.isFinite(Number(out.y1))) out.y1 = Number(out.y1) + dy;
       if (Number.isFinite(Number(out.x2))) out.x2 = Number(out.x2) + dx;
       if (Number.isFinite(Number(out.y2))) out.y2 = Number(out.y2) + dy;
+      if (Number.isFinite(Number(out.tx))) out.tx = Number(out.tx) + dx;
+      if (Number.isFinite(Number(out.ty))) out.ty = Number(out.ty) + dy;
+      if (Number.isFinite(Number(out.sx))) out.sx = Number(out.sx) + dx;
+      if (Number.isFinite(Number(out.sy))) out.sy = Number(out.sy) + dy;
+      if (Number.isFinite(Number(out.dx))) out.dx = Number(out.dx) + dx;
+      if (Number.isFinite(Number(out.dy))) out.dy = Number(out.dy) + dy;
       if (Array.isArray(out.points)) {
         out.points = out.points.map((p) =>
           Array.isArray(p)

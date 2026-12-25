@@ -34,7 +34,7 @@ function op(id, pointId) {
 }
 
 test("APP_VERSION is 13.5.86 and the bank is 260 with 11 new 2026 ids", () => {
-  assert.equal(APP_VERSION, "13.8.0");
+  assert.equal(APP_VERSION, "14.0.0");
   assert.equal(DSE_TEMPLATES.length, 260);
   assert.equal(DSE_TEMPLATES.filter((t) => t.year <= 2025).length, 249);
   assert.equal(searchDseTemplates({ year: "2026", paper: "P1" }).length, 3);

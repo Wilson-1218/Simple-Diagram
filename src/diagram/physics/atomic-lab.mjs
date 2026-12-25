@@ -23,6 +23,8 @@ import {
 export function normalizeRotationArrow(raw) {
   const ctx = "addRotationArrow";
   const dir = String(raw.dir || raw.direction || "cw").trim().toLowerCase() === "ccw" ? "ccw" : "cw";
+  const rawVar = String(raw.variant != null ? raw.variant : raw.style === "ribbon3d" ? "ribbon3d" : "").trim().toLowerCase();
+  const isRibbon = rawVar === "ribbon3d" || rawVar === "ribbon" || rawVar === "3d";
   const item = {
     kind: "rotationArrow",
     x: reqNum(raw.x, "x", ctx),
@@ -33,8 +35,15 @@ export function normalizeRotationArrow(raw) {
     dir,
     tilt3d: Math.max(0, Math.min(0.85, num(raw.tilt3d, 0))),
     deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),
-    style: cleanStyle(raw.style, "solid"),
+    style: isRibbon ? "solid" : cleanStyle(raw.style, "solid"),
   };
+  if (isRibbon) {
+    item.variant = "ribbon3d";
+    if (raw.ribbonWidth != null && Number.isFinite(Number(raw.ribbonWidth))) {
+      item.ribbonWidth = Math.max(3, Number(raw.ribbonWidth));
+    }
+    if (raw.showAxis === true) item.showAxis = true;
+  }
   copyPhysicsMeta(item, raw);
   const label = cleanStr(raw.label != null ? raw.label : raw.text);
   if (label) item.label = label;
@@ -44,11 +53,75 @@ export function normalizeRotationArrow(raw) {
 export function rotationArrowParts(item) {
   const parts = emptyParts();
   const r = item.r;
+  const rad = num(item.deg, 0) * DEG;
+  const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
+
+  if (item.variant === "ribbon3d") {
+    // Compact HKEAA 2019-Q9 style 3D cylindrical ribbon wrapping around horizontal axis
+    const rx = r * 0.42;
+    const ry = r * 0.78;
+    const rw = num(item.ribbonWidth, Math.max(4.0, r * 0.24));
+    const sgn = item.dir === "ccw" ? -1 : 1;
+    if (item.showAxis) {
+      const a0 = tr(-r * 1.15, 0), a1 = tr(r * 1.15, 0);
+      parts.lines.push({ x1: a0.x, y1: a0.y, x2: a1.x, y2: a1.y, style: "dashed", strokeMult: 0.9, z: 1 });
+    }
+    // Back shaded half-arch (behind the axis, z: -2)
+    const backOuter = [];
+    const backInner = [];
+    const bSteps = 16;
+    for (let i = 0; i <= bSteps; i++) {
+      const a = Math.PI * 0.68 + (i / bSteps) * Math.PI * 0.82;
+      backOuter.push(tr(Math.cos(a) * rx - rw * 0.45, Math.sin(a) * ry * sgn));
+      backInner.push(tr(Math.cos(a) * rx + rw * 0.45, Math.sin(a) * ry * sgn));
+    }
+    parts.polygons.push({
+      points: [...backOuter, ...backInner.reverse()],
+      fill: "#cccccc",
+      stroke: "ink",
+      strokeMult: 0.9,
+      z: -2,
+    });
+    // Front bright white curved sweep passing in front of the axis (z: 4) with sharp dart arrowhead
+    const fSteps = 18;
+    const frontLeft = [];
+    const frontRight = [];
+    const aEnd = Math.PI * 0.18;
+    const aTip = Math.PI * 0.44;
+    for (let i = 0; i <= fSteps; i++) {
+      const a = -Math.PI * 0.5 + (i / fSteps) * (aEnd + Math.PI * 0.5);
+      frontLeft.push(tr(Math.cos(a) * rx - rw * 0.46, Math.sin(a) * ry * sgn));
+      frontRight.push(tr(Math.cos(a) * rx + rw * 0.46, Math.sin(a) * ry * sgn));
+    }
+    const headBaseL = tr(Math.cos(aEnd) * rx - rw * 1.05, Math.sin(aEnd) * ry * sgn);
+    const headBaseR = tr(Math.cos(aEnd) * rx + rw * 1.05, Math.sin(aEnd) * ry * sgn);
+    const tip = tr(Math.cos(aTip) * rx, Math.sin(aTip) * ry * sgn);
+    parts.polygons.push({
+      points: [...frontLeft, headBaseL, tip, headBaseR, ...frontRight.reverse()],
+      fill: "paper",
+      stroke: "ink",
+      strokeMult: 1.0,
+      z: 4,
+    });
+    if (item.label) {
+      const lp = tr(0, (ry + 15) * sgn);
+      parts.texts.push({
+        x: lp.x,
+        y: lp.y,
+        text: item.label,
+        size: 13.5,
+        anchor: "middle",
+        baseline: "middle",
+        italic: false,
+        z: 10,
+      });
+    }
+    return parts;
+  }
+
   const ry = item.tilt3d > 0 ? r * (1 - item.tilt3d) : r;
   const a0 = num(item.startDeg, -60) * DEG;
   const sweep = num(item.sweepDeg, 220) * DEG * (item.dir === "ccw" ? -1 : 1);
-  const rad = num(item.deg, 0) * DEG;
-  const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));
   const steps = Math.max(20, Math.round(Math.abs(sweep) / (6 * DEG)));
   const pts = [];
   for (let i = 0; i <= steps; i++) {

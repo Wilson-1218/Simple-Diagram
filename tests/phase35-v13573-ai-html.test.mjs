@@ -12,7 +12,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const html = readFileSync(resolve(root, "ai.html"), "utf8");
 
 test("APP_VERSION is 13.6.0", () => {
-  assert.equal(APP_VERSION, "13.8.0");
+  assert.equal(APP_VERSION, "14.0.0");
 });
 
 test("ai.html cleanly redirects AI clients to MCP server", () => {

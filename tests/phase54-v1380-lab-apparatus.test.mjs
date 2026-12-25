@@ -32,9 +32,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
 test("v13.8.0 registries & catalog: 135 ops, 46 physics kinds, 69 physics ops, APP_VERSION 13.8.0", () => {
-  assert.equal(APP_VERSION, "13.8.0");
-  assert.equal(OP_NAMES.length, 135);
-  assert.equal(PHYSICS_KINDS.size, 46);
+  assert.equal(APP_VERSION, "14.0.0");
+  assert.equal(OP_NAMES.length, 145);
+  assert.equal(PHYSICS_KINDS.size, 56);
   for (const kind of ["knifeSwitch", "humanSilhouette", "analogClock"]) {
     assert.ok(PHYSICS_KINDS.has(kind), `PHYSICS_KINDS missing ${kind}`);
   }
@@ -44,7 +44,7 @@ test("v13.8.0 registries & catalog: 135 ops, 46 physics kinds, 69 physics ops, A
     assert.ok(OP_CATEGORIES.physics.includes(opName), `OP_CATEGORIES.physics missing ${opName}`);
   }
   const phyList = JSON.parse(callTool("list_ops", { category: "physics" }).content[0].text);
-  assert.equal(phyList.opCount, 69);
+  assert.equal(phyList.opCount, 79);
 });
 
 test("1. solenoid3D: style:'bobbin' with dense turns, flanges, plugTerminals, metalRing & backwards-compatible default", () => {
@@ -383,7 +383,7 @@ test("Standalone & app.js embed parity + summarizeDiagram for v13.8.0 primitives
     "analogClockParts",
     "sol3dEmitMetalRing",
     "sol3dEmitPlugTerminals",
-    "v13.8.0",
+    "v14.0.0",
   ]) {
     assert.ok(appJs.includes(sym), `app.js missing ${sym}`);
     assert.ok(standalone.includes(sym), `simple-diagram-standalone.html missing ${sym}`);

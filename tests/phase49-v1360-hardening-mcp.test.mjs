@@ -246,5 +246,5 @@ test("app.js embedded physics engine matches src/diagram/physics and standalone 
   assert.ok(app.includes(expected), "app.js physics embed is out of sync; run npm run embed-physics");
   const standalone = readFileSync(resolve(root, "simple-diagram-standalone.html"), "utf8");
   assert.ok(standalone.includes("PHYSICS_ENGINE"), "standalone HTML missing PHYSICS_ENGINE");
-  assert.ok(standalone.includes("v13.8.0"), "standalone HTML missing v13.6.0");
+  assert.ok(standalone.includes("v14.0.0"), "standalone HTML missing v13.6.0");
 });

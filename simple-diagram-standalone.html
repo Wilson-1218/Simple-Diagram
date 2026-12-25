@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="simple-diagram-build" content="20261223-release-v13.8.0" />
-  <title>Simple Diagram · v13.8.0</title>
+  <meta name="simple-diagram-build" content="20261225-release-v14.0.0" />
+  <title>Simple Diagram · v14.0.0</title>
   <style>
 :root {
   --bg: #e8e6e1;
@@ -2325,7 +2325,7 @@ body.dark-canvas .coord-curve-row {
           <img class="brand-logo" src="assets/logo.png" width="40" height="40" alt="" />
           <div class="brand-text">
             <span class="brand-name">Simple Diagram</span>
-            <span class="brand-sub">v13.8.0</span>
+            <span class="brand-sub">v14.0.0</span>
           </div>
           <div class="rail-brand-controls">
             <div class="rail-lang" data-group="lang" role="group" aria-label="Language">
@@ -3876,7 +3876,7 @@ square:4</textarea>
       aria_grid_mode: "網格樣式",
       aria_add_curve: "新增曲線類型",
       hint_idle: "右鍵選取⇄上一工具 · 中鍵／空白鍵平移 · 滾輪縮放 · Esc 取消 · ? 快捷鍵",
-      title_doc: "Simple Diagram · v13.8.0",
+      title_doc: "Simple Diagram · v14.0.0",
       shortcuts_title: "快捷鍵（可自訂）",
       shortcuts_note: "點「改」後按一個鍵；衝突會以紅色標示。Ctrl／空白／Delete／Esc 等系統鍵固定。",
       shortcuts_pointer_note: "滑鼠：右鍵＝切換選取／上一工具（非選取→選取並取消步驟；已在選取→回到上一工具）；中鍵按住拖曳＝平移（與空白鍵／手掌相同）。畫布上不開瀏覽器右鍵選單。選取時亦可按 +（或 =／數字鍵盤 +）回上一工具。",
@@ -4240,7 +4240,7 @@ square:4</textarea>
       aria_grid_mode: "Grid style",
       aria_add_curve: "Add curve type",
       hint_idle: "RMB Select⇄prev tool · middle/Space pan · wheel zoom · Esc cancel · ? shortcuts",
-      title_doc: "Simple Diagram · v13.8.0",
+      title_doc: "Simple Diagram · v14.0.0",
       shortcuts_title: "Keyboard shortcuts (editable)",
       shortcuts_note: "Click “Edit”, then press a key. Conflicts show in red. Ctrl / Space / Delete / Esc stay fixed.",
       shortcuts_pointer_note: "Pointer: right-click toggles Select ↔ previous tool (from a tool → Select and cancel draft; already on Select → restore last non-select tool). Middle-drag pans (same as Space / Hand). No browser context menu on the canvas. While Select is active, + (or = / Numpad +) also restores the previous tool.",
@@ -14841,14 +14841,75 @@ square:4</textarea>
       return v != null && String(v).trim() !== "" ? String(v).trim() : "";    
     }    
         
-    /** Validate an optional CSS hex/rgb color string; returns fallback if empty or invalid. */    
+    /** Validate an optional CSS hex/rgb color string or built-in gradient token ("grad:..."). */    
     function cleanColor(v, fallback = "") {    
       if (v == null || String(v).trim() === "") return fallback;    
       const s = String(v).trim();    
-      if (/^(?:#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)|hsla?\([^)]+\)|paper|ink|gray|none)$/.test(s)) {    
+      if (/^(?:#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)|hsla?\([^)]+\)|grad:[a-zA-Z0-9_-]+|paper|ink|gray|none)$/.test(s)) {    
         return s;    
       }    
       return fallback;    
+    }    
+        
+    /** Semantic exam ink stroke weight multiplier. */    
+    const STROKE_WEIGHTS = {    
+      hairline: 0.55,    
+      thin: 0.72,    
+      normal: 1.0,    
+      medium: 1.55,    
+      bold: 2.25,    
+    };    
+        
+    /**    
+     * HKEAA scientific typography rule:    
+     * Only single Latin variable letters (e.g. "I", "F", "r", "C", "A", "x'", "R_1")    
+     * should auto-italicize in plain text. Multi-letter English words ("magnet",    
+     * "X-ray tube", "expansion valve"), numbers + units ("1 V", "4.0 m", "180°"),    
+     * and magnetic poles ("N", "S") stay upright Roman!    
+     */    
+    function shouldItalicizePlainText(text) {    
+      const s = String(text || "").trim();    
+      if (!s || s.includes("$")) return false;    
+      if (s === "N") return false;    
+      return /^[a-zA-Z](?:['′]|_[a-zA-Z0-9]+)?$/.test(s);    
+    }    
+        
+    function weightMultiplier(w, fallback = 1) {    
+      if (w == null || w === "") return fallback;    
+      if (typeof w === "number" && Number.isFinite(w) && w > 0) return w;    
+      const key = String(w).trim().toLowerCase();    
+      if (STROKE_WEIGHTS[key] != null) return STROKE_WEIGHTS[key];    
+      const n = Number(key);    
+      return Number.isFinite(n) && n > 0 ? n : fallback;    
+    }    
+        
+    /** Sample a smooth Catmull-Rom spline passing through all control points. */    
+    function sampleCatmullRom(points, tension = 0.5, stepsPerSeg = 14, closed = false) {    
+      if (!Array.isArray(points) || points.length < 2) return points ? [...points] : [];    
+      if (points.length === 2) return [points[0], points[1]];    
+      const pts = points.map((p) => (Array.isArray(p) ? { x: Number(p[0]), y: Number(p[1]) } : { x: Number(p.x), y: Number(p.y) }));    
+      const n = pts.length;    
+      const steps = Math.max(4, Math.round(stepsPerSeg));    
+      const out = [];    
+      const segCount = closed ? n : n - 1;    
+      const getPt = (idx) => {    
+        if (closed) return pts[((idx % n) + n) % n];    
+        if (idx < 0) return { x: 2 * pts[0].x - pts[1].x, y: 2 * pts[0].y - pts[1].y };    
+        if (idx >= n) return { x: 2 * pts[n - 1].x - pts[n - 2].x, y: 2 * pts[n - 1].y - pts[n - 2].y };    
+        return pts[idx];    
+      };    
+      for (let i = 0; i < segCount; i++) {    
+        const p0 = getPt(i - 1);    
+        const p1 = getPt(i);    
+        const p2 = getPt(i + 1);    
+        const p3 = getPt(i + 2);    
+        const c1 = { x: p1.x + ((p2.x - p0.x) * tension) / 3, y: p1.y + ((p2.y - p0.y) * tension) / 3 };    
+        const c2 = { x: p2.x - ((p3.x - p1.x) * tension) / 3, y: p2.y - ((p3.y - p1.y) * tension) / 3 };    
+        const sampled = sampleCubicBezier(p1, c1, c2, p2, steps);    
+        if (i > 0) sampled.shift();    
+        out.push(...sampled);    
+      }    
+      return out;    
     }    
         
     /** Sample points along an axis-aligned ellipse arc (cx, cy, rx, ry) from a0 to a1. */    
@@ -14911,7 +14972,7 @@ square:4</textarea>
     /**    
      * Push a filled triangular arrowhead pointing along (ux, uy) with tip at (tipX, tipY).    
      */    
-    function pushFilledArrowHead(parts, tipX, tipY, ux, uy, len = 8.5, halfW = 3.4) {    
+    function pushFilledArrowHead(parts, tipX, tipY, ux, uy, len = 8.5, halfW = 3.4, z = undefined) {    
       const l = Math.hypot(ux, uy) || 1;    
       const dx = ux / l;    
       const dy = uy / l;    
@@ -14919,7 +14980,7 @@ square:4</textarea>
       const py = dx;    
       const bx = tipX - dx * len;    
       const by = tipY - dy * len;    
-      parts.polygons.push({    
+      const poly = {    
         points: [    
           { x: tipX, y: tipY },    
           { x: bx + px * halfW, y: by + py * halfW },    
@@ -14927,7 +14988,9 @@ square:4</textarea>
         ],    
         fill: "ink",    
         stroke: "none",    
-      });    
+      };    
+      if (z != null) poly.z = z;    
+      parts.polygons.push(poly);    
     }    
         
     /**    
@@ -15014,6 +15077,15 @@ square:4</textarea>
       if (raw.color != null && String(raw.color).trim() !== "") dst.color = String(raw.color).trim();    
       const step = Number(raw.solutionStep);    
       if (Number.isInteger(step) && step > 0) dst.solutionStep = step;    
+      if (raw.zIndex != null && Number.isFinite(Number(raw.zIndex))) {    
+        dst.zIndex = Number(raw.zIndex);    
+      }    
+      if (raw.weight != null && raw.weight !== "") {    
+        const k = String(raw.weight).trim().toLowerCase();    
+        if (STROKE_WEIGHTS[k] != null) dst.weight = k;    
+        else if (Number.isFinite(Number(raw.weight)) && Number(raw.weight) > 0) dst.weight = Number(raw.weight);    
+      }    
+      if (raw.halo === true) dst.halo = true;    
       return dst;    
     }
 
@@ -15048,6 +15120,7 @@ square:4</textarea>
       "fuse",    
       "transformer",    
       "photocell",    
+      "xrayTube",    
       "ground",    
       "terminal",    
       "junction",    
@@ -15062,6 +15135,8 @@ square:4</textarea>
       potdivider: "rheostat",    
       phototube: "photocell",    
       photoelectriccell: "photocell",    
+      xray: "xrayTube",    
+      xraytube: "xrayTube",    
       lamp: "bulb",    
       lightbulb: "bulb",    
       acsource: "ac",    
@@ -15170,12 +15245,20 @@ square:4</textarea>
         if (pl) item.primaryLabel = pl;    
         if (sl) item.secondaryLabel = sl;    
       }    
-      if (comp === "photocell") {    
+      if (comp === "photocell" || comp === "xrayTube") {    
         if (raw.reverse === true) item.reverse = true;    
         const cl = cleanStr(raw.cathodeLabel);    
         const al = cleanStr(raw.anodeLabel);    
         if (cl) item.cathodeLabel = cl;    
         if (al) item.anodeLabel = al;    
+        if (comp === "photocell") {    
+          if (raw.lightArrow === true) item.lightArrow = true;    
+          const ll = cleanStr(raw.lightLabel);    
+          if (ll) item.lightLabel = ll;    
+        }    
+      }    
+      if (comp === "switch" && raw.switchStyle === "exam") {    
+        item.switchStyle = "exam";    
       }    
       if (comp === "resistor" && raw.zigzag === true) {    
         item.zigzag = true;    
@@ -15488,7 +15571,14 @@ square:4</textarea>
           if (ways === 1) {    
             const tR = tr(bodyHalf, vShift);    
             if (item.closed) {    
-              parts.lines.push({ x1: tL.x, y1: tL.y, x2: tR.x, y2: tR.y, style: "solid" });    
+              if (item.switchStyle === "exam") {    
+                // HKEAA exam closed switch: blade rests cleanly beside the two hollow terminal circles    
+                const b0 = tr(-bodyHalf, vShift - termR * 1.15);    
+                const b1 = tr(bodyHalf, vShift - termR * 1.15);    
+                parts.lines.push({ x1: b0.x, y1: b0.y, x2: b1.x, y2: b1.y, style: "solid", strokeMult: 1.15 });    
+              } else {    
+                parts.lines.push({ x1: tL.x, y1: tL.y, x2: tR.x, y2: tR.y, style: "solid" });    
+              }    
             } else {    
               const leverEnd = tr(bodyHalf * 0.88, vShift - 11.5 * sc);    
               parts.lines.push({ x1: tL.x, y1: tL.y, x2: leverEnd.x, y2: leverEnd.y, style: "solid" });    
@@ -15590,41 +15680,169 @@ square:4</textarea>
           parts.texts.push({ x: lp.x, y: lp.y, text: item.secondaryLabel, size: 12.5, anchor: "start", baseline: "middle", italicIfPlain: true });    
         }    
       } else if (comp === "photocell") {    
-        const r = 16 * sc;    
+        const r = 20 * sc;    
         const dir = item.reverse ? -1 : 1;    
         bodyHalf = r;    
-        labelClear = r + 12;    
-        parts.circles.push({ cx: mx, cy: my, r, fill: "paper", strokeMult: 1 });    
-        // Curved photocathode arc on -dir side    
+        labelClear = r + 13;    
+        parts.circles.push({ cx: mx, cy: my, r, fill: "paper", strokeMult: 1.15, z: 1 });    
+        // Bold HKEAA curved photocathode arc well inside the -dir side    
         const cathPts = [];    
-        const cathR = r * 0.62;    
-        for (let i = 0; i <= 14; i++) {    
-          const ang = -Math.PI * 0.36 + (i / 14) * Math.PI * 0.72;    
-          const u = -dir * Math.cos(ang) * cathR - dir * r * 0.08;    
+        const cathR = r * 0.48;    
+        for (let i = 0; i <= 20; i++) {    
+          const ang = -Math.PI * 0.36 + (i / 20) * Math.PI * 0.72;    
+          const u = -dir * Math.cos(ang) * cathR - dir * r * 0.06;    
           const v = Math.sin(ang) * cathR;    
           cathPts.push(tr(u, v));    
         }    
-        parts.polylines.push({ points: cathPts, closed: false, style: "solid", strokeMult: 1.5 });    
+        parts.polylines.push({ points: cathPts, closed: false, style: "solid", strokeMult: 2.35, z: 3 });    
         const cLead0 = tr(-dir * r, 0);    
-        const cLead1 = tr(-dir * (cathR + r * 0.08), 0);    
-        parts.lines.push({ x1: cLead0.x, y1: cLead0.y, x2: cLead1.x, y2: cLead1.y, style: "solid" });    
-        // Anode rod/pin on +dir side    
+        const cLead1 = tr(-dir * (cathR + r * 0.06), 0);    
+        parts.lines.push({ x1: cLead0.x, y1: cLead0.y, x2: cLead1.x, y2: cLead1.y, style: "solid", strokeMult: 1.1, z: 2 });    
+        // Crisp small hollow circular anode ring on +dir side (authentic HKDSE symbol)    
+        const anodeU = dir * r * 0.34;    
+        const anodeR = 2.8 * sc;    
         const aLead0 = tr(dir * r, 0);    
-        const aLead1 = tr(dir * r * 0.32, 0);    
-        parts.lines.push({ x1: aLead0.x, y1: aLead0.y, x2: aLead1.x, y2: aLead1.y, style: "solid" });    
-        const aBar0 = tr(dir * r * 0.32, -r * 0.32);    
-        const aBar1 = tr(dir * r * 0.32, r * 0.32);    
-        parts.lines.push({ x1: aBar0.x, y1: aBar0.y, x2: aBar1.x, y2: aBar1.y, style: "solid", strokeMult: 1.4 });    
+        const aLead1 = tr(anodeU + dir * anodeR, 0);    
+        parts.lines.push({ x1: aLead0.x, y1: aLead0.y, x2: aLead1.x, y2: aLead1.y, style: "solid", strokeMult: 1.1, z: 2 });    
+        const ac = tr(anodeU, 0);    
+        parts.circles.push({ cx: ac.x, cy: ac.y, r: anodeR, fill: "paper", stroke: "ink", strokeMult: 1.3, z: 4 });    
+        // Interior labels C and A with ample breathing room from both glass rim and electrodes    
         if (item.cathodeLabel) {    
-          const cl = tr(-dir * r * 0.48, -r * 0.72);    
-          parts.texts.push({ x: cl.x, y: cl.y, text: item.cathodeLabel, size: 12, anchor: "middle", baseline: "middle", italicIfPlain: true });    
+          const cl = tr(-dir * r * 0.24, -r * 0.57);    
+          parts.texts.push({ x: cl.x, y: cl.y, text: item.cathodeLabel, size: 11.5, anchor: "middle", baseline: "middle", italic: true, z: 10 });    
         }    
         if (item.anodeLabel) {    
-          const al = tr(dir * r * 0.45, -r * 0.72);    
-          parts.texts.push({ x: al.x, y: al.y, text: item.anodeLabel, size: 12, anchor: "middle", baseline: "middle", italicIfPlain: true });    
+          const al = tr(dir * r * 0.34, r * 0.48);    
+          parts.texts.push({ x: al.x, y: al.y, text: item.anodeLabel, size: 11.5, anchor: "middle", baseline: "middle", italic: true, z: 10 });    
+        }    
+        if (item.lightArrow) {    
+          // Crisp 2-cycle wavy photon arrow terminating cleanly OUTSIDE the glass rim (never slashing labels!)    
+          const wPts = [];    
+          const wStartU = dir * r * 2.15;    
+          const wStartV = -r * 1.45;    
+          const wEndU = dir * r * 0.82;    
+          const wEndV = -r * 0.78;    
+          const wDx = wEndU - wStartU;    
+          const wDy = wEndV - wStartV;    
+          const wLen = Math.hypot(wDx, wDy) || 1;    
+          const wNx = -wDy / wLen;    
+          const wNy = wDx / wLen;    
+          for (let i = 0; i <= 32; i++) {    
+            const t = i / 32;    
+            const amp = t > 0.06 && t < 0.82 ? Math.sin(((t - 0.06) / 0.76) * Math.PI * 4) * 2.6 * sc : 0;    
+            wPts.push(tr(wStartU + wDx * t + wNx * amp, wStartV + wDy * t + wNy * amp));    
+          }    
+          parts.polylines.push({ points: wPts, closed: false, style: "solid", strokeMult: 1.15, z: 5 });    
+          const wt = wPts[wPts.length - 1];    
+          const wp = wPts[wPts.length - 3];    
+          pushFilledArrowHead(parts, wt.x, wt.y, wt.x - wp.x, wt.y - wp.y, 7.5 * sc, 2.8 * sc);    
+          if (item.lightLabel) {    
+            const ll = tr(wStartU + dir * 4 * sc, wStartV - 10 * sc);    
+            parts.texts.push({ x: ll.x, y: ll.y, text: item.lightLabel, size: 12, anchor: "middle", baseline: "middle", italic: false, z: 10 });    
+          }    
         }    
         pushLead(-totalLen / 2, -bodyHalf);    
         pushLead(bodyHalf, totalLen / 2);    
+      } else if (comp === "xrayTube") {    
+        // Authentic HKDSE X-ray tube (2012 P1A Q34 style):    
+        // Rounded-rectangle (stadium) evacuated bulb, dual-wire heated cathode filament F + focusing cup,    
+        // internal beveled copper anode block + distinct angled tungsten target T.    
+        const hw = 31 * sc;    
+        const hh = 19.5 * sc;    
+        const cr = 14 * sc;    
+        bodyHalf = hw;    
+        labelClear = hh + 14;    
+        // Stadium rounded-rectangle glass envelope    
+        const envPts = [];    
+        const arcPts = (cx0, cy0, r0, a0, a1, n0) => {    
+          for (let i = 0; i <= n0; i++) {    
+            const a = a0 + ((a1 - a0) * i) / n0;    
+            envPts.push(tr(cx0 + Math.cos(a) * r0, cy0 + Math.sin(a) * r0));    
+          }    
+        };    
+        arcPts(hw - cr, -hh + cr, cr, -Math.PI / 2, 0, 8);    
+        arcPts(hw - cr, hh - cr, cr, 0, Math.PI / 2, 8);    
+        arcPts(-hw + cr, hh - cr, cr, Math.PI / 2, Math.PI, 8);    
+        arcPts(-hw + cr, -hh + cr, cr, Math.PI, Math.PI * 1.5, 8);    
+        parts.polygons.push({ points: envPts, fill: "paper", stroke: "ink", strokeMult: 1.2, z: 1 });    
+        
+        // Dual parallel heater leads exiting left with crisp hollow AC terminal circles (2012 Q34 style)    
+        const leadV = 4.2 * sc;    
+        const cupX = -hw * 0.44;    
+        const acTermR = 2.1 * sc;    
+        for (const sv of [-1, 1]) {    
+          const p0 = tr(-totalLen / 2 + acTermR, sv * leadV);    
+          const p1 = tr(cupX - 1.5 * sc, sv * leadV);    
+          parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 1.05, z: 2 });    
+          const tc = tr(-totalLen / 2, sv * leadV);    
+          parts.circles.push({ cx: tc.x, cy: tc.y, r: acTermR, fill: "paper", stroke: "ink", strokeMult: 1.05, z: 4 });    
+        }    
+        // Coiled cathode filament F bridging the two heater leads    
+        const filPts = [    
+          tr(cupX - 1.5 * sc, -leadV),    
+          tr(cupX + 2.5 * sc, -leadV * 0.55),    
+          tr(cupX - 0.5 * sc, 0),    
+          tr(cupX + 2.5 * sc, leadV * 0.55),    
+          tr(cupX - 1.5 * sc, leadV),    
+        ];    
+        parts.polylines.push({ points: filPts, closed: false, style: "solid", strokeMult: 1.1, z: 3 });    
+        // Concave U-shaped focusing cup around filament    
+        const cupPts = [    
+          tr(cupX + 5.5 * sc, -leadV * 1.65),    
+          tr(cupX - 4.0 * sc, -leadV * 1.65),    
+          tr(cupX - 4.0 * sc, leadV * 1.65),    
+          tr(cupX + 5.5 * sc, leadV * 1.65),    
+        ];    
+        parts.polylines.push({ points: cupPts, closed: false, style: "solid", strokeMult: 1.35, z: 3 });    
+        
+        // Internal beveled copper anode block (strictly inside glass wall) + right stem    
+        const axL = hw * 0.16;    
+        const axR = hw * 0.72;    
+        const ah = 6.2 * sc;    
+        parts.polygons.push({    
+          points: [    
+            tr(axL, -ah),    
+            tr(axR, -ah),    
+            tr(axR, ah),    
+            tr(axL + 2 * ah, ah),    
+          ],    
+          fill: "#dcdcdc",    
+          stroke: "ink",    
+          strokeMult: 1.1,    
+          z: 2,    
+        });    
+        // Recessed tungsten target slug T embedded flush along the middle 72% of the 45° bevel face (inward into copper, 0px overhang!)    
+        const invS2 = Math.SQRT1_2;    
+        const bLen = 2 * ah * Math.SQRT2;    
+        const u0 = bLen * 0.16;    
+        const u1 = bLen * 0.84;    
+        const tIn = 2.4 * sc; // thickness strictly inward along (+1/√2, -1/√2)    
+        const bevelPt = (sAlong, sInward) =>    
+          tr(axL + (sAlong + sInward) * invS2, -ah + (sAlong - sInward) * invS2);    
+        parts.polygons.push({    
+          points: [    
+            bevelPt(u0, 0),    
+            bevelPt(u1, 0),    
+            bevelPt(u1, tIn),    
+            bevelPt(u0, tIn),    
+          ],    
+          fill: "#262626",    
+          stroke: "ink",    
+          strokeMult: 0.75,    
+          z: 3,    
+        });    
+        // Anode rod extending cleanly from block center out to right terminal    
+        const ar0 = tr(axR, 0), ar1 = tr(totalLen / 2, 0);    
+        parts.lines.push({ x1: ar0.x, y1: ar0.y, x2: ar1.x, y2: ar1.y, style: "solid", strokeMult: 1.25, z: 2 });    
+        
+        if (item.cathodeLabel) {    
+          const fl = tr(cupX + 1 * sc, -hh * 0.62);    
+          parts.texts.push({ x: fl.x, y: fl.y, text: item.cathodeLabel, size: 12.5, anchor: "middle", baseline: "middle", italic: true, z: 10 });    
+        }    
+        if (item.anodeLabel) {    
+          const tl = tr(axL + ah * 0.35, ah + 5.2 * sc);    
+          parts.texts.push({ x: tl.x, y: tl.y, text: item.anodeLabel, size: 12.5, anchor: "middle", baseline: "middle", italic: true, z: 10 });    
+        }    
       } else if (comp === "capacitor") {    
         bodyHalf = 3.5 * sc;    
         const hh = 12 * sc;    
@@ -15687,10 +15905,35 @@ square:4</textarea>
         const x2 = reqNum(raw.x2, "x2", ctx);    
         const y2 = reqNum(raw.y2, "y2", ctx);    
         const route = String(raw.route || "direct").toLowerCase();    
-        if (route === "hv" && Math.abs(x2 - x1) > 1e-6 && Math.abs(y2 - y1) > 1e-6) {    
+        if (route === "outerleft" || route === "outer-left") {    
+          const ox = Math.min(x1, x2) - Math.max(8, num(raw.outerOffset, 18));    
+          pts = [{ x: x1, y: y1 }, { x: ox, y: y1 }, { x: ox, y: y2 }, { x: x2, y: y2 }];    
+        } else if (route === "outerright" || route === "outer-right") {    
+          const ox = Math.max(x1, x2) + Math.max(8, num(raw.outerOffset, 18));    
+          pts = [{ x: x1, y: y1 }, { x: ox, y: y1 }, { x: ox, y: y2 }, { x: x2, y: y2 }];    
+        } else if (route === "hv" && Math.abs(x2 - x1) > 1e-6 && Math.abs(y2 - y1) > 1e-6) {    
           pts = [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }];    
         } else if (route === "vh" && Math.abs(x2 - x1) > 1e-6 && Math.abs(y2 - y1) > 1e-6) {    
           pts = [{ x: x1, y: y1 }, { x: x1, y: y2 }, { x: x2, y: y2 }];    
+        } else if (route === "curved" || route === "arc") {    
+          const mx = (x1 + x2) / 2;    
+          const my = (y1 + y2) / 2;    
+          const dx = x2 - x1;    
+          const dy = y2 - y1;    
+          const len = Math.hypot(dx, dy) || 1;    
+          const off = num(raw.curveOffset, Math.min(36, len * 0.22));    
+          const cx = mx + (-dy / len) * off;    
+          const cy = my + (dx / len) * off;    
+          const steps = 16;    
+          pts = [];    
+          for (let i = 0; i <= steps; i++) {    
+            const t = i / steps;    
+            const mt = 1 - t;    
+            pts.push({    
+              x: mt * mt * x1 + 2 * mt * t * cx + t * t * x2,    
+              y: mt * mt * y1 + 2 * mt * t * cy + t * t * y2,    
+            });    
+          }    
         } else {    
           pts = [{ x: x1, y: y1 }, { x: x2, y: y2 }];    
         }    
@@ -15703,6 +15946,10 @@ square:4</textarea>
         points: pts,    
         style: cleanStyle(raw.style, "solid"),    
       };    
+      if (raw.doubleWall === true) {    
+        item.doubleWall = true;    
+        item.tubeWidth = Math.max(2.5, num(raw.tubeWidth, 4.8));    
+      }    
       copyPhysicsMeta(item, raw);    
       if (raw.startDot === true) item.startDot = true;    
       if (raw.endDot === true) item.endDot = true;    
@@ -15736,11 +15983,34 @@ square:4</textarea>
       const parts = emptyParts();    
       const pts = item.points || [];    
       if (pts.length < 2) return parts;    
-      parts.polylines.push({    
-        points: pts.map((p) => ({ x: p.x, y: p.y })),    
-        closed: false,    
-        style: item.style || "solid",    
-      });    
+      if (item.doubleWall) {    
+        const tw = num(item.tubeWidth, 4.8);    
+        parts.polylines.push({    
+          points: pts.map((p) => ({ x: p.x, y: p.y })),    
+          closed: false,    
+          style: "solid",    
+          stroke: "ink",    
+          linecap: "butt",    
+          strokeMult: Math.max(2.8, tw * 0.72),    
+          z: 1,    
+        });    
+        parts.polylines.push({    
+          points: pts.map((p) => ({ x: p.x, y: p.y })),    
+          closed: false,    
+          style: "solid",    
+          stroke: "#ffffff",    
+          linecap: "square",    
+          strokeMult: Math.max(1.5, tw * 0.42),    
+          z: 2,    
+        });    
+      } else {    
+        parts.polylines.push({    
+          points: pts.map((p) => ({ x: p.x, y: p.y })),    
+          closed: false,    
+          style: item.style || "solid",    
+          halo: item.halo === true,    
+        });    
+      }    
       const dotIdx = new Set(item.dots || []);    
       if (item.startDot) dotIdx.add(0);    
       if (item.endDot) dotIdx.add(pts.length - 1);    
@@ -19610,6 +19880,8 @@ square:4</textarea>
     function normalizeRotationArrow(raw) {    
       const ctx = "addRotationArrow";    
       const dir = String(raw.dir || raw.direction || "cw").trim().toLowerCase() === "ccw" ? "ccw" : "cw";    
+      const rawVar = String(raw.variant != null ? raw.variant : raw.style === "ribbon3d" ? "ribbon3d" : "").trim().toLowerCase();    
+      const isRibbon = rawVar === "ribbon3d" || rawVar === "ribbon" || rawVar === "3d";    
       const item = {    
         kind: "rotationArrow",    
         x: reqNum(raw.x, "x", ctx),    
@@ -19620,8 +19892,15 @@ square:4</textarea>
         dir,    
         tilt3d: Math.max(0, Math.min(0.85, num(raw.tilt3d, 0))),    
         deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),    
-        style: cleanStyle(raw.style, "solid"),    
+        style: isRibbon ? "solid" : cleanStyle(raw.style, "solid"),    
       };    
+      if (isRibbon) {    
+        item.variant = "ribbon3d";    
+        if (raw.ribbonWidth != null && Number.isFinite(Number(raw.ribbonWidth))) {    
+          item.ribbonWidth = Math.max(3, Number(raw.ribbonWidth));    
+        }    
+        if (raw.showAxis === true) item.showAxis = true;    
+      }    
       copyPhysicsMeta(item, raw);    
       const label = cleanStr(raw.label != null ? raw.label : raw.text);    
       if (label) item.label = label;    
@@ -19631,11 +19910,75 @@ square:4</textarea>
     function rotationArrowParts(item) {    
       const parts = emptyParts();    
       const r = item.r;    
+      const rad = num(item.deg, 0) * DEG;    
+      const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));    
+        
+      if (item.variant === "ribbon3d") {    
+        // Compact HKEAA 2019-Q9 style 3D cylindrical ribbon wrapping around horizontal axis    
+        const rx = r * 0.42;    
+        const ry = r * 0.78;    
+        const rw = num(item.ribbonWidth, Math.max(4.0, r * 0.24));    
+        const sgn = item.dir === "ccw" ? -1 : 1;    
+        if (item.showAxis) {    
+          const a0 = tr(-r * 1.15, 0), a1 = tr(r * 1.15, 0);    
+          parts.lines.push({ x1: a0.x, y1: a0.y, x2: a1.x, y2: a1.y, style: "dashed", strokeMult: 0.9, z: 1 });    
+        }    
+        // Back shaded half-arch (behind the axis, z: -2)    
+        const backOuter = [];    
+        const backInner = [];    
+        const bSteps = 16;    
+        for (let i = 0; i <= bSteps; i++) {    
+          const a = Math.PI * 0.68 + (i / bSteps) * Math.PI * 0.82;    
+          backOuter.push(tr(Math.cos(a) * rx - rw * 0.45, Math.sin(a) * ry * sgn));    
+          backInner.push(tr(Math.cos(a) * rx + rw * 0.45, Math.sin(a) * ry * sgn));    
+        }    
+        parts.polygons.push({    
+          points: [...backOuter, ...backInner.reverse()],    
+          fill: "#cccccc",    
+          stroke: "ink",    
+          strokeMult: 0.9,    
+          z: -2,    
+        });    
+        // Front bright white curved sweep passing in front of the axis (z: 4) with sharp dart arrowhead    
+        const fSteps = 18;    
+        const frontLeft = [];    
+        const frontRight = [];    
+        const aEnd = Math.PI * 0.18;    
+        const aTip = Math.PI * 0.44;    
+        for (let i = 0; i <= fSteps; i++) {    
+          const a = -Math.PI * 0.5 + (i / fSteps) * (aEnd + Math.PI * 0.5);    
+          frontLeft.push(tr(Math.cos(a) * rx - rw * 0.46, Math.sin(a) * ry * sgn));    
+          frontRight.push(tr(Math.cos(a) * rx + rw * 0.46, Math.sin(a) * ry * sgn));    
+        }    
+        const headBaseL = tr(Math.cos(aEnd) * rx - rw * 1.05, Math.sin(aEnd) * ry * sgn);    
+        const headBaseR = tr(Math.cos(aEnd) * rx + rw * 1.05, Math.sin(aEnd) * ry * sgn);    
+        const tip = tr(Math.cos(aTip) * rx, Math.sin(aTip) * ry * sgn);    
+        parts.polygons.push({    
+          points: [...frontLeft, headBaseL, tip, headBaseR, ...frontRight.reverse()],    
+          fill: "paper",    
+          stroke: "ink",    
+          strokeMult: 1.0,    
+          z: 4,    
+        });    
+        if (item.label) {    
+          const lp = tr(0, (ry + 15) * sgn);    
+          parts.texts.push({    
+            x: lp.x,    
+            y: lp.y,    
+            text: item.label,    
+            size: 13.5,    
+            anchor: "middle",    
+            baseline: "middle",    
+            italic: false,    
+            z: 10,    
+          });    
+        }    
+        return parts;    
+      }    
+        
       const ry = item.tilt3d > 0 ? r * (1 - item.tilt3d) : r;    
       const a0 = num(item.startDeg, -60) * DEG;    
       const sweep = num(item.sweepDeg, 220) * DEG * (item.dir === "ccw" ? -1 : 1);    
-      const rad = num(item.deg, 0) * DEG;    
-      const tr = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));    
       const steps = Math.max(20, Math.round(Math.abs(sweep) / (6 * DEG)));    
       const pts = [];    
       for (let i = 0; i <= steps; i++) {    
@@ -21512,6 +21855,8 @@ square:4</textarea>
       const ctx = "addSerpentineCoil";    
       const x = reqNum(raw.x, "x", ctx);    
       const y = reqNum(raw.y, "y", ctx);    
+      const rawVar = String(raw.variant || raw.style || "").trim().toLowerCase();    
+      const isDouble = rawVar === "doublewall" || rawVar === "double" || rawVar === "tube";    
       const item = {    
         kind: "serpentineCoil",    
         x,    
@@ -21522,6 +21867,12 @@ square:4</textarea>
         deg: num(raw.deg != null ? raw.deg : raw.angleDeg, 0),    
         leads: raw.leads !== false,    
       };    
+      if (isDouble) {    
+        item.variant = "doubleWall";    
+        item.tubeWidth = Math.max(2.5, num(raw.tubeWidth, 4.8));    
+      }    
+      const openSide = String(raw.openSide || "").trim().toLowerCase();    
+      if (openSide === "right" || raw.flipX === true) item.openSide = "right";    
       const label = cleanStr(raw.label);    
       if (label) item.label = label;    
       return copyPhysicsMeta(item, raw);    
@@ -21530,12 +21881,14 @@ square:4</textarea>
     function serpentineCoilParts(item) {    
       const parts = emptyParts();    
       const rad = num(item.deg, 0) * DEG;    
-      const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));    
+      const toWBase = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));    
+      const flip = item.openSide === "right" ? -1 : 1;    
+      const toW = (u, v) => toWBase(u * flip, v);    
       const hw = num(item.width, 40) / 2;    
       const hh = num(item.height, 64) / 2;    
       const loops = Math.max(2, item.loops || 4);    
       const dy = (2 * hh) / loops;    
-      const r = Math.min(hw * 0.35, dy * 0.48);    
+      const r = Math.min(hw * 0.42, dy * 0.5);    
         
       const pts = [];    
       if (item.leads !== false) pts.push(toW(-hw, -hh - 14));    
@@ -21544,28 +21897,32 @@ square:4</textarea>
         const y0 = -hh + i * dy;    
         const y1 = y0 + dy;    
         const goRight = i % 2 === 0;    
-        const xEnd = goRight ? hw : -hw;    
         const xCorner = goRight ? hw - r : -hw + r;    
         pts.push(toW(xCorner, y0));    
-        // Smooth 180° semicircular bend at end of each horizontal pass    
         const cy = (y0 + y1) / 2;    
-        const segs = 6;    
+        const segs = 14;    
         for (let k = 1; k < segs; k++) {    
           const t = k / segs;    
-          const ang = goRight ? -Math.PI / 2 + t * Math.PI : Math.PI / 2 - t * Math.PI;    
+          const ang = goRight ? -Math.PI / 2 + t * Math.PI : -Math.PI / 2 - t * Math.PI;    
           pts.push(toW(xCorner + Math.cos(ang) * r, cy + Math.sin(ang) * (dy / 2)));    
         }    
         pts.push(toW(xCorner, y1));    
-        void xEnd;    
       }    
-      const endX = loops % 2 === 1 ? hw : -hw;    
+      const endX = loops % 2 === 1 ? -hw : hw;    
       pts.push(toW(endX, hh));    
       if (item.leads !== false) pts.push(toW(endX, hh + 14));    
         
-      parts.polylines.push({ points: pts, closed: false, style: "solid", strokeMult: 1.25 });    
+      if (item.variant === "doubleWall") {    
+        // True continuous stroke-stacked hollow pipe (butt outer cap + square inner lumen => zero seam at pipe joints!)    
+        const tw = num(item.tubeWidth, 4.8);    
+        parts.polylines.push({ points: pts, closed: false, style: "solid", stroke: "ink", linecap: "butt", strokeMult: Math.max(2.8, tw * 0.72), z: 1 });    
+        parts.polylines.push({ points: pts, closed: false, style: "solid", stroke: "#ffffff", linecap: "square", strokeMult: Math.max(1.5, tw * 0.42), z: 2 });    
+      } else {    
+        parts.polylines.push({ points: pts, closed: false, style: "solid", strokeMult: 1.25 });    
+      }    
       if (item.label) {    
-        const lp = toW(0, hh + (item.leads !== false ? 26 : 15));    
-        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false });    
+        const lp = toW(0, hh + (item.leads !== false ? 26 : 16));    
+        parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false, z: 10 });    
       }    
       return parts;    
     }    
@@ -21578,6 +21935,8 @@ square:4</textarea>
       const ctx = "addEyeCrossSection";    
       const x = reqNum(raw.x, "x", ctx);    
       const y = reqNum(raw.y, "y", ctx);    
+      const rawVar = String(raw.variant || raw.style || "").trim().toLowerCase();    
+      const isOrganic = rawVar === "organic" || rawVar === "anatomical";    
       const item = {    
         kind: "eyeCrossSection",    
         x,    
@@ -21589,6 +21948,7 @@ square:4</textarea>
         showRetina: raw.showRetina !== false,    
         showOpticNerve: raw.showOpticNerve !== false,    
       };    
+      if (isOrganic) item.variant = "organic";    
       const label = cleanStr(raw.label);    
       if (label) item.label = label;    
       return copyPhysicsMeta(item, raw);    
@@ -21599,6 +21959,91 @@ square:4</textarea>
       const rad = num(item.deg, 0) * DEG;    
       const toW = frameTransform(item.x, item.y, Math.cos(rad), Math.sin(rad));    
       const R = num(item.r, 34);    
+        
+      if (item.variant === "organic") {    
+        // Authentic HKEAA anatomical eyeball cross-section (flat crisp exam ink, smooth C1 cornea, wide pupil, no blue gradient)    
+        const cSpan = 0.56;    
+        const uBase = -R * Math.cos(cSpan);    
+        const vMax = R * 0.96 * Math.sin(cSpan);    
+        const outerPts = [];    
+        // Smooth sclera arc from upper cornea clockwise around back to lower cornea    
+        const scleraArc = sampleEllipseArc(0, 0, R, R * 0.96, -Math.PI + cSpan, Math.PI - cSpan, 44);    
+        for (const p of scleraArc) outerPts.push(toW(p.x, p.y));    
+        // C1-smooth protruding cornea dome tangent-blended smoothly into the sclera limbus (zero kink!)    
+        const tLimbX = -R * Math.sin(cSpan) * 0.24;    
+        const tLimbY = -R * 0.96 * Math.cos(cSpan) * 0.24;    
+        const corneaDome = sampleCubicBezier(    
+          { x: uBase, y: vMax },    
+          { x: uBase + tLimbX, y: vMax + tLimbY },    
+          { x: uBase - R * 0.30, y: vMax * 0.38 },    
+          { x: uBase - R * 0.30, y: 0 },    
+          16    
+        );    
+        const corneaTop = sampleCubicBezier(    
+          { x: uBase - R * 0.30, y: 0 },    
+          { x: uBase - R * 0.30, y: -vMax * 0.38 },    
+          { x: uBase + tLimbX, y: -vMax - tLimbY },    
+          { x: uBase, y: -vMax },    
+          16    
+        );    
+        for (let i = 1; i < corneaDome.length; i++) outerPts.push(toW(corneaDome[i].x, corneaDome[i].y));    
+        for (let i = 1; i < corneaTop.length; i++) outerPts.push(toW(corneaTop[i].x, corneaTop[i].y));    
+        parts.polygons.push({ points: outerPts, fill: "paper", stroke: "ink", strokeMult: 1.35, z: 1 });    
+        
+        // Inner retina lining curving smoothly around posterior wall    
+        if (item.showRetina !== false) {    
+          const innerArc = sampleEllipseArc(0, 0, R * 0.89, R * 0.85, -1.45, 1.45, 30).map((p) => toW(p.x, p.y));    
+          parts.polylines.push({ points: innerArc, closed: false, style: "solid", stroke: "#444444", strokeMult: 0.75, z: 2 });    
+        }    
+        // Crisp dark iris diaphragms with generous central pupil aperture (so rays pass cleanly through pupil!)    
+        const irisU = uBase + R * 0.08;    
+        const irisGap = vMax * 0.56;    
+        parts.polygons.push({    
+          points: [toW(irisU - R * 0.03, -vMax * 0.94), toW(irisU + R * 0.05, -vMax * 0.9), toW(irisU + R * 0.03, -irisGap), toW(irisU - R * 0.03, -irisGap)],    
+          fill: "#d4d4d4", stroke: "ink", strokeMult: 0.9, z: 3,    
+        });    
+        parts.polygons.push({    
+          points: [toW(irisU - R * 0.03, vMax * 0.94), toW(irisU + R * 0.05, vMax * 0.9), toW(irisU + R * 0.03, irisGap), toW(irisU - R * 0.03, irisGap)],    
+          fill: "#d4d4d4", stroke: "ink", strokeMult: 0.9, z: 3,    
+        });    
+        // Crystalline biconvex lens (restrained HKEAA flat light gray, NO blue gradient!)    
+        if (item.showLens !== false) {    
+          const lensU = irisU + R * 0.19;    
+          const lensH = vMax * 0.84;    
+          const lensT = R * 0.15;    
+          const fCurve = sampleCubicBezier(    
+            { x: lensU, y: -lensH },    
+            { x: lensU - lensT * 1.35, y: -lensH * 0.45 },    
+            { x: lensU - lensT * 1.35, y: lensH * 0.45 },    
+            { x: lensU, y: lensH },    
+            16    
+          );    
+          const bCurve = sampleCubicBezier(    
+            { x: lensU, y: lensH },    
+            { x: lensU + lensT * 1.45, y: lensH * 0.45 },    
+            { x: lensU + lensT * 1.45, y: -lensH * 0.45 },    
+            { x: lensU, y: -lensH },    
+            16    
+          );    
+          const lensPts = [...fCurve, ...bCurve.slice(1)].map((p) => toW(p.x, p.y));    
+          parts.polygons.push({ points: lensPts, fill: "#efefef", stroke: "ink", strokeMult: 1.0, z: 4 });    
+        }    
+        if (item.showOpticNerve !== false) {    
+          const nTop = sampleCubicBezier({ x: R * 0.96, y: R * 0.04 }, { x: R * 1.12, y: R * 0.08 }, { x: R * 1.24, y: R * 0.11 }, { x: R * 1.38, y: R * 0.14 }, 12);    
+          const nBot = sampleCubicBezier({ x: R * 1.34, y: R * 0.34 }, { x: R * 1.20, y: R * 0.30 }, { x: R * 1.08, y: R * 0.27 }, { x: R * 0.91, y: R * 0.24 }, 12);    
+          parts.polygons.push({ points: [...nTop, ...nBot].map((p) => toW(p.x, p.y)), fill: "paper", stroke: "ink", strokeMult: 1.15, z: 0 });    
+        }    
+        if (item.showAxis !== false) {    
+          const a0 = toW(-R * 1.55, 0);    
+          const a1 = toW(R * 1.12, 0);    
+          parts.lines.push({ x1: a0.x, y1: a0.y, x2: a1.x, y2: a1.y, style: "dashed", strokeMult: 0.72, z: 5 });    
+        }    
+        if (item.label) {    
+          const lp = toW(0, R + 16);    
+          parts.texts.push({ x: lp.x, y: lp.y, text: item.label, size: 13, anchor: "middle", italic: false, z: 10 });    
+        }    
+        return parts;    
+      }    
         
       // Main eyeball sclera arc (cornea faces -u by default so light enters from left)    
       const corneaSpan = 0.42; // radians half-opening on left (-π)    
@@ -23000,6 +23445,1539 @@ square:4</textarea>
       return parts;    
     }
 
+    // --- stamps.mjs ---
+    /**
+     * HKDSE Technical Vector Stamp Library (`stamps.mjs` v14.1.0).
+     * 16 curated, publication-grade black-and-white examination textbook technical icons.
+     * Every stamp is strictly centered at local (0, 0), uses smooth cubic Bézier contours
+     * and HKEAA flat exam ink (no cartoon polygons, no organic human/hand blobs — those
+     * remain cleanly routed to Nano Banana).
+     */
+    
+    
+    const STAMP_DRAWERS = {
+      // 1. Authentic HKEAA side-view observer eye (looking RIGHT by default; flipX:true looks LEFT!)
+      eyeSide(parts, T, { style }) {
+        // Wide-flared open upper & lower eyelids meeting sharply at left corner (-18, 0)
+        const upper = sampleCubicBezier({ x: -18, y: 0 }, { x: -4, y: -6 }, { x: 8, y: -12 }, { x: 20, y: -16 }, 16).map((p) => T(p.x, p.y));
+        const lower = sampleCubicBezier({ x: -18, y: 0 }, { x: -4, y: 6 }, { x: 8, y: 12 }, { x: 20, y: 16 }, 16).map((p) => T(p.x, p.y));
+        parts.polylines.push({ points: upper, closed: false, style, strokeMult: 1.2, z: 2 });
+        parts.polylines.push({ points: lower, closed: false, style, strokeMult: 1.2, z: 2 });
+        // Curved anterior cornea arc spanning between eyelids
+        const cornea = sampleCubicBezier({ x: 10, y: -11.5 }, { x: 18, y: -5 }, { x: 18, y: 5 }, { x: 10, y: 11.5 }, 16).map((p) => T(p.x, p.y));
+        parts.polylines.push({ points: cornea, closed: false, style, strokeMult: 1.05, z: 2 });
+        // Sleek vertical black elliptical pupil right behind cornea
+        const pupil = sampleEllipseArc(11.5, 0, 2.6, 6.2, 0, Math.PI * 2, 20).map((p) => T(p.x, p.y));
+        parts.polygons.push({ points: pupil, fill: "ink", stroke: "none", z: 3 });
+      },
+    
+      // 2. Authentic side-view physics loudspeaker (magnet housing + flared cone + bezel + terminals)
+      loudspeaker(parts, T, { style, fill }) {
+        // Rear cylindrical magnet housing
+        const mag = [[-26, -10], [-10, -10], [-10, 10], [-26, 10]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: mag, fill: fill || "#e2e2e2", stroke: "ink", style, strokeMult: 1.15, z: 1 });
+        // Flared trapezoidal acoustic cone
+        const cone = [[-10, -10], [18, -24], [18, 24], [-10, 10]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: cone, fill: "paper", stroke: "ink", style, strokeMult: 1.2, z: 2 });
+        // Front thick speaker rim flange
+        const rim = [[18, -25], [22, -25], [22, 25], [18, 25]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: rim, fill: "#d4d4d4", stroke: "ink", style, strokeMult: 1.05, z: 3 });
+        // Rear wire terminals
+        for (const v of [-5, 5]) {
+          const a = T(-26, v), b = T(-34, v);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style, strokeMult: 1.0, z: 1 });
+        }
+      },
+    
+      // 3. Authentic handheld studio microphone (mesh grille ball + equatorial ring + tapered shaft)
+      microphone(parts, T, { style, fill, sc }) {
+        // Tapered cylindrical body tilted 45° (centered neatly at 0,0)
+        const shaft = [[-3, -2], [3, 4], [24, 21], [19, 26]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: shaft, fill: fill || "#e6e6e6", stroke: "ink", style, strokeMult: 1.1, z: 1 });
+        // Collar ring
+        const col = [[-5, -4], [4, 5], [1, 8], [-8, -1]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: col, fill: "#555555", stroke: "ink", style, strokeMult: 0.9, z: 2 });
+        // Spherical wire-mesh grille head with fine cross-hatched studio mesh + equatorial band
+        const c = T(-10, -10);
+        parts.circles.push({ cx: c.x, cy: c.y, r: 10.5 * sc, fill: "#f4f4f4", stroke: "ink", style, strokeMult: 1.15, z: 3 });
+        for (const d of [-4.2, 4.2]) {
+          const m0 = T(-10 + d - 6.2, -10 + d + 6.2), m1 = T(-10 + d + 6.2, -10 + d - 6.2);
+          parts.lines.push({ x1: m0.x, y1: m0.y, x2: m1.x, y2: m1.y, style, strokeMult: 0.55, z: 4 });
+          const n0 = T(-10 + d - 6.2, -10 - d - 6.2), n1 = T(-10 + d + 6.2, -10 - d + 6.2);
+          parts.lines.push({ x1: n0.x, y1: n0.y, x2: n1.x, y2: n1.y, style, strokeMult: 0.55, z: 4 });
+        }
+        const eq0 = T(-17.4, -2.6), eq1 = T(-2.6, -17.4);
+        parts.lines.push({ x1: eq0.x, y1: eq0.y, x2: eq1.x, y2: eq1.y, style, strokeMult: 1.75, z: 5 });
+      },
+    
+      // 4. Sleek aerodynamic side-profile sedan (smooth cubic Bézier roof & hood)
+      car(parts, T, { style, fill, sc }) {
+        const roof = sampleCubicBezier({ x: -24, y: -3 }, { x: -16, y: -19 }, { x: 10, y: -19 }, { x: 20, y: -3 }, 16);
+        const body = [
+          { x: -42, y: 11 }, { x: -42, y: 1 }, { x: -36, y: -3 },
+          ...roof,
+          { x: 38, y: -1 }, { x: 43, y: 4 }, { x: 43, y: 11 },
+        ].map((p) => T(p.x, p.y));
+        parts.polygons.push({ points: body, fill: fill || "#ededed", stroke: "ink", style, strokeMult: 1.15, z: 1 });
+        // Windshield & side windows
+        const winL = [[-19, -3], [-12, -14], [-1, -14], [-1, -3]].map(([u, v]) => T(u, v));
+        const winR = [[2, -3], [2, -14], [10, -14], [17, -3]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: winL, fill: "paper", stroke: "ink", style, strokeMult: 0.8, z: 2 });
+        parts.polygons.push({ points: winR, fill: "paper", stroke: "ink", style, strokeMult: 0.8, z: 2 });
+        // Wheels with clean white fender clearance
+        for (const wx of [-23, 24]) {
+          const c = T(wx, 11);
+          parts.circles.push({ cx: c.x, cy: c.y, r: 9.2 * sc, fill: "#2b2b2b", stroke: "ink", style, strokeMult: 0.9, z: 3 });
+          parts.circles.push({ cx: c.x, cy: c.y, r: 4.4 * sc, fill: "paper", stroke: "ink", style, strokeMult: 0.8, z: 4 });
+        }
+      },
+    
+      // 5. Authentic HKDSE lab dynamics trolley (wooden slab + spring plunger/dowel + twin axle wheels)
+      trolley(parts, T, { style, fill, sc }) {
+        const body = [[-36, -8], [36, -8], [36, 6], [-36, 6]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: body, fill: fill || "#e6e6e6", stroke: "ink", style, strokeMult: 1.2, z: 1 });
+        // Front spring plunger pin
+        const p0 = T(36, -1), p1 = T(42, -1), p2 = T(42, -5), p3 = T(42, 3);
+        parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style, strokeMult: 1.1, z: 1 });
+        parts.lines.push({ x1: p2.x, y1: p2.y, x2: p3.x, y2: p3.y, style, strokeMult: 1.25, z: 1 });
+        for (const wx of [-21, 21]) {
+          const c = T(wx, 9);
+          parts.circles.push({ cx: c.x, cy: c.y, r: 7.2 * sc, fill: "paper", stroke: "ink", style, strokeMult: 1.35, z: 2 });
+          parts.circles.push({ cx: c.x, cy: c.y, r: 2.2 * sc, fill: "ink", strokeMult: 0, z: 3 });
+        }
+      },
+    
+      // 6. Supermarket shopping trolley (clean wire basket + push handle + undercarriage + casters)
+      shoppingTrolley(parts, T, { style, fill, sc }) {
+        const basket = [[-26, -22], [34, -16], [26, 4], [-20, 4]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: basket, fill: fill || "paper", stroke: "ink", style, strokeMult: 1.15, z: 1 });
+        for (const f of [0.25, 0.5, 0.75]) {
+          const p0 = T(-26 + f * 60, -22 + f * 6);
+          const p1 = T(-20 + f * 46, 4);
+          parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style, strokeMult: 0.6, z: 2 });
+        }
+        for (const f of [0.35, 0.7]) {
+          const a = T(-26 + f * 6, -22 + f * 26);
+          const b = T(34 - f * 8, -16 + f * 20);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style, strokeMult: 0.6, z: 2 });
+        }
+        const frame = [[-38, -28], [-26, -22], [-20, 4], [-26, 17], [26, 17]].map(([u, v]) => T(u, v));
+        parts.polylines.push({ points: frame, closed: false, style, strokeMult: 1.35, z: 3 });
+        for (const wx of [-21, 21]) {
+          const c = T(wx, 22);
+          parts.circles.push({ cx: c.x, cy: c.y, r: 5.0 * sc, fill: "paper", stroke: "ink", style, strokeMult: 1.15, z: 4 });
+          parts.circles.push({ cx: c.x, cy: c.y, r: 1.7 * sc, fill: "ink", strokeMult: 0, z: 5 });
+        }
+      },
+    
+      // 7. Technical quadcopter drone profile
+      drone(parts, T, { style, fill }) {
+        const body = [[-16, -6], [16, -6], [11, 6], [-11, 6]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: body, fill: fill || "#dcdcdc", stroke: "ink", style, strokeMult: 1.15, z: 2 });
+        for (const sx of [-1, 1]) {
+          const a0 = T(sx * 14, -2), a1 = T(sx * 34, -2);
+          parts.lines.push({ x1: a0.x, y1: a0.y, x2: a1.x, y2: a1.y, style, strokeMult: 1.4, z: 1 });
+          const pod = [[sx * 31, -8], [sx * 37, -8], [sx * 37, 2], [sx * 31, 2]].map(([u, v]) => T(u, v));
+          parts.polygons.push({ points: pod, fill: "#444444", stroke: "ink", style, strokeMult: 0.9, z: 3 });
+          const p0 = T(sx * 20, -10), p1 = T(sx * 46, -10);
+          parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style, strokeMult: 1.4, z: 4 });
+          const skid = [[sx * 9, 6], [sx * 14, 17], [sx * 22, 17]].map(([u, v]) => T(u, v));
+          parts.polylines.push({ points: skid, closed: false, style, strokeMult: 1.05, z: 1 });
+        }
+      },
+    
+      // 8. Architectural house (pitched roof with eaves overhang, chimney, door, mullioned windows)
+      house(parts, T, { style, fill }) {
+        const chim = [[14, -28], [22, -28], [22, -10], [14, -10]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: chim, fill: "#d8d8d8", stroke: "ink", style, strokeMult: 1.0, z: 1 });
+        const wall = [[-26, -3], [26, -3], [26, 28], [-26, 28]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: wall, fill: fill || "paper", stroke: "ink", style, strokeMult: 1.15, z: 1 });
+        const roof = [[-35, -3], [0, -29], [35, -3]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: roof, fill: "#dcdcdc", stroke: "ink", style, strokeMult: 1.2, z: 2 });
+        const door = [[-5.5, 11], [5.5, 11], [5.5, 28], [-5.5, 28]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: door, fill: "#ececec", stroke: "ink", style, strokeMult: 0.95, z: 3 });
+        for (const wx of [-16, 16]) {
+          const win = [[wx - 5, 4], [wx + 5, 4], [wx + 5, 14], [wx - 5, 14]].map(([u, v]) => T(u, v));
+          parts.polygons.push({ points: win, fill: "paper", stroke: "ink", style, strokeMult: 0.85, z: 3 });
+          const m0 = T(wx, 4), m1 = T(wx, 14), h0 = T(wx - 5, 9), h1 = T(wx + 5, 9);
+          parts.lines.push({ x1: m0.x, y1: m0.y, x2: m1.x, y2: m1.y, style, strokeMult: 0.6, z: 4 });
+          parts.lines.push({ x1: h0.x, y1: h0.y, x2: h1.x, y2: h1.y, style, strokeMult: 0.6, z: 4 });
+        }
+      },
+    
+      // 9. Tilted 4x3 photovoltaic solar panel on twin-strut stand
+      solarPanel(parts, T, { style, fill }) {
+        const panel = [[-30, -15], [36, -15], [24, 12], [-42, 12]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: panel, fill: fill || "#eaeaea", stroke: "ink", style, strokeMult: 1.25, z: 2 });
+        for (let i = 1; i <= 3; i++) {
+          const f = i / 4;
+          const a = T(-30 + f * 66, -15), b = T(-42 + f * 66, 12);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style, strokeMult: 0.7, z: 3 });
+        }
+        for (const f of [0.33, 0.66]) {
+          const a = T(-30 - f * 12, -15 + f * 27), b = T(36 - f * 12, -15 + f * 27);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style, strokeMult: 0.7, z: 3 });
+        }
+        // Sturdy twin support pedestal
+        const leg = [[-8, 12], [-2, 12], [-2, 25], [-8, 25]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: leg, fill: "#d4d4d4", stroke: "ink", style, strokeMult: 1.0, z: 1 });
+        const base = [[-22, 25], [14, 25], [14, 28], [-22, 28]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: base, fill: "#cccccc", stroke: "ink", style, strokeMult: 1.0, z: 1 });
+      },
+    
+      // 10. Wind turbine (tapered tubular tower + nacelle + 3 aerodynamic Bezier blades)
+      windTurbine(parts, T, { style, fill, sc }) {
+        const tower = [[-2.2, -14], [2.2, -14], [5.2, 36], [-5.2, 36]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: tower, fill: fill || "#ebebeb", stroke: "ink", style, strokeMult: 1.05, z: 1 });
+        for (const deg of [-90, 30, 150]) {
+          const a = deg * DEG;
+          const c = Math.cos(a), s = Math.sin(a);
+          const blade = [
+            [0, 0],
+            [c * 11 - s * 3.4, s * 11 + c * 3.4],
+            [c * 31, s * 31],
+            [c * 11 + s * 2.0, s * 11 - c * 2.0],
+          ].map(([u, v]) => T(u, -14 + v));
+          parts.polygons.push({ points: blade, fill: "paper", stroke: "ink", style, strokeMult: 1.0, z: 2 });
+        }
+        const hub = T(0, -14);
+        parts.circles.push({ cx: hub.x, cy: hub.y, r: 3.6 * sc, fill: "#333333", stroke: "ink", style, strokeMult: 0.9, z: 3 });
+      },
+    
+      // 11. Lattice high-voltage electricity pylon
+      pylon(parts, T, { style }) {
+        const legs = [[-16, 34], [-6, -22], [0, -34], [6, -22], [16, 34]].map(([u, v]) => T(u, v));
+        parts.polylines.push({ points: legs, closed: false, style, strokeMult: 1.15, z: 1 });
+        for (const [y, hw] of [[-18, 22], [-3, 28]]) {
+          const a = T(-hw, y), b = T(hw, y);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style, strokeMult: 1.15, z: 2 });
+          const topY = y - 6;
+          const l0 = T(-hw, y), l1 = T(-6, topY), r0 = T(hw, y), r1 = T(6, topY);
+          parts.lines.push({ x1: l0.x, y1: l0.y, x2: l1.x, y2: l1.y, style, strokeMult: 0.85, z: 2 });
+          parts.lines.push({ x1: r0.x, y1: r0.y, x2: r1.x, y2: r1.y, style, strokeMult: 0.85, z: 2 });
+        }
+        for (const [p0, p1] of [[[-7, -12], [9, 6]], [[7, -12], [-9, 6]], [[-9, 6], [14, 28]], [[9, 6], [-14, 28]]]) {
+          const a = T(p0[0], p0[1]), b = T(p1[0], p1[1]);
+          parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style, strokeMult: 0.75, z: 1 });
+        }
+      },
+    
+      // 12. Cumulus / thundercloud (smooth multi-lobed cubic Bézier)
+      cloud(parts, T, { style, fill }) {
+        const segs = [
+          [[-28, 12], [-42, 12], [-42, -6], [-26, -8]],
+          [[-26, -8], [-24, -26], [-2, -28], [4, -14]],
+          [[4, -14], [16, -24], [34, -14], [30, -2]],
+          [[30, -2], [44, 0], [42, 14], [28, 12]],
+        ];
+        const pts = [];
+        for (const [p0, p1, p2, p3] of segs) {
+          pts.push(...sampleCubicBezier(
+            { x: p0[0], y: p0[1] }, { x: p1[0], y: p1[1] }, { x: p2[0], y: p2[1] }, { x: p3[0], y: p3[1] }, 12
+          ).map((p) => T(p.x, p.y)));
+        }
+        parts.polygons.push({ points: pts, fill: fill || "#ededed", stroke: "ink", style, strokeMult: 1.15, z: 1 });
+      },
+    
+      // 13. Angular lightning discharge bolt
+      lightning(parts, T, { style, fill }) {
+        const pts = [[-4, -32], [11, -32], [0, -4], [13, -4], [-10, 32], [-2, 4], [-13, 4]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: pts, fill: fill || "#dcdcdc", stroke: "ink", style, strokeMult: 1.05, z: 1 });
+      },
+    
+      // 14. Sun with 8 crisp radial rays
+      sun(parts, T, { style, fill, sc }) {
+        const c = T(0, 0);
+        parts.circles.push({ cx: c.x, cy: c.y, r: 14 * sc, fill: fill || "paper", stroke: "ink", style, strokeMult: 1.2, z: 2 });
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const p0 = T(Math.cos(a) * 18, Math.sin(a) * 18);
+          const p1 = T(Math.cos(a) * 29, Math.sin(a) * 29);
+          parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style, strokeMult: 1.1, z: 1 });
+        }
+      },
+    
+      // 15. Authentic laboratory Bunsen burner (stepped base, air collar + hole, side gas inlet, two-zone flame)
+      bunsenBurner(parts, T, { style, fill, sc }) {
+        // Stepped heavy base
+        const base = [[-17, 28], [17, 28], [14, 21], [-14, 21]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: base, fill: fill || "#cccccc", stroke: "ink", style, strokeMult: 1.1, z: 1 });
+        // Side gas inlet nozzle on right (cleanly flush against barrel below collar)
+        const inlet = [[4.2, 16.5], [22, 16.5], [22, 20], [4.2, 20]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: inlet, fill: "#e4e4e4", stroke: "ink", style, strokeMult: 0.95, z: 1 });
+        // Vertical chimney barrel
+        const tube = [[-4.2, 21], [4.2, 21], [4.2, -9], [-4.2, -9]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: tube, fill: "#ebebeb", stroke: "ink", style, strokeMult: 1.05, z: 2 });
+        // Air-control collar + air hole
+        const collar = [[-5.6, 15], [5.6, 15], [5.6, 8], [-5.6, 8]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: collar, fill: "#d4d4d4", stroke: "ink", style, strokeMult: 0.95, z: 3 });
+        const hole = T(0, 11.5);
+        parts.circles.push({ cx: hole.x, cy: hole.y, r: 2.2 * sc, fill: "#333333", strokeMult: 0, z: 4 });
+        // Two-zone smooth Bézier flame (outer cone + inner blue cone)
+        const fOutL = sampleCubicBezier({ x: 0, y: -32 }, { x: -8.5, y: -21 }, { x: -7.5, y: -11 }, { x: -3.2, y: -9 }, 12);
+        const fOutR = sampleCubicBezier({ x: 3.2, y: -9 }, { x: 7.5, y: -11 }, { x: 8.5, y: -21 }, { x: 0, y: -32 }, 12);
+        parts.polygons.push({ points: [...fOutL, ...fOutR].map((p) => T(p.x, p.y)), fill: "paper", stroke: "ink", style, strokeMult: 1.0, z: 3 });
+        const fInL = sampleCubicBezier({ x: 0, y: -21 }, { x: -4.2, y: -15 }, { x: -3.5, y: -10 }, { x: -1.6, y: -9 }, 8);
+        const fInR = sampleCubicBezier({ x: 1.6, y: -9 }, { x: 3.5, y: -10 }, { x: 4.2, y: -15 }, { x: 0, y: -21 }, 8);
+        parts.polylines.push({ points: [...fInL, ...fInR].map((p) => T(p.x, p.y)), closed: false, style: "dashed", strokeMult: 0.75, z: 4 });
+      },
+    
+      // 16. Clean side-profile passenger ferry
+      ferry(parts, T, { style, fill }) {
+        const hull = [[-40, 2], [42, 2], [32, 18], [-34, 18]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: hull, fill: fill || "#d0d0d0", stroke: "ink", style, strokeMult: 1.2, z: 1 });
+        const cabin = [[-26, -13], [18, -13], [24, 2], [-28, 2]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: cabin, fill: "paper", stroke: "ink", style, strokeMult: 1.1, z: 2 });
+        const funnel = [[-16, -24], [-6, -24], [-4, -13], [-14, -13]].map(([u, v]) => T(u, v));
+        parts.polygons.push({ points: funnel, fill: "#666666", stroke: "ink", style, strokeMult: 1.0, z: 1 });
+        for (const wx of [-16, -4, 8]) {
+          const w = [[wx - 3.5, -8.5], [wx + 3.5, -8.5], [wx + 3.5, -2.5], [wx - 3.5, -2.5]].map(([u, v]) => T(u, v));
+          parts.polygons.push({ points: w, fill: "#eaeaea", stroke: "ink", style, strokeMult: 0.75, z: 3 });
+        }
+      },
+    };
+    
+    const STAMP_NAMES = Object.keys(STAMP_DRAWERS);
+    
+    const STAMP_ALIASES = {};
+    for (const k of STAMP_NAMES) STAMP_ALIASES[k.toLowerCase()] = k;
+    Object.assign(STAMP_ALIASES, {
+      cart: "trolley",
+      shoppingcart: "shoppingTrolley",
+      quadcopter: "drone",
+      solar: "solarPanel",
+      turbine: "windTurbine",
+      tower: "pylon",
+      thundercloud: "cloud",
+      bolt: "lightning",
+      eye: "eyeSide",
+      burner: "bunsenBurner",
+      boat: "ferry",
+      ship: "ferry",
+      mic: "microphone",
+      speaker: "loudspeaker",
+    });
+    
+    function canonicalStampName(raw) {
+      const s = String(raw || "").trim();
+      if (STAMP_DRAWERS[s]) return s;
+      const low = s.toLowerCase().replace(/[\s_-]+/g, "");
+      return STAMP_ALIASES[low] || s;
+    }
+    
+    function normalizeStamp(raw) {
+      const ctx = "addStamp";
+      const name = canonicalStampName(raw.name != null ? raw.name : raw.stamp || raw.icon);
+      if (!STAMP_DRAWERS[name]) {
+        throw new Error(`${ctx}: unknown stamp "${name}". Allowed: ${STAMP_NAMES.join(", ")}`);
+      }
+      const item = {
+        kind: "stamp",
+        name,
+        x: reqNum(raw.x, "x", ctx),
+        y: reqNum(raw.y, "y", ctx),
+        scale: Math.max(0.15, num(raw.scale, 1)),
+        deg: num(raw.deg != null ? raw.deg : raw.rotate != null ? raw.rotate : raw.angleDeg, 0),
+        style: cleanStyle(raw.style, "solid"),
+      };
+      if (raw.flipX === true) item.flipX = true;
+      const fill = cleanColor(raw.fill);
+      if (fill) item.fill = fill;
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.labelSide != null && raw.labelSide !== "") item.labelSide = String(raw.labelSide);
+      if (raw.labelOffset != null && Number.isFinite(Number(raw.labelOffset))) item.labelOffset = Number(raw.labelOffset);
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function stampParts(item) {
+      const parts = emptyParts();
+      const drawer = STAMP_DRAWERS[item.name];
+      if (!drawer) return parts;
+      const sc = num(item.scale, 1);
+      const rad = num(item.deg, 0) * DEG;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const fx = item.flipX ? -1 : 1;
+      const T = (u, v) => {
+        const lu = u * sc * fx;
+        const lv = v * sc;
+        return {
+          x: item.x + lu * cos - lv * sin,
+          y: item.y + lu * sin + lv * cos,
+        };
+      };
+      drawer(parts, T, { style: item.style || "solid", fill: item.fill || "", sc });
+      if (item.label) {
+        const off = num(item.labelOffset, 32 * sc);
+        const side = String(item.labelSide || "below").toLowerCase();
+        const dx = side === "right" ? off : side === "left" ? -off : 0;
+        const dy = side === "above" || side === "top" ? -off : side === "below" || side === "bottom" ? off : 0;
+        parts.texts.push({
+          x: item.x + dx,
+          y: item.y + dy,
+          text: item.label,
+          size: 13.5,
+          anchor: "middle",
+          baseline: "middle",
+          italic: false,
+          z: 20,
+        });
+      }
+      return parts;
+    }
+
+    // --- iso3d.mjs ---
+    /**
+     * Unified Lightweight 3D Isometric / Oblique Projection Module (`iso3d.mjs` v14.1.0).
+     * HKEAA Flat Exam-Ink default (restrained matte grayscale; optional gradient:true):
+     * - isoBox / addIsoBox: 3-face shaded cuboid/slab with optional dashed hidden edges
+     * - isoCylinder / addIsoCylinder: 3D cylinder / hollow drum (flat matte HKEAA default)
+     * - isoHelix / addIsoHelix: 96-sample smooth 3D parametric coil with non-crossing right exit
+     * - isoFiberBundle / addIsoFiberBundle: true curved 90° (or straight) 3D coherent fiber bundle
+     */
+    
+    
+    /**
+     * Standard oblique-isometric projection: +x right, +y down, +z recedes along (depthDeg, depthRatio).
+     */
+    function makeIsoProjector(ox, oy, depthDeg = -35, depthRatio = 0.52) {
+      const rad = depthDeg * DEG;
+      const zx = Math.cos(rad) * depthRatio;
+      const zy = Math.sin(rad) * depthRatio;
+      return (x, y, z) => ({
+        x: ox + x + z * zx,
+        y: oy + y + z * zy,
+      });
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 1. isoBox / addIsoBox
+    // ---------------------------------------------------------------------------
+    
+    function normalizeIsoBox(raw) {
+      const ctx = "addIsoBox";
+      const item = {
+        kind: "isoBox",
+        x: reqNum(raw.x, "x", ctx),
+        y: reqNum(raw.y, "y", ctx),
+        width: Math.max(8, num(raw.width != null ? raw.width : raw.w, 60)),
+        height: Math.max(8, num(raw.height != null ? raw.height : raw.h, 36)),
+        depth: Math.max(6, num(raw.depth != null ? raw.depth : raw.d, 40)),
+        depthDeg: num(raw.depthDeg, -35),
+        depthRatio: Math.max(0.15, Math.min(1, num(raw.depthRatio, 0.52))),
+        hiddenEdges: raw.hiddenEdges === true,
+      };
+      const fillFront = cleanColor(raw.fillFront != null ? raw.fillFront : raw.fill);
+      const fillTop = cleanColor(raw.fillTop);
+      const fillSide = cleanColor(raw.fillSide);
+      if (fillFront) item.fillFront = fillFront;
+      if (fillTop) item.fillTop = fillTop;
+      if (fillSide) item.fillSide = fillSide;
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      const topLabel = cleanStr(raw.topLabel);
+      if (topLabel) item.topLabel = topLabel;
+      const sideLabel = cleanStr(raw.sideLabel);
+      if (sideLabel) item.sideLabel = sideLabel;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function isoBoxParts(item) {
+      const parts = emptyParts();
+      const hw = item.width / 2;
+      const hh = item.height / 2;
+      const d = item.depth;
+      const P = makeIsoProjector(item.x, item.y, item.depthDeg, item.depthRatio);
+    
+      const fTL = P(-hw, -hh, 0), fTR = P(hw, -hh, 0), fBR = P(hw, hh, 0), fBL = P(-hw, hh, 0);
+      const bTL = P(-hw, -hh, d), bTR = P(hw, -hh, d), bBR = P(hw, hh, d), bBL = P(-hw, hh, d);
+    
+      const rad = item.depthDeg * DEG;
+      const showRight = Math.cos(rad) >= 0;
+      const showTop = Math.sin(rad) <= 0;
+    
+      // Visible top/bottom face (flat matte HKEAA light gray)
+      const topFace = showTop ? [fTL, bTL, bTR, fTR] : [fBL, bBL, bBR, fBR];
+      parts.polygons.push({ points: topFace, fill: item.fillTop || "#f0f0f0", stroke: "ink", strokeMult: 1.05, z: 1 });
+    
+      // Visible side face (restrained medium-light gray)
+      const sideFace = showRight ? [fTR, bTR, bBR, fBR] : [fTL, bTL, bBL, fBL];
+      parts.polygons.push({ points: sideFace, fill: item.fillSide || "#dcdcdc", stroke: "ink", strokeMult: 1.05, z: 1 });
+    
+      // Front face
+      parts.polygons.push({
+        points: [fTL, fTR, fBR, fBL],
+        fill: item.fillFront || "paper",
+        stroke: "ink",
+        strokeMult: 1.15,
+        z: 2,
+      });
+    
+      if (item.hiddenEdges) {
+        const backV = showRight ? (showTop ? bBL : bTL) : showTop ? bBR : bTR;
+        const hTargets = showRight
+          ? showTop ? [fBL, bTL, bBR] : [fTL, bBL, bTR]
+          : showTop ? [fBR, bTR, bBL] : [fTR, bBR, bTL];
+        for (const q of hTargets) {
+          parts.lines.push({ x1: backV.x, y1: backV.y, x2: q.x, y2: q.y, style: "dashed", strokeMult: 0.72, z: 3 });
+        }
+      }
+    
+      if (item.label) {
+        const c = P(0, 0, 0);
+        parts.texts.push({ x: c.x, y: c.y, text: item.label, size: 14, anchor: "middle", baseline: "middle", z: 10 });
+      }
+      if (item.topLabel) {
+        const c = P(0, showTop ? -hh : hh, d * 0.5);
+        parts.texts.push({ x: c.x, y: c.y, text: item.topLabel, size: 12.5, anchor: "middle", baseline: "middle", italic: false, z: 10 });
+      }
+      if (item.sideLabel) {
+        const c = P(showRight ? hw : -hw, 0, d * 0.5);
+        parts.texts.push({ x: c.x, y: c.y, text: item.sideLabel, size: 12.5, anchor: "middle", baseline: "middle", italic: false, z: 10 });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 2. isoCylinder / addIsoCylinder (Flat matte HKEAA exam ink by default!)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeIsoCylinder(raw) {
+      const ctx = "addIsoCylinder";
+      const orient = String(raw.orientation || "vertical").trim().toLowerCase() === "horizontal" ? "horizontal" : "vertical";
+      const item = {
+        kind: "isoCylinder",
+        x: reqNum(raw.x, "x", ctx),
+        y: reqNum(raw.y, "y", ctx),
+        rx: Math.max(8, num(raw.rx != null ? raw.rx : raw.radius, 34)),
+        ry: Math.max(4, num(raw.ry, Math.max(8, num(raw.rx != null ? raw.rx : raw.radius, 34)) * 0.32)),
+        height: Math.max(12, num(raw.height != null ? raw.height : raw.length, 68)),
+        orientation: orient,
+        hollow: raw.hollow === true,
+        showHiddenBack: raw.showHiddenBack !== false,
+        gradient: raw.gradient === true, // HKEAA flat matte default (no PowerPoint sheen unless opted in!)
+      };
+      const fill = cleanColor(raw.fill);
+      if (fill) item.fill = fill;
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      if (raw.labelPos === "below" || raw.labelPos === "inside") item.labelPos = raw.labelPos;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function isoCylinderParts(item) {
+      const parts = emptyParts();
+      const { x, y, rx, ry, height, orientation, hollow, showHiddenBack, gradient } = item;
+      const bodyFill = item.fill || (gradient ? (orientation === "vertical" ? "grad:cylinderH" : "grad:cylinderV") : "#f2f2f2");
+    
+      if (orientation === "vertical") {
+        const hh = height / 2;
+        const topY = y - hh;
+        const botY = y + hh;
+        const botFront = sampleEllipseArc(x, botY, rx, ry, 0, Math.PI, 36);
+        const topFront = sampleEllipseArc(x, topY, rx, ry, Math.PI, 0, 36);
+        parts.polygons.push({ points: [...botFront, ...topFront], fill: bodyFill, stroke: "none", z: 1 });
+    
+        parts.lines.push({ x1: x - rx, y1: topY, x2: x - rx, y2: botY, style: "solid", strokeMult: 1.15, z: 3 });
+        parts.lines.push({ x1: x + rx, y1: topY, x2: x + rx, y2: botY, style: "solid", strokeMult: 1.15, z: 3 });
+    
+        parts.polylines.push({ points: botFront, closed: false, style: "solid", strokeMult: 1.15, z: 3 });
+        if (showHiddenBack) {
+          const botBack = sampleEllipseArc(x, botY, rx, ry, Math.PI, Math.PI * 2, 28);
+          parts.polylines.push({ points: botBack, closed: false, style: "dashed", strokeMult: 0.78, z: 2 });
+        }
+    
+        const topRim = sampleEllipseArc(x, topY, rx, ry, 0, Math.PI * 2, 48);
+        parts.polygons.push({
+          points: topRim,
+          fill: hollow ? "#e4e4e4" : "#fafafa",
+          stroke: "ink",
+          strokeMult: 1.15,
+          z: 4,
+        });
+        if (hollow) {
+          const innerRim = sampleEllipseArc(x, topY, rx * 0.85, ry * 0.8, 0, Math.PI * 2, 40);
+          parts.polygons.push({ points: innerRim, fill: "#ffffff", stroke: "ink", strokeMult: 0.85, z: 5 });
+        }
+      } else {
+        const hl = height / 2;
+        const leftX = x - hl;
+        const rightX = x + hl;
+        const rVert = rx;
+        const rPersp = ry;
+        const leftFront = sampleEllipseArc(leftX, y, rPersp, rVert, Math.PI / 2, (3 * Math.PI) / 2, 32);
+        const rightBack = sampleEllipseArc(rightX, y, rPersp, rVert, -Math.PI / 2, Math.PI / 2, 32);
+        parts.polygons.push({ points: [...leftFront, ...rightBack], fill: bodyFill, stroke: "none", z: 1 });
+        parts.lines.push({ x1: leftX, y1: y - rVert, x2: rightX, y2: y - rVert, style: "solid", strokeMult: 1.15, z: 3 });
+        parts.lines.push({ x1: leftX, y1: y + rVert, x2: rightX, y2: y + rVert, style: "solid", strokeMult: 1.15, z: 3 });
+        parts.polylines.push({ points: leftFront, closed: false, style: "solid", strokeMult: 1.15, z: 3 });
+        if (showHiddenBack) {
+          const leftBack = sampleEllipseArc(leftX, y, rPersp, rVert, -Math.PI / 2, Math.PI / 2, 24);
+          parts.polylines.push({ points: leftBack, closed: false, style: "dashed", strokeMult: 0.78, z: 2 });
+        }
+        const rightRim = sampleEllipseArc(rightX, y, rPersp, rVert, 0, Math.PI * 2, 44);
+        parts.polygons.push({
+          points: rightRim,
+          fill: hollow ? "#e4e4e4" : "#fafafa",
+          stroke: "ink",
+          strokeMult: 1.15,
+          z: 4,
+        });
+        if (hollow) {
+          const innerRim = sampleEllipseArc(rightX, y, rPersp * 0.8, rVert * 0.85, 0, Math.PI * 2, 36);
+          parts.polygons.push({ points: innerRim, fill: "#ffffff", stroke: "ink", strokeMult: 0.85, z: 5 });
+        }
+      }
+    
+      if (item.label) {
+        // Auto-place multi-word labels neatly below vertical cylinders so they never crowd cylinder walls
+        const wideLabel = item.label.length * 7.2 > rx * 1.55;
+        const placeBelow = item.labelPos === "below" || (item.labelPos !== "inside" && orientation === "vertical" && wideLabel);
+        const ly = placeBelow ? y + height / 2 + ry + 15 : y;
+        parts.texts.push({ x, y: ly, text: item.label, size: 13.5, anchor: "middle", baseline: "middle", italic: false, z: 10 });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 3. isoHelix / addIsoHelix (96-sample smooth 3D coil, non-crossing right exit!)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeIsoHelix(raw) {
+      const ctx = "addIsoHelix";
+      const orient = String(raw.orientation || "flat").trim().toLowerCase() === "horizontal" ? "horizontal" : "flat";
+      const winding = String(raw.winding || "cw").trim().toLowerCase() === "ccw" ? "ccw" : "cw";
+      const leadDir = String(raw.leadDir || "down").trim().toLowerCase() === "up" ? "up" : "down";
+      const item = {
+        kind: "isoHelix",
+        x: reqNum(raw.x, "x", ctx),
+        y: reqNum(raw.y, "y", ctx),
+        rx: Math.max(12, num(raw.rx != null ? raw.rx : raw.radius, 48)),
+        ry: Math.max(5, num(raw.ry, 15)),
+        height: Math.max(4, num(raw.height != null ? raw.height : raw.length, 26)),
+        turns: Math.max(1, Math.min(16, num(raw.turns, 3))),
+        orientation: orient,
+        winding,
+        leadDir,
+        leadLength: Math.max(0, num(raw.leadLength, 28)),
+        terminals: raw.terminals !== false,
+        currentArrow: raw.currentArrow !== false,
+        halo: raw.halo !== false,
+      };
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      const currentLabel = cleanStr(raw.currentLabel);
+      if (currentLabel) item.currentLabel = currentLabel;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function isoHelixParts(item) {
+      const parts = emptyParts();
+      const { x, y, rx, ry, height, turns, winding, leadDir, leadLength, terminals, currentArrow, halo } = item;
+      const dirSign = leadDir === "up" ? -1 : 1; // +1 = leads go down (+y)
+      const yStart = y - dirSign * (height / 2);
+      const yEnd = y + dirSign * (height / 2);
+      const pitch = height / turns;
+    
+      // Authentic 2024-PHY-P1B-Q12-fig1 geometry:
+      // Entry lead rises cleanly on front-left (theta0 = 0.58*PI -> x = x - 0.25*rx, front y = +0.97*ry).
+      // Winding sweeps smoothly (96 samples/turn!) clockwise-from-above (left -> back -> right -> front),
+      // ending cleanly on the bottom-right (tEnd = turns - 0.22 -> theta ≈ 0.14*PI -> right side),
+      // then curving smoothly into the symmetric right terminal (x + 0.25*rx) — NEVER crossing left lead!
+      const wSign = winding === "cw" ? 1 : -1;
+      const theta0 = winding === "cw" ? 0.58 * Math.PI : 0.42 * Math.PI;
+      const tEnd = Math.max(0.75, turns - 0.22);
+      const totalSteps = Math.max(96, Math.round(tEnd * 96));
+    
+      const ptAt = (t) => {
+        const th = theta0 + wSign * t * Math.PI * 2;
+        return {
+          x: x + Math.cos(th) * rx,
+          y: yStart + dirSign * t * pitch + Math.sin(th) * ry,
+        };
+      };
+    
+      // Single ultra-smooth continuous helical polyline (merged seamlessly with right exit lead when present!)
+      const coilPts = [];
+      for (let i = 0; i <= totalSteps; i++) {
+        coilPts.push(ptAt((tEnd * i) / totalSteps));
+      }
+    
+      const pEntry = ptAt(0);
+      const pExit = ptAt(tEnd);
+      const termY = yEnd + dirSign * (ry + leadLength);
+    
+      if (leadLength > 0) {
+        // Symmetric left entry & right exit terminal x positions
+        const entryX = pEntry.x;
+        const exitX = x + (x - entryX);
+        const entryEnd = { x: entryX, y: termY };
+        const exitKneeY = yEnd + dirSign * (ry + leadLength * 0.34);
+        const exitKnee = { x: exitX, y: exitKneeY };
+        const exitEnd = { x: exitX, y: termY };
+    
+        // Left vertical entry lead: localized white halo ONLY across the lower coil-crossing zone
+        // (never cuts top turn corner at pEntry and never slices the lower current arrowhead!)
+        if (halo) {
+          parts.lines.push({
+            x1: entryX,
+            y1: pEntry.y + dirSign * 4,
+            x2: entryX,
+            y2: yEnd + dirSign * (ry + 3),
+            style: "solid",
+            strokeMult: 1.3,
+            halo: true,
+            z: 5,
+          });
+        }
+        parts.lines.push({
+          x1: entryEnd.x,
+          y1: entryEnd.y,
+          x2: pEntry.x,
+          y2: pEntry.y,
+          style: "solid",
+          strokeMult: 1.3,
+          halo: false,
+          z: 6,
+        });
+    
+        // Smooth C1-tangent right exit lead merged directly into coilPts (100% single continuous path, zero seam!)
+        const thEnd = theta0 + wSign * tEnd * Math.PI * 2;
+        const tanX = -Math.sin(thEnd) * rx * wSign;
+        const tanY = Math.cos(thEnd) * ry * wSign + dirSign * (pitch / (Math.PI * 2));
+        const tanLen = Math.hypot(tanX, tanY) || 1;
+        const exitSpan = Math.hypot(exitKnee.x - pExit.x, exitKnee.y - pExit.y);
+        const exitCurve = sampleCubicBezier(
+          pExit,
+          { x: pExit.x + (tanX / tanLen) * exitSpan * 0.42, y: pExit.y + (tanY / tanLen) * exitSpan * 0.42 },
+          { x: exitX, y: exitKneeY - dirSign * (exitSpan * 0.35) },
+          exitKnee,
+          24
+        );
+        coilPts.push(...exitCurve.slice(1), exitEnd);
+    
+        if (currentArrow) {
+          // Solid black arrowheads strictly at z: 9 (above ALL leads and halos — zero white split!)
+          const arrowY = yEnd + dirSign * (ry + leadLength * 0.62);
+          pushFilledArrowHead(parts, entryX, arrowY - dirSign * 4.5, 0, -dirSign, 8.2, 3.2, 9);
+          pushFilledArrowHead(parts, exitX, arrowY + dirSign * 4.5, 0, dirSign, 8.2, 3.2, 9);
+          if (item.currentLabel) {
+            parts.texts.push({
+              x: entryX - 11,
+              y: arrowY,
+              text: item.currentLabel,
+              size: 14,
+              anchor: "end",
+              baseline: "middle",
+              italic: true,
+              z: 10,
+            });
+          }
+        }
+    
+        if (terminals) {
+          parts.circles.push({ cx: entryEnd.x, cy: entryEnd.y, r: 3.5, fill: "paper", strokeMult: 1.35, z: 8 });
+          parts.circles.push({ cx: exitEnd.x, cy: exitEnd.y, r: 3.5, fill: "paper", strokeMult: 1.35, z: 8 });
+        }
+      }
+      parts.polylines.push({
+        points: coilPts,
+        closed: false,
+        style: "solid",
+        strokeMult: 1.3,
+        z: 2,
+      });
+    
+      if (item.label) {
+        parts.texts.push({
+          x: x + rx + 14,
+          y,
+          text: item.label,
+          size: 13.5,
+          anchor: "start",
+          baseline: "middle",
+          italic: false,
+          z: 10,
+        });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 4. isoFiberBundle / addIsoFiberBundle (True Curved 90° 3D Optical Fiber Bundle!)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeIsoFiberBundle(raw) {
+      const ctx = "addIsoFiberBundle";
+      const item = {
+        kind: "isoFiberBundle",
+        x: reqNum(raw.x, "x", ctx),
+        y: reqNum(raw.y, "y", ctx),
+        size: Math.max(20, num(raw.size, 42)),
+        length: Math.max(30, num(raw.length, 92)),
+        rows: Math.max(2, Math.min(10, Math.round(num(raw.rows, 6)))),
+        cols: Math.max(2, Math.min(10, Math.round(num(raw.cols, 6)))),
+        bendDeg: Math.max(0, Math.min(120, num(raw.bendDeg, 90))),
+        depthDeg: num(raw.depthDeg, -24),
+        depthRatio: Math.max(0.2, Math.min(0.9, num(raw.depthRatio, 0.62))),
+      };
+      const label = cleanStr(raw.label);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function isoFiberBundleParts(item) {
+      const parts = emptyParts();
+      const { x, y, size, length, rows, cols, bendDeg, depthDeg, depthRatio } = item;
+    
+      if (bendDeg >= 15) {
+        // Authentic HKDSE 2012-PHY-P2-Q4.2 curved 90° coherent optical fiber bundle:
+        // Sweeps smoothly from a horizontal-facing bottom-left input end around a graceful 90° arch
+        // to a crisp 6x6 vertical square exit grid face on the RIGHT (facing directly toward an observer eye on the right!).
+        const rIn = Math.max(22, length * 0.33);
+        const rOut = rIn + size;
+        const radDepth = depthDeg * DEG;
+        const dxZ = Math.cos(radDepth) * size * depthRatio;
+        const dyZ = Math.sin(radDepth) * size * depthRatio;
+        // Center of curvature sits below-right of the input end so the arch sweeps from left (PI) up to top-right (PI/2) or 90° arch
+        // Even clearer (matching 2012 Q4.2): input end sits lower-left (angle = 190°..180°), arches up-right to exit face at angle = 0° (vertical right face!)
+        // Actually in 2012 Q4.2: the fiber bundle enters from LOWER-LEFT sloping up-right, arches 90°, and exits horizontally at RIGHT facing RIGHT (vertical 6x6 face visible on right!).
+        // Center of quarter-circle arc at (cx, cy):
+        //   theta = PI   (left horizontal base, facing DOWN-LEFT) -> sweeps clockwise to
+        //   theta = 1.5*PI (top vertical exit face, facing RIGHT!)
+        const cx = x + rIn * 0.35;
+        const cy = y + rIn * 0.65;
+        const aStart = Math.PI;       // input face at bottom-left (horizontal slit/grid)
+        const aEnd = Math.PI * 1.5;   // exit face at top-right (vertical 6x6 grid facing RIGHT!)
+        const steps = 36;
+    
+        const arcPt = (radius, a, zFrac = 0) => ({
+          x: cx + Math.cos(a) * radius + zFrac * dxZ,
+          y: cy + Math.sin(a) * radius + zFrac * dyZ,
+        });
+    
+        // 1. Curved outer top band (between z=0 and z=1 along r=rOut) — flat light gray #ececec
+        const outerF = [], outerB = [];
+        for (let i = 0; i <= steps; i++) {
+          const a = aStart + ((aEnd - aStart) * i) / steps;
+          outerF.push(arcPt(rOut, a, 0));
+          outerB.push(arcPt(rOut, a, 1));
+        }
+        parts.polygons.push({ points: [...outerF, ...outerB.slice().reverse()], fill: "#eeeeee", stroke: "ink", strokeMult: 1.15, z: 1 });
+    
+        // Concentric fiber striations along curved outer top band
+        for (let c = 1; c < cols; c++) {
+          const zf = c / cols;
+          const linePts = [];
+          for (let i = 0; i <= steps; i++) {
+            linePts.push(arcPt(rOut, aStart + ((aEnd - aStart) * i) / steps, zf));
+          }
+          parts.polylines.push({ points: linePts, closed: false, style: "solid", strokeMult: 0.55, z: 2 });
+        }
+    
+        // 2. Curved front side face (z=0, between rIn and rOut) — flat paper white with concentric fiber arcs
+        const innerF = [];
+        for (let i = 0; i <= steps; i++) {
+          const a = aStart + ((aEnd - aStart) * i) / steps;
+          innerF.push(arcPt(rIn, a, 0));
+        }
+        parts.polygons.push({ points: [...outerF, ...innerF.slice().reverse()], fill: "paper", stroke: "ink", strokeMult: 1.2, z: 3 });
+    
+        for (let r = 1; r < rows; r++) {
+          const radR = rIn + (r / rows) * size;
+          const arcPts = [];
+          for (let i = 0; i <= steps; i++) {
+            arcPts.push(arcPt(radR, aStart + ((aEnd - aStart) * i) / steps, 0));
+          }
+          parts.polylines.push({ points: arcPts, closed: false, style: "solid", strokeMult: 0.55, z: 4 });
+        }
+    
+        // 3. Visible shaded inner arch soffit (solid architectural underside between z=0 and z=1 along r=rIn)
+        const innerB = [];
+        for (let i = 0; i <= 28; i++) {
+          innerB.push(arcPt(rIn, aStart + ((aEnd - aStart) * i) / 28, 1));
+        }
+        parts.polygons.push({ points: [...innerF, ...innerB.slice().reverse()], fill: "#e6e6e6", stroke: "none", z: 1 });
+        parts.polylines.push({ points: innerB, closed: false, style: "solid", strokeMult: 1.05, z: 2 });
+    
+        // 4. Right EXIT 6x6 grid face at a = aEnd (vertical parallelogram facing RIGHT directly toward observer eye!)
+        const eTL = arcPt(rOut, aEnd, 0), eTR = arcPt(rOut, aEnd, 1);
+        const eBR = arcPt(rIn, aEnd, 1), eBL = arcPt(rIn, aEnd, 0);
+        parts.polygons.push({ points: [eTL, eTR, eBR, eBL], fill: "paper", stroke: "ink", strokeMult: 1.25, z: 5 });
+        for (let c = 1; c < cols; c++) {
+          const f = c / cols;
+          const p0 = arcPt(rOut, aEnd, f), p1 = arcPt(rIn, aEnd, f);
+          parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 0.6, z: 6 });
+        }
+        for (let r = 1; r < rows; r++) {
+          const radR = rIn + (r / rows) * size;
+          const p0 = arcPt(radR, aEnd, 0), p1 = arcPt(radR, aEnd, 1);
+          parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 0.6, z: 6 });
+        }
+    
+        // 5. Bottom-left INPUT rim edges (front solid + visible inner underside edge solid)
+        const inL = arcPt(rOut, aStart, 0), inR = arcPt(rIn, aStart, 0);
+        const inB = arcPt(rIn, aStart, 1);
+        parts.lines.push({ x1: inL.x, y1: inL.y, x2: inR.x, y2: inR.y, style: "solid", strokeMult: 1.2, z: 5 });
+        parts.lines.push({ x1: inR.x, y1: inR.y, x2: inB.x, y2: inB.y, style: "solid", strokeMult: 1.05, z: 2 });
+    
+        if (item.label) {
+          parts.texts.push({ x: cx - rIn * 0.2, y: cy + 20, text: item.label, size: 13, anchor: "middle", baseline: "middle", italic: false, z: 10 });
+        }
+        return parts;
+      }
+    
+      // Straight fallback (bendDeg < 15)
+      const hs = size / 2;
+      const P = makeIsoProjector(x, y, depthDeg, depthRatio);
+      const fTL = P(-hs, -hs, 0), fTR = P(hs, -hs, 0), fBR = P(hs, hs, 0), fBL = P(-hs, hs, 0);
+      const bTL = P(-hs, -hs, length), bTR = P(hs, -hs, length), bBR = P(hs, hs, length), bBL = P(-hs, hs, length);
+      parts.polygons.push({ points: [fTL, bTL, bTR, fTR], fill: "#f0f0f0", stroke: "ink", strokeMult: 1.1, z: 1 });
+      parts.polygons.push({ points: [fTR, bTR, bBR, fBR], fill: "#dcdcdc", stroke: "ink", strokeMult: 1.1, z: 1 });
+      parts.polygons.push({ points: [fTL, fTR, fBR, fBL], fill: "paper", stroke: "ink", strokeMult: 1.2, z: 3 });
+      for (let c = 1; c < cols; c++) {
+        const u = -hs + (c / cols) * size;
+        const p0 = P(u, -hs, 0), p1 = P(u, hs, 0), pb = P(u, -hs, length);
+        parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 0.6, z: 4 });
+        parts.lines.push({ x1: p0.x, y1: p0.y, x2: pb.x, y2: pb.y, style: "solid", strokeMult: 0.55, z: 2 });
+      }
+      for (let r = 1; r < rows; r++) {
+        const v = -hs + (r / rows) * size;
+        const p0 = P(-hs, v, 0), p1 = P(hs, v, 0), pb = P(hs, v, length);
+        parts.lines.push({ x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, style: "solid", strokeMult: 0.6, z: 4 });
+        parts.lines.push({ x1: p1.x, y1: p1.y, x2: pb.x, y2: pb.y, style: "solid", strokeMult: 0.55, z: 2 });
+      }
+      if (item.label) {
+        parts.texts.push({ x, y: y + hs + 16, text: item.label, size: 13, anchor: "middle", baseline: "middle", italic: false, z: 10 });
+      }
+      return parts;
+    }
+
+    // --- annotations.mjs ---
+    /**
+     * Publication-Grade Annotation, Curve, Grid & Multi-Panel Primitives (`annotations.mjs` v14.1.0):
+     * - spline / addSpline: standalone smooth Catmull-Rom curve with halo/arrows/fill
+     * - pixelGrid / addPixelGrid: exact pixel matrix (with single-cell dim arrows) or
+     *   true Hexagonal Close-Packed (HCP) STM atomic sphere array (flat HKEAA ink default)
+     * - callout / addCallout: exam-grade leader line + elbow + sharp dart arrow/dot + text
+     * - subfigure / addSubfigure: clean multi-panel frame + auto-centered caption
+     * - zoomCallout / addZoomCallout: dashed zoom selection box + magnified panel + connector rays
+     */
+    
+    
+    // ---------------------------------------------------------------------------
+    // 1. spline / addSpline
+    // ---------------------------------------------------------------------------
+    
+    function normalizeSpline(raw) {
+      const ctx = "addSpline";
+      if (!Array.isArray(raw.points) || raw.points.length < 2) {
+        throw new Error(`${ctx}: points must be an array of at least 2 [x,y] or {x,y} coordinates`);
+      }
+      const pts = raw.points.map((p, i) => {
+        if (Array.isArray(p) && p.length >= 2) {
+          return { x: reqNum(p[0], `points[${i}][0]`, ctx), y: reqNum(p[1], `points[${i}][1]`, ctx) };
+        }
+        if (p && typeof p === "object") {
+          return { x: reqNum(p.x, `points[${i}].x`, ctx), y: reqNum(p.y, `points[${i}].y`, ctx) };
+        }
+        throw new Error(`${ctx}: invalid point at index ${i}`);
+      });
+      const item = {
+        kind: "spline",
+        points: pts,
+        tension: Math.max(0, Math.min(1, num(raw.tension, 0.5))),
+        closed: raw.closed === true,
+        style: cleanStyle(raw.style, "solid"),
+      };
+      const fill = cleanColor(raw.fill);
+      if (fill) item.fill = fill;
+      if (raw.arrowStart === true) item.arrowStart = true;
+      if (raw.arrowEnd === true) item.arrowEnd = true;
+      if (raw.midArrow === true) item.midArrow = true;
+      if (raw.arrowStyle === "open") item.arrowStyle = "open";
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function splineParts(item) {
+      const parts = emptyParts();
+      const sampled = sampleCatmullRom(item.points, item.tension, 16, item.closed);
+      if (sampled.length < 2) return parts;
+      if (item.closed && item.fill) {
+        parts.polygons.push({
+          points: sampled,
+          fill: item.fill,
+          stroke: "ink",
+          style: item.style || "solid",
+          strokeMult: 1.0,
+          z: 1,
+        });
+      } else {
+        parts.polylines.push({
+          points: sampled,
+          closed: item.closed === true,
+          style: item.style || "solid",
+          halo: item.halo === true,
+          z: 2,
+        });
+      }
+      const pushHead = (tip, prev) => {
+        const dx = tip.x - prev.x;
+        const dy = tip.y - prev.y;
+        if (item.arrowStyle === "open") pushOpenArrowHead(parts, tip.x, tip.y, dx, dy, 7.5, 3.6);
+        else pushFilledArrowHead(parts, tip.x, tip.y, dx, dy, 8.0, 2.8);
+      };
+      if (item.arrowEnd) pushHead(sampled[sampled.length - 1], sampled[sampled.length - 2]);
+      if (item.arrowStart) pushHead(sampled[0], sampled[1]);
+      if (item.midArrow) {
+        const m = Math.floor(sampled.length / 2);
+        pushHead(sampled[m], sampled[Math.max(0, m - 1)]);
+      }
+      if (item.label) {
+        const m = sampled[Math.floor(sampled.length / 2)];
+        parts.texts.push({ x: m.x, y: m.y - 12, text: item.label, size: 13.5, anchor: "middle", baseline: "middle", z: 10 });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 2. pixelGrid / addPixelGrid (Pixel Matrices & True HCP STM Atomic Surface)
+    // ---------------------------------------------------------------------------
+    
+    function normalizePixelGrid(raw) {
+      const ctx = "addPixelGrid";
+      const mode = String(raw.mode || "pixels").trim().toLowerCase() === "atoms" ? "atoms" : "pixels";
+      const rows = Math.max(1, Math.min(20, Math.round(num(raw.rows, Array.isArray(raw.cells) ? raw.cells.length : 6))));
+      const cols = Math.max(1, Math.min(30, Math.round(num(raw.cols, Array.isArray(raw.cells) && Array.isArray(raw.cells[0]) ? raw.cells[0].length : 6))));
+      const item = {
+        kind: "pixelGrid",
+        mode,
+        x: reqNum(raw.x, "x", ctx),
+        y: reqNum(raw.y, "y", ctx),
+        rows,
+        cols,
+        cellSize: Math.max(4, num(raw.cellSize, mode === "atoms" ? 12 : 16)),
+        gridStyle: cleanStyle(raw.gridStyle, "solid"),
+        outerBorder: raw.outerBorder !== false,
+        packing: String(raw.packing || "hcp").toLowerCase() === "square" ? "square" : "hcp",
+      };
+      if (Array.isArray(raw.cells)) {
+        item.cells = raw.cells.map((row) => (Array.isArray(row) ? row.map((v) => (v ? 1 : 0)) : []));
+      }
+      const fillColor = cleanColor(raw.fillColor != null ? raw.fillColor : raw.fill);
+      if (fillColor) item.fillColor = fillColor;
+      const label = cleanStr(raw.label != null ? raw.label : raw.text);
+      if (label) item.label = label;
+      const dimX = cleanStr(raw.dimX);
+      const dimY = cleanStr(raw.dimY);
+      if (dimX) item.dimX = dimX;
+      if (dimY) item.dimY = dimY;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function pixelGridParts(item) {
+      const parts = emptyParts();
+      const { x, y, rows, cols, cellSize, mode, gridStyle, outerBorder, packing } = item;
+      const fillCol = item.fillColor || (mode === "atoms" ? "#ededed" : "#8c8c8c");
+    
+      if (mode === "atoms") {
+        // True Hexagonal Close-Packing (HCP): row vertical pitch = sqrt(3)/2 * d, alternating 0.5*d x-stagger
+        const r = cellSize * 0.5;
+        const rowDy = packing === "hcp" ? cellSize * 0.8660254 : cellSize;
+        const totalH = (rows - 1) * rowDy + cellSize;
+        const yTop = y - totalH / 2 + r;
+        const W = cols * cellSize;
+        const xLeft = x - W / 2 + r;
+    
+        for (let rr = 0; rr < rows; rr++) {
+          // Bottom row (rr = rows - 1) has 0 stagger; rows above alternate by +0.5*cellSize so every atom
+          // nests tangentially inside the exact saddle pocket between two lower atoms!
+          const rowFromBot = rows - 1 - rr;
+          const xShift = packing === "hcp" && rowFromBot % 2 === 1 ? cellSize * 0.5 : 0;
+          for (let cc = 0; cc < cols; cc++) {
+            const present = !item.cells || (item.cells[rr] && item.cells[rr][cc]);
+            if (!present) continue;
+            parts.circles.push({
+              cx: xLeft + cc * cellSize + xShift,
+              cy: yTop + rr * rowDy,
+              r,
+              fill: fillCol,
+              stroke: "ink",
+              strokeMult: 1.0,
+              z: 2,
+            });
+          }
+        }
+        if (item.label) {
+          parts.texts.push({ x, y: y + totalH / 2 + 16, text: item.label, size: 13, anchor: "middle", baseline: "middle", italic: false, z: 10 });
+        }
+        return parts;
+      }
+    
+      // Pixel matrix mode
+      const W = cols * cellSize;
+      const H = rows * cellSize;
+      const x0 = x - W / 2;
+      const y0 = y - H / 2;
+      parts.polygons.push({
+        points: [{ x: x0, y: y0 }, { x: x0 + W, y: y0 }, { x: x0 + W, y: y0 + H }, { x: x0, y: y0 + H }],
+        fill: "paper",
+        stroke: outerBorder ? "ink" : "none",
+        strokeMult: 1.15,
+        z: 1,
+      });
+      if (Array.isArray(item.cells)) {
+        for (let rr = 0; rr < rows; rr++) {
+          for (let cc = 0; cc < cols; cc++) {
+            if (item.cells[rr] && item.cells[rr][cc]) {
+              const cx0 = x0 + cc * cellSize;
+              const cy0 = y0 + rr * cellSize;
+              parts.polygons.push({
+                points: [{ x: cx0, y: cy0 }, { x: cx0 + cellSize, y: cy0 }, { x: cx0 + cellSize, y: cy0 + cellSize }, { x: cx0, y: cy0 + cellSize }],
+                fill: fillCol,
+                stroke: "none",
+                z: 2,
+              });
+            }
+          }
+        }
+      }
+      for (let c = 1; c < cols; c++) {
+        const gx = x0 + c * cellSize;
+        parts.lines.push({ x1: gx, y1: y0, x2: gx, y2: y0 + H, style: gridStyle, strokeMult: 0.7, z: 3 });
+      }
+      for (let r = 1; r < rows; r++) {
+        const gy = y0 + r * cellSize;
+        parts.lines.push({ x1: x0, y1: gy, x2: x0 + W, y2: gy, style: gridStyle, strokeMult: 0.7, z: 3 });
+      }
+    
+      // Crisp single-pixel dimension arrows on top-right cell (authentic 2014-PHY-P2-Q4-SQ style!)
+      if (item.dimX) {
+        const ax0 = x0 + W - cellSize;
+        const ax1 = x0 + W;
+        const ay = y0 - 9;
+        parts.lines.push({ x1: ax0, y1: y0 - 2, x2: ax0, y2: ay - 3, style: "solid", strokeMult: 0.7, z: 4 });
+        parts.lines.push({ x1: ax1, y1: y0 - 2, x2: ax1, y2: ay - 3, style: "solid", strokeMult: 0.7, z: 4 });
+        parts.lines.push({ x1: ax0 + 3, y1: ay, x2: ax1 - 3, y2: ay, style: "solid", strokeMult: 0.75, z: 4 });
+        pushFilledArrowHead(parts, ax0, ay, -1, 0, 4.8, 1.8);
+        pushFilledArrowHead(parts, ax1, ay, 1, 0, 4.8, 1.8);
+        parts.texts.push({ x: (ax0 + ax1) / 2, y: ay - 9, text: item.dimX, size: 12.5, anchor: "middle", baseline: "middle", z: 10 });
+      }
+      if (item.dimY) {
+        const ay0 = y0;
+        const ay1 = y0 + cellSize;
+        const ax = x0 + W + 9;
+        parts.lines.push({ x1: x0 + W + 2, y1: ay0, x2: ax + 3, y2: ay0, style: "solid", strokeMult: 0.7, z: 4 });
+        parts.lines.push({ x1: x0 + W + 2, y1: ay1, x2: ax + 3, y2: ay1, style: "solid", strokeMult: 0.7, z: 4 });
+        parts.lines.push({ x1: ax, y1: ay0 + 3, x2: ax, y2: ay1 - 3, style: "solid", strokeMult: 0.75, z: 4 });
+        pushFilledArrowHead(parts, ax, ay0, 0, -1, 4.8, 1.8);
+        pushFilledArrowHead(parts, ax, ay1, 0, 1, 4.8, 1.8);
+        parts.texts.push({ x: ax + 10, y: (ay0 + ay1) / 2, text: item.dimY, size: 12.5, anchor: "start", baseline: "middle", z: 10 });
+      }
+      if (item.label) {
+        parts.texts.push({ x, y: y0 + H + 16, text: item.label, size: 13, anchor: "middle", baseline: "middle", italic: false, z: 10 });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 3. callout / addCallout (Exam Pointer Label with Sharp Dart Arrowhead)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeCallout(raw) {
+      const ctx = "addCallout";
+      const tx = raw.tx != null ? reqNum(raw.tx, "tx", ctx) : Array.isArray(raw.target) ? reqNum(raw.target[0], "target[0]", ctx) : reqNum(raw.x1, "tx", ctx);
+      const ty = raw.ty != null ? reqNum(raw.ty, "ty", ctx) : Array.isArray(raw.target) ? reqNum(raw.target[1], "target[1]", ctx) : reqNum(raw.y1, "ty", ctx);
+      const x = reqNum(raw.x != null ? raw.x : raw.x2, "x", ctx);
+      const y = reqNum(raw.y != null ? raw.y : raw.y2, "y", ctx);
+      const item = {
+        kind: "callout",
+        tx,
+        ty,
+        x,
+        y,
+        text: cleanStr(raw.text != null ? raw.text : raw.label),
+        arrow: raw.arrow !== false,
+        dot: raw.dot === true,
+        elbow: raw.elbow === true,
+        style: cleanStyle(raw.style, "solid"),
+        size: Math.max(9, num(raw.size, 13)),
+      };
+      if (raw.align === "left" || raw.align === "right" || raw.align === "center") item.align = raw.align;
+      if (raw.italic === true) item.italic = true;
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function calloutParts(item) {
+      const parts = emptyParts();
+      const { tx, ty, x, y, arrow, dot, elbow, style, text, size } = item;
+      const goesRight = x >= tx;
+      const anchor = item.align === "left" ? "start" : item.align === "right" ? "end" : item.align === "center" ? "middle" : goesRight ? "start" : "end";
+      const elbowLen = elbow ? 12 : 0;
+      const lineEndX = x + (goesRight ? -5 : 5);
+      const kneeX = lineEndX + (goesRight ? -elbowLen : elbowLen);
+    
+      const pts = elbow
+        ? [{ x: lineEndX, y }, { x: kneeX, y }, { x: tx, y: ty }]
+        : [{ x: lineEndX, y }, { x: tx, y: ty }];
+    
+      parts.polylines.push({ points: pts, closed: false, style, strokeMult: 0.88, halo: item.halo === true, z: 4 });
+      if (arrow) {
+        const prev = pts[pts.length - 2];
+        pushFilledArrowHead(parts, tx, ty, tx - prev.x, ty - prev.y, 7.2, 2.5);
+      }
+      if (dot) {
+        parts.circles.push({ cx: tx, cy: ty, r: 2.3, fill: "ink", strokeMult: 0, z: 5 });
+      }
+      if (text) {
+        parts.texts.push({
+          x,
+          y,
+          text,
+          size,
+          anchor,
+          baseline: "middle",
+          italic: item.italic === true ? true : false,
+          z: 10,
+        });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 4. subfigure / addSubfigure (Multi-Panel Frame & Caption)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeSubfigure(raw) {
+      const ctx = "addSubfigure";
+      const item = {
+        kind: "subfigure",
+        x: reqNum(raw.x, "x", ctx),
+        y: reqNum(raw.y, "y", ctx),
+        width: Math.max(20, num(raw.width != null ? raw.width : raw.w, 180)),
+        height: Math.max(20, num(raw.height != null ? raw.height : raw.h, 130)),
+        frame: raw.frame !== false,
+        style: cleanStyle(raw.style, "solid"),
+        caption: cleanStr(raw.caption != null ? raw.caption : raw.label || raw.text),
+        captionPos: String(raw.captionPos || "bottom").toLowerCase() === "top" ? "top" : "bottom",
+      };
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function subfigureParts(item) {
+      const parts = emptyParts();
+      const { x, y, width, height, frame, style, caption, captionPos } = item;
+      const x0 = x - width / 2;
+      const y0 = y - height / 2;
+      if (frame) {
+        parts.polylines.push({
+          points: [{ x: x0, y: y0 }, { x: x0 + width, y: y0 }, { x: x0 + width, y: y0 + height }, { x: x0, y: y0 + height }],
+          closed: true,
+          style,
+          strokeMult: 0.88,
+          z: -5,
+        });
+      }
+      if (caption) {
+        const cy = captionPos === "top" ? y0 - 13 : y0 + height + 16;
+        parts.texts.push({
+          x,
+          y: cy,
+          text: caption,
+          size: 13.5,
+          anchor: "middle",
+          baseline: "middle",
+          italic: false,
+          z: 10,
+        });
+      }
+      return parts;
+    }
+    
+    // ---------------------------------------------------------------------------
+    // 5. zoomCallout / addZoomCallout (Dashed Zoom Box + Magnified Panel Rays)
+    // ---------------------------------------------------------------------------
+    
+    function normalizeZoomCallout(raw) {
+      const ctx = "addZoomCallout";
+      const s = raw.src && typeof raw.src === "object" ? raw.src : {};
+      const d = raw.dst && typeof raw.dst === "object" ? raw.dst : {};
+      const item = {
+        kind: "zoomCallout",
+        sx: reqNum(s.x != null ? s.x : raw.sx, "src.x", ctx),
+        sy: reqNum(s.y != null ? s.y : raw.sy, "src.y", ctx),
+        sw: Math.max(8, num(s.w != null ? s.w : s.width != null ? s.width : raw.sw, 28)),
+        sh: Math.max(8, num(s.h != null ? s.h : s.height != null ? s.height : raw.sh, 24)),
+        dx: reqNum(d.x != null ? d.x : raw.dx, "dst.x", ctx),
+        dy: reqNum(d.y != null ? d.y : raw.dy, "dst.y", ctx),
+        dw: Math.max(20, num(d.w != null ? d.w : d.width != null ? d.width : raw.dw, 110)),
+        dh: Math.max(20, num(d.h != null ? d.h : d.height != null ? d.height : raw.dh, 85)),
+        dstFrame: raw.dstFrame !== false,
+        style: cleanStyle(raw.style, "dashed"),
+      };
+      const label = cleanStr(raw.label != null ? raw.label : raw.caption);
+      if (label) item.label = label;
+      if (String(raw.labelPos || "").toLowerCase() === "top") item.labelPos = "top";
+      return copyPhysicsMeta(item, raw);
+    }
+    
+    function zoomCalloutParts(item) {
+      const parts = emptyParts();
+      const { sx, sy, sw, sh, dx, dy, dw, dh, dstFrame, style } = item;
+      const sx0 = sx - sw / 2, sx1 = sx + sw / 2, sy0 = sy - sh / 2, sy1 = sy + sh / 2;
+      const dx0 = dx - dw / 2, dx1 = dx + dw / 2, dy0 = dy - dh / 2, dy1 = dy + dh / 2;
+    
+      parts.polylines.push({
+        points: [{ x: sx0, y: sy0 }, { x: sx1, y: sy0 }, { x: sx1, y: sy1 }, { x: sx0, y: sy1 }],
+        closed: true,
+        style,
+        strokeMult: 0.9,
+        z: 4,
+      });
+      if (dstFrame) {
+        parts.polygons.push({
+          points: [{ x: dx0, y: dy0 }, { x: dx1, y: dy0 }, { x: dx1, y: dy1 }, { x: dx0, y: dy1 }],
+          fill: "paper",
+          stroke: "ink",
+          strokeMult: 0.95,
+          z: -3,
+        });
+      }
+      const hDiff = dx - sx;
+      const vDiff = dy - sy;
+      let pairs;
+      if (Math.abs(hDiff) >= Math.abs(vDiff)) {
+        pairs = hDiff >= 0
+          ? [[{ x: sx1, y: sy0 }, { x: dx0, y: dy0 }], [{ x: sx1, y: sy1 }, { x: dx0, y: dy1 }]]
+          : [[{ x: sx0, y: sy0 }, { x: dx1, y: dy0 }], [{ x: sx0, y: sy1 }, { x: dx1, y: dy1 }]];
+      } else {
+        pairs = vDiff >= 0
+          ? [[{ x: sx0, y: sy1 }, { x: dx0, y: dy0 }], [{ x: sx1, y: sy1 }, { x: dx1, y: dy0 }]]
+          : [[{ x: sx0, y: sy0 }, { x: dx0, y: dy1 }], [{ x: sx1, y: sy0 }, { x: dx1, y: dy1 }]];
+      }
+      for (const [a, b] of pairs) {
+        parts.lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, style, strokeMult: 0.8, z: 3 });
+      }
+      if (item.label) {
+        const ly = item.labelPos === "top" ? dy0 - 13 : dy1 + 15;
+        parts.texts.push({ x: dx, y: ly, text: item.label, size: 13, anchor: "middle", baseline: "middle", italic: false, z: 10 });
+      }
+      return parts;
+    }
+
+    // --- ports.mjs ---
+    /**
+     * Declarative Component Ports Registry (`ports.mjs`).
+     * Computes named world-space anchor coordinates `{ x, y }` for any physics item,
+     * enabling port-to-port wiring (`from: "bat.pos", to: "sw.left"`) and anchor-attached
+     * forces/callouts without manual pixel arithmetic.
+     */
+    
+    
+    /**
+     * Return a dictionary of named ports `{ portName: { x, y } }` for one physics item.
+     * @param {object} item
+     * @returns {Record<string, { x: number, y: number }>}
+     */
+    function getPhysicsPorts(item) {
+      if (!item || typeof item !== "object") return {};
+      const k = item.kind;
+    
+      if (k === "circuitComponent") {
+        if (item.x1 != null && item.y1 != null && item.x2 != null && item.y2 != null) {
+          const mx = (item.x1 + item.x2) / 2;
+          const my = (item.y1 + item.y2) / 2;
+          const dx = item.x2 - item.x1;
+          const dy = item.y2 - item.y1;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const pA = { x: item.x1, y: item.y1 };
+          const pB = { x: item.x2, y: item.y2 };
+          const ports = {
+            a: pA,
+            b: pB,
+            left: item.x1 <= item.x2 ? pA : pB,
+            right: item.x1 <= item.x2 ? pB : pA,
+            top: item.y1 <= item.y2 ? pA : pB,
+            bottom: item.y1 <= item.y2 ? pB : pA,
+            center: { x: mx, y: my },
+            above: { x: mx + nx * 18, y: my + ny * 18 },
+            below: { x: mx - nx * 18, y: my - ny * 18 },
+          };
+          if (item.component === "cell" || item.component === "battery") {
+            ports.pos = item.reverse ? pB : pA;
+            ports.neg = item.reverse ? pA : pB;
+          } else {
+            ports.in = pA;
+            ports.out = pB;
+          }
+          return ports;
+        }
+        if (item.x != null && item.y != null) {
+          return { center: { x: item.x, y: item.y }, pin: { x: item.x, y: item.y } };
+        }
+      }
+    
+      if (k === "knifeSwitch") {
+        const sc = num(item.scale, 1);
+        const half = 22 * sc;
+        return {
+          left: { x: item.x - half, y: item.y },
+          right: { x: item.x + half, y: item.y },
+          center: { x: item.x, y: item.y },
+          in: { x: item.x - half, y: item.y },
+          out: { x: item.x + half, y: item.y },
+        };
+      }
+    
+      if (k === "meter3D") {
+        const w = num(item.width, 64);
+        const h = num(item.height, 44);
+        const leftP = { x: item.x - w * 0.25, y: item.y + h * 0.36 };
+        const rightP = { x: item.x + w * 0.25, y: item.y + h * 0.36 };
+        return {
+          center: { x: item.x, y: item.y },
+          left: leftP,
+          right: rightP,
+          pos: leftP,
+          neg: rightP,
+          top: { x: item.x, y: item.y - h / 2 },
+          bottom: { x: item.x, y: item.y + h / 2 },
+        };
+      }
+    
+      if (k === "block") {
+        const hw = num(item.w != null ? item.w : item.width, 40) / 2;
+        const hh = num(item.h != null ? item.h : item.height, 28) / 2;
+        const rad = num(item.deg, 0) * DEG;
+        const c = Math.cos(rad), s = Math.sin(rad);
+        const toW = (u, v) => ({ x: item.x + u * c - v * s, y: item.y + u * s + v * c });
+        return {
+          center: toW(0, 0),
+          top: toW(0, -hh),
+          bottom: toW(0, hh),
+          left: toW(-hw, 0),
+          right: toW(hw, 0),
+          topLeft: toW(-hw, -hh),
+          topRight: toW(hw, -hh),
+          bottomLeft: toW(-hw, hh),
+          bottomRight: toW(hw, hh),
+        };
+      }
+    
+      if (k === "isoBox") {
+        const hw = num(item.width, 60) / 2;
+        const hh = num(item.height, 36) / 2;
+        return {
+          center: { x: item.x, y: item.y },
+          top: { x: item.x, y: item.y - hh },
+          bottom: { x: item.x, y: item.y + hh },
+          left: { x: item.x - hw, y: item.y },
+          right: { x: item.x + hw, y: item.y },
+        };
+      }
+    
+      if (k === "isoHelix") {
+        const dirSign = item.leadDir === "up" ? -1 : 1;
+        const termY = item.y + dirSign * (item.height / 2 + item.ry + item.leadLength);
+        const theta0 = item.winding === "cw" ? 0.58 * Math.PI : 0.42 * Math.PI;
+        const entryX = item.x + Math.cos(theta0) * item.rx;
+        const exitX = item.x + (item.x - entryX);
+        return {
+          center: { x: item.x, y: item.y },
+          in: { x: entryX, y: termY },
+          out: { x: exitX, y: termY },
+          left: { x: Math.min(entryX, exitX), y: termY },
+          right: { x: Math.max(entryX, exitX), y: termY },
+          top: { x: item.x, y: item.y - item.height / 2 - item.ry },
+          bottom: { x: item.x, y: item.y + item.height / 2 + item.ry },
+        };
+      }
+    
+      if (k === "solenoid3D") {
+        const hl = num(item.length, 90) / 2;
+        const r = num(item.coreRadius, 18);
+        if (item.orientation === "vertical") {
+          return {
+            center: { x: item.x, y: item.y },
+            top: { x: item.x, y: item.y - hl },
+            bottom: { x: item.x, y: item.y + hl },
+            left: { x: item.x - r, y: item.y },
+            right: { x: item.x + r, y: item.y },
+            in: { x: item.x - r, y: item.y - hl * 0.7 },
+            out: { x: item.x + r, y: item.y + hl * 0.7 },
+          };
+        }
+        return {
+          center: { x: item.x, y: item.y },
+          left: { x: item.x - hl, y: item.y },
+          right: { x: item.x + hl, y: item.y },
+          in: { x: item.x - hl * 0.85, y: item.y + r },
+          out: { x: item.x + hl * 0.85, y: item.y + r },
+        };
+      }
+    
+      if (k === "pulley") {
+        const r = num(item.r, 14);
+        return {
+          center: { x: item.x, y: item.y },
+          top: { x: item.x, y: item.y - r },
+          bottom: { x: item.x, y: item.y + r },
+          left: { x: item.x - r, y: item.y },
+          right: { x: item.x + r, y: item.y },
+        };
+      }
+    
+      if (k === "stamp" || k === "isoCylinder" || k === "pivot" || k === "particle") {
+        const r = k === "stamp" ? 28 * num(item.scale, 1) : k === "isoCylinder" ? num(item.rx, 30) : num(item.r || item.size, 14);
+        return {
+          center: { x: item.x, y: item.y },
+          top: { x: item.x, y: item.y - r },
+          bottom: { x: item.x, y: item.y + r },
+          left: { x: item.x - r, y: item.y },
+          right: { x: item.x + r, y: item.y },
+        };
+      }
+    
+      if (item.x != null && item.y != null) {
+        return { center: { x: item.x, y: item.y } };
+      }
+      return {};
+    }
+    
+    /**
+     * Resolve a port reference string `"itemId.portName"` (or `"itemId"`, defaulting to `"center"`)
+     * against `doc.physics` or `doc.points`. Returns `{ x, y }` or null if not found.
+     * @param {object} doc
+     * @param {string} ref
+     */
+    function resolvePortRef(doc, ref) {
+      if (typeof ref !== "string" || !ref.trim()) return null;
+      const s = ref.trim();
+      const dot = s.indexOf(".");
+      const id = dot >= 0 ? s.slice(0, dot) : s;
+      const portName = dot >= 0 ? s.slice(dot + 1) : "center";
+      if (doc && Array.isArray(doc.physics)) {
+        const item = doc.physics.find((p) => p && p.id === id);
+        if (item) {
+          const ports = getPhysicsPorts(item);
+          if (ports[portName]) return ports[portName];
+          if (ports.center) return ports.center;
+        }
+      }
+      if (doc && Array.isArray(doc.points)) {
+        const pt = doc.points.find((p) => p && p.id === id);
+        if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+          return { x: pt.x, y: pt.y };
+        }
+      }
+      return null;
+    }
+
     function physicsItemParts(item) {
       if (!item || typeof item !== "object") return emptyParts();
       switch (item.kind) {
@@ -23049,6 +25027,16 @@ square:4</textarea>
         case "knifeSwitch": return knifeSwitchParts(item);
         case "humanSilhouette": return humanSilhouetteParts(item);
         case "analogClock": return analogClockParts(item);
+        case "stamp": return stampParts(item);
+        case "isoBox": return isoBoxParts(item);
+        case "isoCylinder": return isoCylinderParts(item);
+        case "isoHelix": return isoHelixParts(item);
+        case "isoFiberBundle": return isoFiberBundleParts(item);
+        case "spline": return splineParts(item);
+        case "pixelGrid": return pixelGridParts(item);
+        case "callout": return calloutParts(item);
+        case "subfigure": return subfigureParts(item);
+        case "zoomCallout": return zoomCalloutParts(item);
         default: return emptyParts();
       }
     }
@@ -23096,6 +25084,12 @@ square:4</textarea>
       if (Number.isFinite(Number(out.y1))) out.y1 = Number(out.y1) + dy;
       if (Number.isFinite(Number(out.x2))) out.x2 = Number(out.x2) + dx;
       if (Number.isFinite(Number(out.y2))) out.y2 = Number(out.y2) + dy;
+      if (Number.isFinite(Number(out.tx))) out.tx = Number(out.tx) + dx;
+      if (Number.isFinite(Number(out.ty))) out.ty = Number(out.ty) + dy;
+      if (Number.isFinite(Number(out.sx))) out.sx = Number(out.sx) + dx;
+      if (Number.isFinite(Number(out.sy))) out.sy = Number(out.sy) + dy;
+      if (Number.isFinite(Number(out.dx))) out.dx = Number(out.dx) + dx;
+      if (Number.isFinite(Number(out.dy))) out.dy = Number(out.dy) + dy;
       if (Array.isArray(out.points)) {
         out.points = out.points.map((p) =>
           Array.isArray(p)
@@ -26996,7 +28990,7 @@ ${body}</svg>`;
     // Stable 39-key top-level save shape (empty collections as []).
     return {
       formatVersion: FORMAT_VERSION,
-      version: "13.8.0",
+      version: "14.0.0",
       app: "simple-diagram",
       points: points || [],
       segments: segments || [],

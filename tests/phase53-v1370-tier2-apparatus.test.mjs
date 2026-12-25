@@ -34,9 +34,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
 test("v13.7.0 registries & catalog: 132 ops, 43 physics kinds, 66 physics ops, APP_VERSION 13.7.0", () => {
-  assert.equal(APP_VERSION, "13.8.0");
-  assert.equal(OP_NAMES.length, 135);
-  assert.equal(PHYSICS_KINDS.size, 46);
+  assert.equal(APP_VERSION, "14.0.0");
+  assert.equal(OP_NAMES.length, 145);
+  assert.equal(PHYSICS_KINDS.size, 56);
   for (const kind of [
     "solenoid3D",
     "commutator3D",
@@ -56,7 +56,7 @@ test("v13.7.0 registries & catalog: 132 ops, 43 physics kinds, 66 physics ops, A
     assert.ok(catAll.has(name), `OP_CATEGORIES missing ${name}`);
   }
   const phyList = JSON.parse(callTool("list_ops", { category: "physics" }).content[0].text);
-  assert.equal(phyList.opCount, 69);
+  assert.equal(phyList.opCount, 79);
 });
 
 test("1. solenoid3D: horizontal & vertical orientations, flanges, terminals, Z-order occlusion, translation", () => {

@@ -43,7 +43,7 @@ import { applyBearing, applyPieChart, applyTriangleCenter } from "./exam-ops.mjs
 import { appearanceFields, elementRole, stampAppearance } from "./appearance.mjs";
 import { DEFAULT_ARC_SIZE } from "./angle-arc.mjs";
 import { normalizeStatChart } from "./stat-charts.mjs";
-import { normalizePhysicsItem } from "./physics/index.mjs";
+import { normalizePhysicsItem, resolvePortRef } from "./physics/index.mjs";
 import { perpendicularFoot, tangentEndpoints } from "./constructions.mjs";
 import { findDseTemplate } from "./dse-templates.mjs";
 
@@ -2009,6 +2009,8 @@ const HANDLERS = {
       style: styleOr(op.style, "solid"),
     };
     if (op.hidden === true) seg.hidden = true;
+    if (op.weight != null && op.weight !== "") seg.weight = op.weight;
+    if (op.halo === true) seg.halo = true;
     stampAppearance(seg, op);
     doc.segments.push(seg);
     refreshAutoLabels(doc, [a, b]);
@@ -2274,16 +2276,18 @@ const HANDLERS = {
       throw new Error("addLengthLabel: segmentId, or (a, b) point IDs, or (x1, y1, x2, y2) required");
     }
     const style =
-      op.style === "dim" || op.style === 2 || op.style === "2"
-        ? "dim"
-        : op.style === "arcs" || op.style === 3 || op.style === "3"
-          ? "arcs"
-          : op.style === "ends" ||
-              op.style === "endArcs" ||
-              op.style === 4 ||
-              op.style === "4"
-            ? "ends"
-            : "text";
+      op.style === "exam-dim" || op.style === "examDim" || op.style === "exam" || op.style === 5 || op.style === "5"
+        ? "exam-dim"
+        : op.style === "dim" || op.style === 2 || op.style === "2"
+          ? "dim"
+          : op.style === "arcs" || op.style === 3 || op.style === "3"
+            ? "arcs"
+            : op.style === "ends" ||
+                op.style === "endArcs" ||
+                op.style === 4 ||
+                op.style === "4"
+              ? "ends"
+              : "text";
     const orient =
       op.orient === "horizontal" || op.orient === "h" || op.orient === "fixed"
         ? "horizontal"
@@ -3673,14 +3677,54 @@ const HANDLERS = {
     return pushPhysicsItem(doc, op, nextId, "circuitComponent", "phys");
   },
 
-  /** HKDSE Physics: orthogonal or polyline circuit wire with optional junction dots & current arrow. */
+  /** HKDSE Physics: orthogonal, curved or polyline circuit wire with optional port refs, halo, junction dots & current arrow. */
   addWire(doc, op, nextId) {
-    return pushPhysicsItem(doc, op, nextId, "wire", "wire");
+    const resolved = { ...op };
+    if (typeof resolved.from === "string") {
+      const p = resolvePortRef(doc, resolved.from);
+      if (!p) throw new Error(`addWire: unknown port reference "${resolved.from}"`);
+      resolved.x1 = p.x;
+      resolved.y1 = p.y;
+      delete resolved.from;
+    }
+    if (typeof resolved.to === "string") {
+      const p = resolvePortRef(doc, resolved.to);
+      if (!p) throw new Error(`addWire: unknown port reference "${resolved.to}"`);
+      resolved.x2 = p.x;
+      resolved.y2 = p.y;
+      delete resolved.to;
+    }
+    if (Array.isArray(resolved.points)) {
+      resolved.points = resolved.points.map((pt) => {
+        if (typeof pt === "string") {
+          const p = resolvePortRef(doc, pt);
+          if (!p) throw new Error(`addWire: unknown port reference "${pt}"`);
+          return [p.x, p.y];
+        }
+        return pt;
+      });
+    }
+    return pushPhysicsItem(doc, resolved, nextId, "wire", "wire");
   },
 
-  /** HKDSE Physics: force / velocity / acceleration vector arrow with math label. */
+  /** HKDSE Physics: force / velocity / acceleration vector arrow with math label (supports port refs via from/to). */
   addVector(doc, op, nextId) {
-    return pushPhysicsItem(doc, op, nextId, "vector", "vec");
+    const resolved = { ...op };
+    if (typeof resolved.from === "string") {
+      const p = resolvePortRef(doc, resolved.from);
+      if (!p) throw new Error(`addVector: unknown port reference "${resolved.from}"`);
+      resolved.x = p.x;
+      resolved.y = p.y;
+      delete resolved.from;
+    }
+    if (typeof resolved.to === "string") {
+      const p = resolvePortRef(doc, resolved.to);
+      if (!p) throw new Error(`addVector: unknown port reference "${resolved.to}"`);
+      resolved.x2 = p.x;
+      resolved.y2 = p.y;
+      delete resolved.to;
+    }
+    return pushPhysicsItem(doc, resolved, nextId, "vector", "vec");
   },
 
   /** HKDSE Physics: ground / wall / ceiling / incline surface with 45° diagonal hatch ticks. */
@@ -3896,6 +3940,64 @@ const HANDLERS = {
   /** HKDSE Physics v13.8.0: publication-grade analog wall clock or stopwatch with bezel, dots, numerals, hands & optional hand marker. */
   addAnalogClock(doc, op, nextId) {
     return pushPhysicsItem(doc, op, nextId, "analogClock", "clk");
+  },
+
+  /** HKDSE v14.0.0: scalable vector stamp icon/silhouette (28 built-in HKDSE physics stamps). */
+  addStamp(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "stamp", "stp");
+  },
+
+  /** HKDSE v14.0.0: 3D oblique/isometric shaded cuboid or slab with optional dashed hidden edges. */
+  addIsoBox(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "isoBox", "ibox");
+  },
+
+  /** HKDSE v14.0.0: 3D shaded cylinder or hollow cylindrical drum with gradient fill. */
+  addIsoCylinder(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "isoCylinder", "icyl");
+  },
+
+  /** HKDSE v14.0.0: continuous 3D parametric helical coil with white-halo over-under entry lead & current arrows. */
+  addIsoHelix(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "isoHelix", "ihlx");
+  },
+
+  /** HKDSE v14.0.0: 3D coherent optical fiber bundle with front grid face & extruded strands. */
+  addIsoFiberBundle(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "isoFiberBundle", "ifib");
+  },
+
+  /** HKDSE v14.0.0: standalone world-space smooth Catmull-Rom spline with optional halo, fill & arrowheads. */
+  addSpline(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "spline", "spl");
+  },
+
+  /** HKDSE v14.0.0: exact pixel matrix or STM atomic surface sphere array. */
+  addPixelGrid(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "pixelGrid", "pxg");
+  },
+
+  /** HKDSE v14.0.0: exam-grade leader line callout annotation (supports port ref string in target). */
+  addCallout(doc, op, nextId) {
+    const resolved = { ...op };
+    if (typeof resolved.target === "string") {
+      const p = resolvePortRef(doc, resolved.target);
+      if (!p) throw new Error(`addCallout: unknown port reference "${resolved.target}"`);
+      resolved.tx = p.x;
+      resolved.ty = p.y;
+      delete resolved.target;
+    }
+    return pushPhysicsItem(doc, resolved, nextId, "callout", "cal");
+  },
+
+  /** HKDSE v14.0.0: multi-panel subfigure frame with auto-centered caption. */
+  addSubfigure(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "subfigure", "sub");
+  },
+
+  /** HKDSE v14.0.0: dashed zoom selection box connected to a magnified inset panel. */
+  addZoomCallout(doc, op, nextId) {
+    return pushPhysicsItem(doc, op, nextId, "zoomCallout", "zoom");
   },
 };
 

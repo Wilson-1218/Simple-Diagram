@@ -291,9 +291,9 @@ test("Batch 4 Parity: app.js and simple-diagram-standalone.html include multi-pa
   assert.ok(appJs.includes('s === "dashdot"'), "app.js coordCurveStyleOf missing dashdot");
   assert.ok(standalone.includes("ultrasoundProbeParts"), "standalone HTML missing P1 embed");
   assert.ok(standalone.includes("patternPrimitivesInRectScreen"), "standalone HTML missing multi-pattern fills");
-  assert.equal(OP_NAMES.length, 135);
-  assert.equal(PHYSICS_KINDS.size, 46);
-  assert.equal(APP_VERSION, "13.8.0");
+  assert.equal(OP_NAMES.length, 145);
+  assert.equal(PHYSICS_KINDS.size, 56);
+  assert.equal(APP_VERSION, "14.0.0");
   for (const name of OP_NAMES) {
     assert.ok(OP_CATALOG[name], `OP_CATALOG missing ${name}`);
   }
